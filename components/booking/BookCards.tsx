@@ -25,7 +25,7 @@ export function BookRow({ label, value, muted, eyebrow, title, sub, price, price
       onMouseEnter={e => { if (!on) e.currentTarget.style.borderColor = 'var(--brand-primary)' }} onMouseLeave={e => { if (!on) e.currentTarget.style.borderColor = 'var(--border)' }}>
       {/* priceBig (How long?): the same look as the court picker. A white tile with the number in blue, the length beside it, and a plain white price on the right. */}
       <span aria-hidden className="shrink-0 flex flex-col items-center justify-center"
-        style={priceBig ? { width: 48, height: 48, borderRadius: 14, background: on ? 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' : '#ffffff', color: on ? '#ffffff' : '#1d3f8d' } : { width: 52, height: 52, borderRadius: 16, color: '#ffffff', background: muted ? 'linear-gradient(160deg, #3a4150, #2b313c)' : 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}>
+        style={priceBig ? { width: 48, height: 48, borderRadius: 14, background: on ? 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' : '#ffffff', color: on ? '#ffffff' : '#1d3f8d', boxShadow: on ? undefined : 'inset 0 0 0 1px rgba(29,63,141,0.18), 0 2px 6px rgba(15,21,28,0.10)' } : { width: 52, height: 52, borderRadius: 16, color: '#ffffff', background: muted ? 'linear-gradient(160deg, #3a4150, #2b313c)' : 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}>
         <span className="font-black" style={{ fontSize: 8, letterSpacing: '0.12em', color: priceBig ? (on ? '#cfe0ff' : '#2c5fc4') : '#cfe0ff' }}>{label}</span>
         <span className="font-black leading-none" style={{ fontSize: String(value).length > 2 ? 15 : 22 }}>{value}</span>
       </span>
