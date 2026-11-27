@@ -89,6 +89,9 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
   const groupsToMessage = ([['quiet', 'Gone quiet'], ['members', 'Members'], ['new', 'New'], ...(showMoney ? [['owes', 'Owe money']] : [])] as [Segment, string][])
     .filter(([k]) => counts[k] > 0).map(([k, label]) => ({ key: k, label, count: counts[k] }))
 
+  // On a computer the right-hand column starts level with the first card on the left, not with the small label above it.
+  const firstLabelIsNeeds = needs.length > 0 && !viewContacts
+  const topSpacer = <div aria-hidden className={`hidden lg:block invisible select-none ${firstLabelIsNeeds ? 'text-[11px] font-extrabold uppercase mb-2.5' : 'text-[12.5px] font-extrabold mb-2.5'}`}>{firstLabelIsNeeds ? 'Needs you' : 'Import players'}</div>
   return (
     <div className="w-full lg:flex-1 min-w-0 flex flex-col lg:flex-row gap-6 lg:items-start" data-testid="club-players">
       <div className="flex-1 min-w-0">
@@ -227,12 +230,14 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
       {/* Owners: message your players, in the right-hand column on a computer (under the list on a phone). It makes way for a player you tap. */}
       {canMessage && (
         <div id="news" className={`scroll-mt-24 w-full lg:w-[360px] shrink-0 lg:sticky lg:top-6${open ? ' lg:hidden' : ''}`}>
+          {topSpacer}
           <AnnouncementCard venueSlug={venueSlug} venueName={club} groups={groupsToMessage} onGroup={k => setTarget({ segment: k as Segment, count: counts[k as Segment] })} />
         </div>
       )}
       {/* On a computer: the player you tapped, beside the list. Their plan, their money and their latest games, with the actions. */}
       {open && (
         <aside className="hidden lg:block w-[360px] shrink-0 sticky top-6" data-testid="player-panel">
+          {topSpacer}
           <div className="rounded-[20px] p-5" style={{ ...card, boxShadow: 'var(--shadow-float)' }}>
             <div className="flex items-start gap-3.5">
               <Tile name={open.name} tier={open.tier} size={64} />
