@@ -15,8 +15,7 @@ const ICONS: Record<string, JSX.Element> = {
 const TAB_ITEMS: { tab: AdminTab; label: string }[] = [
   { tab: 'board', label: 'Board' },
   { tab: 'bookings', label: 'Bookings' },
-  { tab: 'members', label: 'Members' },
-]
+]  // Members now lives on Players, in the main sidebar
 
 // Tournaments/Ladders are deliberately NOT linked from here even though the
 // reference layout's sidebar included them -- the site-wide nav (Navbar.tsx,
