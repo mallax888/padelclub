@@ -488,6 +488,8 @@ export default function BookingFlow({
     if (!forDuration) return []
     const [h, m] = t.split(':').map(Number)
     const start = h * 60 + m
+    // A time that has already started today can't be booked: it shows greyed out like a full one.
+    if (venue && date && venueInstant(date, `${t}:00`, timezoneForVenueSlug(venue.slug)).getTime() <= Date.now()) return []
     // The club's own closing time that day (22:00 for a club that has set no hours).
     if ((start + forDuration * 60) > (openingDay ? toMinutes(openingDay.close) : 22 * 60)) return []
     return selectableCourts.filter(c => {
@@ -664,6 +666,12 @@ export default function BookingFlow({
         toast.error(closedLine(venue.name)); setStep('venue'); setSubmitting(false)
         return
       }
+    }
+
+    // The screen may have been left open while the time went by. A game that has already started can't be booked.
+    if (venue && venueInstant(date, `${time.slice(0, 5)}:00`, timezoneForVenueSlug(venue.slug)).getTime() <= Date.now()) {
+      toast.error('That time has already started. Pick a later time.'); setTime(null); setStep('time'); setSubmitting(false)
+      return
     }
 
     // Try every court that looked free, not just the one named on the confirm
