@@ -488,6 +488,8 @@ export default function BookingFlow({
     if (!forDuration) return []
     const [h, m] = t.split(':').map(Number)
     const start = h * 60 + m
+    // A time that has already started today can't be booked: it shows greyed out like a full one.
+    if (venue && date && venueInstant(date, `${t}:00`, timezoneForVenueSlug(venue.slug)).getTime() <= Date.now()) return []
     // The club's own closing time that day (22:00 for a club that has set no hours).
     if ((start + forDuration * 60) > (openingDay ? toMinutes(openingDay.close) : 22 * 60)) return []
     return selectableCourts.filter(c => {
@@ -502,11 +504,11 @@ export default function BookingFlow({
 
   const isSlotAvailable = (t: string) => freeCourtsAt(t).length > 0
 
-  // "from $55" under each length: the lowest court price for that many hours on the chosen day, at the off-peak rate.
+  // The price beside each length: the lowest court price for that many hours on the chosen day, at the off-peak rate.
   const fromPrice = (hours: number): string | null => {
     if (!date || selectableCourts.length === 0) return null
     const lowest = Math.min(...selectableCourts.map(c => Math.round(c.price_per_hour * (1 - discount) * hours)))
-    return Number.isFinite(lowest) ? `from ${formatPrice(lowest, currency)}` : null
+    return Number.isFinite(lowest) ? formatPrice(lowest, currency) : null
   }
 
   // A start time someone can queue for: the club is open and has courts, the
@@ -664,6 +666,12 @@ export default function BookingFlow({
         toast.error(closedLine(venue.name)); setStep('venue'); setSubmitting(false)
         return
       }
+    }
+
+    // The screen may have been left open while the time went by. A game that has already started can't be booked.
+    if (venue && venueInstant(date, `${time.slice(0, 5)}:00`, timezoneForVenueSlug(venue.slug)).getTime() <= Date.now()) {
+      toast.error('That time has already started. Pick a later time.'); setTime(null); setStep('time'); setSubmitting(false)
+      return
     }
 
     // Try every court that looked free, not just the one named on the confirm
