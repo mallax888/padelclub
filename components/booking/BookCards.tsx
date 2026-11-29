@@ -38,7 +38,7 @@ export function BookRow({ label, value, muted, eyebrow, title, sub, price, price
       </span>
       {(price || chip) && (
         <span className="shrink-0 flex flex-col items-end gap-1.5">
-          {price && <span className={priceBig ? 'text-[16px] md:text-[14px] font-extrabold' : 'text-[15px] font-black'} data-testid="row-price" style={{ color: on ? 'var(--today-block-fg)' : priceBig ? 'var(--text-primary)' : 'var(--go-text)' }}>{price}</span>}
+          {price && <span className={priceBig ? 'text-[19px] md:text-[17px] font-black' : 'text-[15px] font-black'} data-testid="row-price" style={{ color: on ? 'var(--today-block-fg)' : priceBig ? 'var(--text-primary)' : 'var(--go-text)' }}>{price}</span>}
           {chip && <span className="text-[10px] font-black rounded-full px-2 py-0.5 whitespace-nowrap" style={CHIP[chip.kind ?? 'green']}>{chip.text}</span>}
         </span>
       )}

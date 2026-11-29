@@ -502,11 +502,11 @@ export default function BookingFlow({
 
   const isSlotAvailable = (t: string) => freeCourtsAt(t).length > 0
 
-  // "from $55" under each length: the lowest court price for that many hours on the chosen day, at the off-peak rate.
+  // The price beside each length: the lowest court price for that many hours on the chosen day, at the off-peak rate.
   const fromPrice = (hours: number): string | null => {
     if (!date || selectableCourts.length === 0) return null
     const lowest = Math.min(...selectableCourts.map(c => Math.round(c.price_per_hour * (1 - discount) * hours)))
-    return Number.isFinite(lowest) ? `from ${formatPrice(lowest, currency)}` : null
+    return Number.isFinite(lowest) ? formatPrice(lowest, currency) : null
   }
 
   // A start time someone can queue for: the club is open and has courts, the
