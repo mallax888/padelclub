@@ -23,21 +23,20 @@ export function BookRow({ label, value, muted, eyebrow, title, sub, price, price
       className="w-full flex items-center gap-3 rounded-[20px] p-4 text-left transition-colors"
       style={on ? { background: 'var(--today-block-bg)', border: '1px solid transparent', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)', opacity: dim ? 0.7 : 1 }}
       onMouseEnter={e => { if (!on) e.currentTarget.style.borderColor = 'var(--brand-primary)' }} onMouseLeave={e => { if (!on) e.currentTarget.style.borderColor = 'var(--border)' }}>
-      <span aria-hidden className="shrink-0 flex flex-col items-center justify-center text-white"
-        style={{ width: 52, height: 52, borderRadius: 16, background: muted ? 'linear-gradient(160deg, #3a4150, #2b313c)' : 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}>
-        <span className="font-black" style={{ fontSize: 8, letterSpacing: '0.12em', color: '#cfe0ff' }}>{label}</span>
+      {/* priceBig (How long?): the same look as the court picker. A white tile with the number in blue, the length beside it, and a plain white price on the right. */}
+      <span aria-hidden className="shrink-0 flex flex-col items-center justify-center"
+        style={priceBig ? { width: 48, height: 48, borderRadius: 14, background: on ? 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' : '#ffffff', color: on ? '#ffffff' : '#1d3f8d', boxShadow: on ? undefined : 'inset 0 0 0 1px rgba(29,63,141,0.18), 0 2px 6px rgba(15,21,28,0.10)' } : { width: 52, height: 52, borderRadius: 16, color: '#ffffff', background: muted ? 'linear-gradient(160deg, #3a4150, #2b313c)' : 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}>
+        <span className="font-black" style={{ fontSize: 8, letterSpacing: '0.12em', color: priceBig ? (on ? '#cfe0ff' : '#2c5fc4') : '#cfe0ff' }}>{label}</span>
         <span className="font-black leading-none" style={{ fontSize: String(value).length > 2 ? 15 : 22 }}>{value}</span>
       </span>
       <span className="min-w-0 flex-1">
         {eyebrow && <span className="block text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.08em', color: on ? 'var(--today-block-fg)' : 'var(--text-muted)' }}>{eyebrow}</span>}
-        {priceBig && price
-          ? <span className="block text-[24px] font-black leading-tight" data-testid="row-price" style={{ color: on ? 'var(--today-block-fg)' : 'var(--go-text)', letterSpacing: '-0.02em' }}>{price}</span>
-          : <span className="block text-[18px] font-black leading-tight" style={{ color: on ? 'var(--today-block-fg)' : 'var(--text-primary)', letterSpacing: '-0.02em' }}>{title}</span>}
+        <span className={`block ${priceBig ? 'text-[15px] font-extrabold' : 'text-[18px] font-black'} leading-tight`} style={{ color: on ? 'var(--today-block-fg)' : 'var(--text-primary)', letterSpacing: priceBig ? undefined : '-0.02em' }}>{title}</span>
         {sub && <span className="block text-[11.5px] mt-0.5" style={{ color: on ? 'var(--today-block-fg)' : 'var(--text-muted)' }}>{sub}</span>}
       </span>
-      {((price && !priceBig) || chip) && (
+      {(price || chip) && (
         <span className="shrink-0 flex flex-col items-end gap-1.5">
-          {price && !priceBig && <span className="text-[15px] font-black" data-testid="row-price" style={{ color: on ? 'var(--today-block-fg)' : 'var(--go-text)' }}>{price}</span>}
+          {price && <span className={priceBig ? 'text-[14px] font-extrabold' : 'text-[15px] font-black'} data-testid="row-price" style={{ color: on ? 'var(--today-block-fg)' : priceBig ? 'var(--text-primary)' : 'var(--go-text)' }}>{price}</span>}
           {chip && <span className="text-[10px] font-black rounded-full px-2 py-0.5 whitespace-nowrap" style={CHIP[chip.kind ?? 'green']}>{chip.text}</span>}
         </span>
       )}
