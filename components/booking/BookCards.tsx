@@ -32,7 +32,8 @@ export function BookRow({ label, value, muted, eyebrow, title, sub, price, price
       </span>
       <span className="min-w-0 flex-1">
         {eyebrow && <span className="block text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.08em', color: on ? 'var(--today-block-fg)' : 'var(--text-muted)' }}>{eyebrow}</span>}
-        <span className={`block ${priceBig ? 'text-[15px] font-extrabold' : 'text-[18px] font-black'} leading-tight`} style={{ color: on ? 'var(--today-block-fg)' : 'var(--text-primary)', letterSpacing: priceBig ? undefined : '-0.02em' }}>{title}</span>
+        {/* How long?: the minutes are already in the tile, so the length is not written again (screen readers still get it). */}
+        <span className={priceBig ? 'sr-only' : 'block text-[18px] font-black leading-tight'} style={priceBig ? undefined : { color: on ? 'var(--today-block-fg)' : 'var(--text-primary)', letterSpacing: '-0.02em' }}>{title}</span>
         {sub && <span className="block text-[11.5px] mt-0.5" style={{ color: on ? 'var(--today-block-fg)' : 'var(--text-muted)' }}>{sub}</span>}
       </span>
       {(price || chip) && (
