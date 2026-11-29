@@ -18,7 +18,7 @@ import { contactSummary, type Contact, type ContactSummary } from '@/lib/contact
 
 export const metadata = { title: 'Players' }
 
-export default async function PlayersPage({ searchParams }: { searchParams?: { venue?: string } }) {
+export default async function PlayersPage({ searchParams }: { searchParams?: { venue?: string; seg?: string; plan?: string } }) {
   const supabase = createServerClient()
   // A club's own people see only that club's players. Club accounts are never on a leaderboard.
   const caller = await loadTeamCaller()
@@ -57,7 +57,8 @@ export default async function PlayersPage({ searchParams }: { searchParams?: { v
         let contacts: Contact[] = [], contactInfo: ContactSummary | null = null
         if (caller.role === 'admin' && (await contactsAvailable(admin))) { contacts = await loadContacts(admin, slug); contactInfo = contactSummary(contacts, Date.now()) }
         // The club's plans, so the owner can change a player's plan from their card. Owners only; front desk never sees money.
-        const plans = caller.role === 'admin' ? effectivePlans(await loadPlanRows(admin, [slug]), slug) : null
+        const planRows = caller.role === 'admin' ? await loadPlanRows(admin, [slug]) : null
+        const plans = planRows ? effectivePlans(planRows, slug) : null // null before the club plans database change: no Change plan
         club = { slug, name: v.name, currency: currencyForRegion(v.region), today: loaded.today, list: loaded.players, choices, contacts, contactInfo, plans }
       }
     } catch (e) { console.error('Club players error:', e) }
@@ -85,7 +86,7 @@ export default async function PlayersPage({ searchParams }: { searchParams?: { v
                 ))}
               </div>
             )}
-            <ClubPlayers players={club.list} today={club.today} venueSlug={club.slug} club={club.name} currency={club.currency} showMoney={caller!.role === 'admin'} canMessage={caller!.role === 'admin'} contacts={club.contacts} contactInfo={club.contactInfo} canImport={caller!.role === 'admin'} emailReady={!!process.env.RESEND_API_KEY} plans={club.plans} />
+            <ClubPlayers players={club.list} today={club.today} venueSlug={club.slug} club={club.name} currency={club.currency} showMoney={caller!.role === 'admin'} canMessage={caller!.role === 'admin'} contacts={club.contacts} contactInfo={club.contactInfo} canImport={caller!.role === 'admin'} emailReady={!!process.env.RESEND_API_KEY} plans={club.plans} initialSegment={searchParams?.seg} initialPlan={/^[a-z0-9_-]{1,40}$/i.test(searchParams?.plan ?? '') ? searchParams!.plan : undefined} />
           </div>
         ) : <PlayersDirectory players={players} />}
 
