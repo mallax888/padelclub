@@ -24,9 +24,10 @@ export function BookRow({ label, value, muted, eyebrow, title, sub, price, price
       style={on ? { background: 'var(--today-block-bg)', border: '1px solid transparent', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)', opacity: dim ? 0.7 : 1 }}
       onMouseEnter={e => { if (!on) e.currentTarget.style.borderColor = 'var(--brand-primary)' }} onMouseLeave={e => { if (!on) e.currentTarget.style.borderColor = 'var(--border)' }}>
       {/* priceBig (How long?): the same look as the court picker. A white tile with the number in blue, the length beside it, and a plain white price on the right. */}
-      <span aria-hidden className="shrink-0 flex flex-col items-center justify-center"
-        style={priceBig ? { width: 48, height: 48, borderRadius: 14, background: on ? 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' : '#ffffff', color: on ? '#ffffff' : '#1d3f8d', boxShadow: on ? undefined : 'inset 0 0 0 1px rgba(29,63,141,0.18), 0 2px 6px rgba(15,21,28,0.10)' } : { width: 52, height: 52, borderRadius: 16, color: '#ffffff', background: muted ? 'linear-gradient(160deg, #3a4150, #2b313c)' : 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}>
-        <span className="font-black" style={{ fontSize: 8, letterSpacing: '0.12em', color: priceBig ? (on ? '#cfe0ff' : '#2c5fc4') : '#cfe0ff' }}>{label}</span>
+      {/* How long? on a phone: the minutes sit in a blue button. On a computer: a white tile like the court picker (blue once picked). */}
+      <span aria-hidden className={`shrink-0 flex flex-col items-center justify-center${priceBig ? ' len-tile' : ''}`} data-on={priceBig ? (on ? 'true' : 'false') : undefined}
+        style={priceBig ? { width: 48, height: 48, borderRadius: 14 } : { width: 52, height: 52, borderRadius: 16, color: '#ffffff', background: muted ? 'linear-gradient(160deg, #3a4150, #2b313c)' : 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}>
+        <span className={`font-black${priceBig ? ' len-lbl' : ''}`} style={{ fontSize: 8, letterSpacing: '0.12em', color: priceBig ? undefined : '#cfe0ff' }}>{label}</span>
         <span className="font-black leading-none" style={{ fontSize: String(value).length > 2 ? 15 : 22 }}>{value}</span>
       </span>
       <span className="min-w-0 flex-1">
@@ -36,7 +37,7 @@ export function BookRow({ label, value, muted, eyebrow, title, sub, price, price
       </span>
       {(price || chip) && (
         <span className="shrink-0 flex flex-col items-end gap-1.5">
-          {price && <span className={priceBig ? 'text-[14px] font-extrabold' : 'text-[15px] font-black'} data-testid="row-price" style={{ color: on ? 'var(--today-block-fg)' : priceBig ? 'var(--text-primary)' : 'var(--go-text)' }}>{price}</span>}
+          {price && <span className={priceBig ? 'text-[16px] md:text-[14px] font-extrabold' : 'text-[15px] font-black'} data-testid="row-price" style={{ color: on ? 'var(--today-block-fg)' : priceBig ? 'var(--text-primary)' : 'var(--go-text)' }}>{price}</span>}
           {chip && <span className="text-[10px] font-black rounded-full px-2 py-0.5 whitespace-nowrap" style={CHIP[chip.kind ?? 'green']}>{chip.text}</span>}
         </span>
       )}
