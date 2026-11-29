@@ -38,6 +38,14 @@ export async function loadClubPlayers(admin: Admin, venueSlug: string, nowMs: nu
   const { data: via, error: viaErr } = await admin.from('profiles').select('id').eq('joined_via_venue', venueSlug)
   if (!viaErr) for (const r of ((via ?? []) as any[])) viaLink.add(r.id)
 
+  // Member numbers. Read on their own so the page still works if a database doesn't have the column.
+  const memberNo = new Map<string, number>()
+  for (const part of chunks(Array.from(ids), 150)) {
+    const { data, error } = await admin.from('profiles').select('id, member_number').in('id', part)
+    if (error) break
+    for (const r of ((data ?? []) as any[])) if (r.member_number != null) memberNo.set(r.id, Number(r.member_number))
+  }
+
   const stats = new Map<string, { last: string | null; games: number; booked: number; recent: { date: string; start: string; court: string }[] }>()
   const byId = new Map<string, any>(bookings.map(b => [b.id as string, b]))
   const upcoming = new Set<string>() // bookings still to be played, the only ones a share can still be owed on
@@ -76,6 +84,7 @@ export async function loadClubPlayers(admin: Admin, venueSlug: string, nowMs: nu
       owedAmount: Math.round((owing.get(p.id) ?? []).reduce((t, x) => t + x.amount, 0) * 100) / 100,
       owing: (owing.get(p.id) ?? []).sort((x, y) => (x.date + x.start).localeCompare(y.date + y.start)),
       credits: Number(p.credits) || 0,
+      memberNumber: memberNo.get(p.id) ?? null,
       recent: (s?.recent ?? []).sort((x, y) => (y.date + y.start).localeCompare(x.date + x.start)).slice(0, 4),
       joined: p.created_at ? dayIn(timezoneForVenueSlug(venueSlug), Date.parse(p.created_at)) : null,
     }

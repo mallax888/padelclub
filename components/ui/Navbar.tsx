@@ -106,10 +106,9 @@ const DESK_TAB_ITEMS = [
   { href: '/admin/today',          label: 'Today',     tab: null },
   { href: '/admin?tab=board',      label: 'Board',     tab: 'board' },
   { href: '/admin?tab=bookings',   label: 'Bookings',  tab: 'bookings' },
-  { href: '/admin?tab=members',    label: 'Members',   tab: 'members' },
+  { href: '/players',              label: 'Players',   tab: null },
 ]
 const OWNER_MORE_ITEMS = [
-  { href: '/admin?tab=members',  label: 'Members',  tab: 'members' },
   { href: '/admin?tab=reports',  label: 'Reports',  tab: 'reports' },
   { href: '/admin?tab=courts',   label: 'Courts',   tab: 'courts' },
   { href: '/admin?tab=xero',     label: 'Xero',     tab: 'xero' },
@@ -255,7 +254,7 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
     setMenuOpen(false)
   }
   const managerTabActive = (item: { href: string; tab: string | null }) =>
-    item.tab === null ? pathname === '/admin/today' : pathname === '/admin' && tabParam === item.tab
+    item.tab === null ? pathname === item.href : pathname === '/admin' && tabParam === item.tab
 
   return (
     <>

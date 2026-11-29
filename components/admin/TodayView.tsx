@@ -183,6 +183,7 @@ export default function TodayView(p: TodayViewProps) {
             takings={s.revenue.today} fill={fillButton} aside={aside}
             yesterday={p.briefing ? <YesterdayStrip hero b={p.briefing.b} currency={p.currency} weekday={p.briefing.weekday} label={p.briefing.yesterdayLabel} brandNew={p.briefing.brandNew} /> : null}
             revenueByCourt={p.showMoney && p.courtRevenue ? Object.fromEntries(p.courtRevenue.rows.map(r => [r.id, r])) : null}
+            dayTotals={p.showMoney && p.courtRevenue ? { booked: p.courtRevenue.booked, possible: p.courtRevenue.possible } : null}
             stillToPlay={s.bookings.remaining} bookedPct={p.courtDay.pct} unpaidChase={p.showMoney ? null : unpaid.count}
             courts={p.courtDay.rows.map(r => ({ id: r.id, name: r.name, row: r, today: p.map.courts.find(c => c.id === r.id)?.today ?? 0, lastWeek: p.map.courts.find(c => c.id === r.id)?.lastWeek ?? 0 }))} />
         </div>

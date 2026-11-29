@@ -26,9 +26,10 @@ function Tile({ name, tier, size = 40 }: { name: string; tier?: string; size?: n
 
 // The owner's list of the club's players: who they are, when they last played and what they have booked, with one tap to
 // message a whole group. Front desk gets the same list without the money and without messaging.
-export default function ClubPlayers({ players, today, venueSlug, club, currency, showMoney, canMessage, contacts = [], contactInfo = null, canImport = false, emailReady = false, plans = null }: {
+export default function ClubPlayers({ players, today, venueSlug, club, currency, showMoney, canMessage, contacts = [], contactInfo = null, canImport = false, emailReady = false, plans = null, initialSegment, initialPlan }: {
   players: ClubPlayer[]; today: string; venueSlug: string; club: string; currency: CurrencyCode; showMoney: boolean; canMessage: boolean
   contacts?: Contact[]; contactInfo?: ContactSummary | null; canImport?: boolean; emailReady?: boolean; plans?: Plan[] | null
+  initialSegment?: string; initialPlan?: string // from a link (e.g. a plan tile in Club settings: Club members on that plan)
 }) {
   const router = useRouter()
   const [openId, setOpenId] = useState<string | null>(null)
@@ -36,7 +37,8 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
   const open = openId ? players.find(p => p.id === openId) ?? null : null
   // On a computer a tap opens the player beside the list; on a phone it goes to their page as before.
   const choose = (e: React.MouseEvent, id: string) => { if (typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches) { e.preventDefault(); setOpenId(id) } }
-  const [view, setView] = useState<Segment | 'contacts'>('all')
+  const [view, setView] = useState<Segment | 'contacts'>(SEGMENTS.some(x => x.key === initialSegment) ? (initialSegment as Segment) : 'all')
+  const [planFilter, setPlanFilter] = useState<string>(initialPlan ?? 'all') // Club members: which plan
   const segment: Segment = view === 'contacts' ? 'all' : view
   const viewContacts = view === 'contacts'
   const [reminding, setReminding] = useState(false)
@@ -45,10 +47,15 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
   const [target, setTarget] = useState<MessageTarget | null>(null)
   const counts = useMemo(() => countSegments(players, today), [players, today])
   const group = useMemo(() => filterPlayers(players, segment, today), [players, segment, today])
-  const list = useMemo(() => sortFor(group.filter(p => matchesQuery(p, query)), segment), [group, segment, query])
+  // Members: the plan row narrows Club members to one plan. Search finds a name or a member number (#12 or 12).
+  const planName = (tier?: string, label?: string | null) => plans?.find(x => x.key === tier)?.name ?? label ?? 'Member'
+  const memberTiers = useMemo(() => Array.from(new Set(players.filter(p => p.member).map(p => p.tier ?? 'casual'))).sort(), [players])
+  const plannedGroup = useMemo(() => (planFilter !== 'all' ? group.filter(p => (p.tier ?? 'casual') === planFilter) : group), [group, planFilter])
+  const findsNumber = (p: ClubPlayer) => { const q = query.trim().replace(/^#/, ''); return /^\d+$/.test(q) && p.memberNumber != null && String(p.memberNumber) === q }
+  const list = useMemo(() => sortFor(plannedGroup.filter(p => matchesQuery(p, query) || findsNumber(p)), segment), [plannedGroup, segment, query]) // eslint-disable-line react-hooks/exhaustive-deps
   const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
   const quiet = segment === 'quiet'
-  const pick = (s: Segment | 'contacts') => { setView(s); setShown(PAGE) }
+  const pick = (s: Segment | 'contacts') => { setView(s); setShown(PAGE); if (s !== 'members') setPlanFilter('all') }
   const liveContacts = useMemo(() => contacts.filter(c => !c.unsubscribedAt && !c.userId && c.status !== 'joined').filter(c => !query.trim() || c.name.toLowerCase().includes(query.trim().toLowerCase()) || c.email.includes(query.trim().toLowerCase())), [contacts, query])
   const owingTotal = useMemo(() => players.reduce((t, p) => t + (p.owedAmount ?? 0), 0), [players])
   const names = (ps: ClubPlayer[]) => { const n = ps.map(p => p.name.split(/\s+/)[0] || p.name); return n.length > 3 ? `${n.slice(0, 3).join(', ')} and ${n.length - 3} more` : n.join(', ') }
@@ -107,7 +114,7 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
       </div>
       <label className="flex items-center gap-3 rounded-2xl px-4 py-3 mb-3" style={{ ...card }}>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, color: 'var(--text-subtle)' }}><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input value={query} onChange={e => { setQuery(e.target.value); setShown(PAGE) }} placeholder="Search players" aria-label="Search players" data-testid="player-search"
+        <input value={query} onChange={e => { setQuery(e.target.value); setShown(PAGE) }} placeholder="Search by name or member #" aria-label="Search players" data-testid="player-search"
           className="w-full min-w-0 bg-transparent border-0 outline-none p-0 text-[14px]" style={{ color: 'var(--text-primary)' }} />
       </label>
 
@@ -132,6 +139,18 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
           </button>
         )}
       </div>
+      {(segment === 'members' || planFilter !== 'all') && !viewContacts && (memberTiers.length > 0 || planFilter !== 'all') && (
+        <div className="flex items-center gap-2 mb-3 rounded-[16px] px-3 py-2.5 overflow-x-auto" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid="plan-row">
+          <span className="text-[11.5px] font-extrabold uppercase shrink-0 mr-1" style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>Plan</span>
+          {[{ key: 'all', label: 'All plans', n: counts.members }, ...Array.from(new Set([...memberTiers, ...(planFilter !== 'all' ? [planFilter] : [])])).map(t => ({ key: t, label: planName(t, players.find(p => p.tier === t)?.planLabel), n: players.filter(p => (p.tier ?? 'casual') === t).length }))].map(o => (
+            <button key={o.key} type="button" onClick={() => { setPlanFilter(o.key); setShown(PAGE) }} aria-pressed={planFilter === o.key} data-testid={`plan-chip-${o.key}`}
+              className="shrink-0 rounded-full px-3 py-1.5 text-[12.5px] font-extrabold whitespace-nowrap" style={planFilter === o.key ? PICKED : { border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>
+              {o.label} <b className="ml-1" style={{ color: planFilter === o.key ? 'var(--today-block-fg)' : 'var(--label-blue)' }}>{o.n}</b>
+            </button>
+          ))}
+          {showMoney && <Link href={`/admin/setup?venue=${encodeURIComponent(venueSlug)}`} className="ml-auto shrink-0 text-[12.5px] font-extrabold" style={{ color: 'var(--label-blue)' }}>Edit plans ›</Link>}
+        </div>
+      )}
 
 
       {viewContacts && contactInfo ? (
@@ -192,15 +211,18 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
               <Link href={`/players/${p.id}`} onClick={e => choose(e, p.id)} className="flex items-center gap-3 min-w-0 flex-1 py-3">
                 <Tile name={p.name} tier={p.tier} />
                 <span className="min-w-0">
-                  <span className="block text-[15px] font-bold truncate" style={{ color: 'var(--text-primary)' }}>{p.name}</span>
+                  <span className="block text-[15px] font-bold truncate" style={{ color: 'var(--text-primary)' }}>{p.name}{p.memberNumber != null && <span className="ml-1.5 text-[12px] font-bold" style={{ color: 'var(--text-subtle)' }} data-testid="member-number">#{p.memberNumber}</span>}</span>
                   <span className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[12.5px]" style={{ color: 'var(--text-muted)' }}>
-                    <span>{p.member ? (p.planLabel ?? 'Member') : 'Casual'} · {lastPlayedLabel(p, today)}</span>
+                    {p.member && <span className="text-[11px] font-extrabold rounded-full px-2 py-px" data-testid="plan-badge" style={{ background: 'rgba(156,194,255,0.14)', color: 'var(--label-blue)' }}>{planName(p.tier, p.planLabel)}</span>}
+                    <span>{p.member ? '' : 'Casual · '}{lastPlayedLabel(p, today)}</span>
                     {p.viaLink && <span className="text-[10px] font-black rounded-full px-2 py-0.5" data-testid="via-link-tag" style={{ background: 'rgba(156,194,255,0.14)', color: 'var(--label-blue)' }}>via link</span>}
                   </span>
                 </span>
               </Link>
               <span className="shrink-0 text-right">
-                {showMoney && p.owes > 0
+                {segment === 'members'
+                  ? <span className="text-[13px]" data-testid="row-credits" style={{ color: 'var(--text-muted)' }}><b className="text-[15px]" style={{ color: 'var(--label-blue)' }}>{p.credits ?? 0}</b> {p.credits === 1 ? 'credit' : 'credits'}</span>
+                  : showMoney && p.owes > 0
                   ? <MoneyBubble kind="loss" size={12} testId="row-owes">owes {formatPrice(p.owedAmount ?? 0, currency).replace(/\.00$/, '')}</MoneyBubble>
                   : showMoney && p.booked > 0 ? <span className="text-[13.5px] font-extrabold" style={{ color: 'var(--go-text)' }}>{formatPrice(p.booked, currency)} <span className="font-semibold" style={{ color: 'var(--text-muted)' }}>booked</span></span>
                   : <span className="text-[13px]" style={{ color: 'var(--text-muted)' }}>{p.games ? `${p.games} ${p.games === 1 ? 'game' : 'games'}` : 'not played yet'}</span>}
@@ -213,7 +235,7 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
       {list.length > shown && (
         <button type="button" onClick={() => setShown(s => s + PAGE)} data-testid="show-more" className="w-full mt-3 rounded-2xl py-3 text-[13.5px] font-extrabold" style={{ ...card, color: 'var(--brand-primary-text)' }}>Show more · {list.length - shown} left</button>
       )}
-      <p className="text-[12px] mt-3 text-center" style={{ color: 'var(--text-muted)' }}>Showing {Math.min(shown, list.length)} of {list.length} · tap a player for their games{showMoney ? ', plan and money · Booked is the court value of the games they played here' : ''}</p>
+      <p className="text-[12px] mt-3 text-center" style={{ color: 'var(--text-muted)' }}>Showing {Math.min(shown, list.length)} of {list.length}{segment === 'members' ? ' club members' : ''} · tap a player for their games{showMoney ? ', plan and money · Booked is the court value of the games they played here' : ''}</p>
 
       {canMessage && group.length > 0 && segment !== 'all' && (
         <div className="sticky mt-4 rounded-[18px] px-4 py-3 flex items-center gap-3 sm:hidden" style={{ bottom: 'calc(84px + env(safe-area-inset-bottom))', background: 'var(--brand-primary)', boxShadow: '0 10px 30px rgba(0,0,0,0.4)' }}>
@@ -243,7 +265,7 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
               <Tile name={open.name} tier={open.tier} size={64} />
               <div className="min-w-0 flex-1">
                 <div className="text-[20px] font-black leading-tight truncate" style={{ color: 'var(--text-primary)' }}>{open.name}</div>
-                <div className="text-[12.5px] mt-1" style={{ color: 'var(--text-muted)' }}>{open.member ? (open.planLabel ?? 'Member') : 'Casual'}{open.joined ? ` · joined ${new Intl.DateTimeFormat('en-NZ', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${open.joined}T12:00:00Z`))}` : ''}</div>
+                <div className="text-[12.5px] mt-1" style={{ color: 'var(--text-muted)' }} data-testid="panel-sub">{open.memberNumber != null ? `Member #${open.memberNumber} · ` : ''}{open.member ? planName(open.tier, open.planLabel) : 'Casual'}{open.joined ? ` · joined ${new Intl.DateTimeFormat('en-NZ', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${open.joined}T12:00:00Z`))}` : ''}</div>
               </div>
               <button type="button" onClick={() => setOpenId(null)} aria-label="Close" className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-[16px]" style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>×</button>
             </div>

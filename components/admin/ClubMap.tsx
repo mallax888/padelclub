@@ -54,7 +54,7 @@ const tone = {
   blocked: { bg: 'var(--brand-crimson-muted)', border: 'var(--brand-crimson)', text: 'var(--brand-crimson)' },
 } as const
 
-export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMinutes, currency, showMoney, offersOn, bounds, boardHref, weekdayShort, bookingsToday, bookingsLastWeek, takings, fill, aside, yesterday, stillToPlay, bookedPct, unpaidChase, revenueByCourt }: {
+export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMinutes, currency, showMoney, offersOn, bounds, boardHref, weekdayShort, bookingsToday, bookingsLastWeek, takings, fill, aside, yesterday, stillToPlay, bookedPct, unpaidChase, revenueByCourt, dayTotals }: {
   venueSlug: string; date: string; courts: CourtProp[]; day: CourtDay; bookings: MapBooking[]; nowMinutes: number
   currency: CurrencyCode; showMoney: boolean; offersOn: boolean; bounds: { from: string; to: string } | null; boardHref: string
   weekdayShort: string; bookingsToday: number; bookingsLastWeek: number; takings: number
@@ -63,6 +63,8 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
   aside: React.ReactNode; yesterday: React.ReactNode; stillToPlay: number; bookedPct: number | null; unpaidChase: number | null
   // owners only: what each court has taken today against what it could take, hour by hour, drawn on its card
   revenueByCourt?: Record<string, CourtRevenueRow> | null
+  // owners only: the whole day in money, the same totals the court cards add up to (every booking, every hour on sale)
+  dayTotals?: { booked: number; possible: number } | null
 }) {
   const router = useRouter()
   // The time on show. Until someone moves the slider it simply follows the clock, so when the page refreshes itself each
@@ -193,14 +195,31 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
                   {takenBig ? `taken of ${money(potential, currency)} possible` : none ? (day.finished ? 'Today is finished' : 'Sold out from now') : hot ? <>still to sell today <span className="text-[13px] lg:text-[14px] font-bold" style={{ color: soft }}>· {day.openNow} court-{day.openNow === 1 ? 'hour' : 'hours'} open</span></> : `court-${day.openNow === 1 ? 'hour' : 'hours'} open from now`}
                 </span>
               </div>
-              {goal && (
-                <>
-                  <div className="h-[12px] rounded-full overflow-hidden mt-4" style={{ background: 'var(--board-cell)' }} aria-hidden><div className="h-full rounded-full" style={{ width: `${Math.min(100, (takings / potential) * 100)}%`, background: '#1f9a5f' }} /></div>
-                  {hot
-                    ? <div className="flex justify-between text-[12.5px] font-bold mt-2" style={{ color: soft }} data-testid="map-taken"><b style={{ color: 'var(--go-text)' }}>{money(takings, currency)} taken</b><span>{money(potential, currency)} possible</span></div>
-                    : <div className={`text-[14px] font-bold mt-2.5${takenBig ? ' sr-only' : ''}`} style={{ color: soft }} data-testid="map-taken"><b style={{ color: 'var(--text-primary)' }}>{money(takings, currency)}</b> taken of {money(potential, currency)} possible</div>}
-                </>
-              )}
+              {goal && (() => {
+                // The whole day, in three parts that add up to the court cards: booked (every booking, paid or not), the hours
+                // that went unsold earlier today, and what is still to sell from now.
+                const booked = dayTotals ? dayTotals.booked : takings
+                const possible = dayTotals ? Math.max(dayTotals.possible, booked + day.openValue) : potential
+                const unsold = Math.max(0, possible - booked - day.openValue)
+                const toPay = Math.max(0, Math.round((booked - takings) * 100) / 100)
+                const pc = (n: number) => `${possible > 0 ? Math.min(100, (n / possible) * 100) : 0}%`
+                return (
+                  <>
+                    <div className="flex h-[12px] rounded-full overflow-hidden mt-4" style={{ background: 'var(--board-cell)' }} aria-hidden data-testid="day-bar">
+                      <div className="h-full" style={{ width: pc(booked), background: '#1f9a5f' }} />
+                      {unsold > 0 && <div className="h-full" data-testid="day-bar-unsold" style={{ width: pc(unsold), background: 'repeating-linear-gradient(45deg, rgba(127,140,155,0.45) 0 4px, rgba(127,140,155,0.14) 4px 8px)' }} />}
+                    </div>
+                    {hot
+                      ? <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] font-bold mt-2" style={{ color: soft }} data-testid="map-taken">
+                          <span><b style={{ color: 'var(--go-text)' }}>{money(booked, currency)} booked</b>{toPay > 0 && <span className="text-[11.5px] font-semibold"> ({money(toPay, currency)} still to pay)</span>}</span>
+                          {unsold > 0 && <span data-testid="map-unsold"><b style={{ color: 'var(--text-primary)' }}>{money(unsold, currency)}</b> went unsold earlier</span>}
+                          <span><b style={{ color: 'var(--text-primary)' }}>{money(day.openValue, currency)}</b> still to sell</span>
+                          <span className="ml-auto">{money(possible, currency)} possible</span>
+                        </div>
+                      : <div className={`text-[14px] font-bold mt-2.5${takenBig ? ' sr-only' : ''}`} style={{ color: soft }} data-testid="map-taken"><b style={{ color: 'var(--text-primary)' }}>{money(booked, currency)}</b> booked of {money(possible, currency)} possible</div>}
+                  </>
+                )
+              })()}
               <div className="text-[13px] font-bold mt-2.5 lg:hidden" style={{ color: soft }}><span data-testid="map-number">{bookingsToday}</span> {bookingsToday === 1 ? 'booking' : 'bookings'} · <span data-testid="map-compare">{comparison(bookingsToday - bookingsLastWeek, weekdayShort)}</span></div>
             </div>
           )

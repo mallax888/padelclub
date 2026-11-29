@@ -34,6 +34,13 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
   // Front desk can open Board, Bookings and Members; the money and settings tabs
   // send them back to Today.
   const requestedTab = searchParams?.tab
+  // Members now lives on Players (one list of people). Old links land there, on the same plan.
+  if (requestedTab === 'members') {
+    const qs = new URLSearchParams({ seg: 'members' })
+    if (searchParams?.venue) qs.set('venue', searchParams.venue)
+    if (searchParams?.plan) qs.set('plan', searchParams.plan)
+    redirect(`/players?${qs.toString()}`)
+  }
   if (requestedTab && (ADMIN_TABS as readonly string[]).includes(requestedTab) && !canOpenTab((profile as any).role, requestedTab)) {
     redirect('/admin/today')
   }
