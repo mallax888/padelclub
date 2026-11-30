@@ -11,7 +11,7 @@ import { cn, formatDateWithYear } from '@/lib/utils'
 // be the same number.
 import { formatPrice, currencyForVenueSlug, localPriceFromNzd } from '@/lib/currency'
 import type { Profile, CreditTransaction } from '@/types/database'
-import { planLines, planOf, type Plan } from '@/lib/plan-rules'
+import { bookAhead, planLines, planOf, type Plan } from '@/lib/plan-rules'
 import { CREDIT_PACKS } from '@/lib/creditPacks'
 import type { SavingsLine } from '@/lib/plan-savings'
 import { Hero, NumTile, Pill, SectionLabel, cardStyle } from '@/components/ui/BoardBits'
@@ -116,7 +116,7 @@ export default function MembershipPanel({
           <div className="min-w-0">
             <div className="text-[28px] font-black leading-tight" data-testid="current-plan-name">{currentMem.name}</div>
             <div className="text-[13px] mt-0.5" style={{ color: '#dbe7ff' }}>
-              {currentMem.discountPercent > 0 ? `${currentMem.discountPercent}% off courts${clubName ? ` at ${clubName}` : ''}` : 'Normal court prices'} · book {currentMem.windowDays} days ahead
+              {currentMem.discountPercent > 0 ? `${currentMem.discountPercent}% off courts${clubName ? ` at ${clubName}` : ''}` : 'Normal court prices'} · book {bookAhead(currentMem.windowDays)} days ahead
             </div>
           </div>
           <div className="text-right shrink-0">
