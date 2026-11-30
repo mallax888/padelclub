@@ -348,6 +348,7 @@ export default function BookingFlow({
   // Arriving from a club's own booking link (/book?club=slug): open on that club, ready to pick the day.
   const clubParam = searchParams.get('club')
   const appliedClub = useRef<string | null>(null)
+  const wantedAt = useRef<string | null>(null)
   useEffect(() => {
     if (!clubParam || appliedClub.current === clubParam) return
     const v = LIVE_VENUES.find(x => x.slug === clubParam)
@@ -357,9 +358,18 @@ export default function BookingFlow({
     setCountry(COUNTRIES.find(c => c.regions.includes(v.region))?.name ?? null)
     setRegion(v.region)
     setVenue(v)
-    setDate(null)
     setTime(null)
-    setStep('date')
+    // A free time tapped on the club's page (&date=...&at=...): open on that day and ask how long; the time is picked
+    // for them once they choose a length, if it is still free for that long.
+    const d = searchParams.get('date'), at = searchParams.get('at')
+    if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && at && /^\d{2}:\d{2}$/.test(at)) {
+      wantedAt.current = at
+      setDate(d)
+      setStep('duration')
+    } else {
+      setDate(null)
+      setStep('date')
+    }
     forgetClub() // the link has done its job; don't pull later logins back here
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clubParam])
@@ -1224,7 +1234,15 @@ export default function BookingFlow({
           <div className="grid gap-3 lg:grid-cols-2" data-testid="length-grid">
             {DURATIONS.map(d => (
               <BookRow key={d.value} testid="length-dial" extra={{ 'data-minutes': d.value * 60 }} label="MIN" value={d.value * 60} title={`${d.value * 60} min`} price={fromPrice(d.value) ?? undefined} priceBig
-                picked={duration === d.value} onClick={() => { setDuration(d.value); setTime(null); setStep('time'); playSelectionSound() }} />
+                picked={duration === d.value} onClick={() => {
+                  setDuration(d.value); playSelectionSound()
+                  // Came from a free time on the club's page: take it straight to the next question if it is still free for this long.
+                  const at = wantedAt.current; wantedAt.current = null
+                  const loaded = selectableCourts.length > 0 && selectableCourts.every(c => busyByCourt[c.id])
+                  if (at && loaded && freeCourtsAt(at, d.value).length > 0) { setTime(at); setStep(courtChoice ? 'court' : 'confirm'); return }
+                  if (at) toast(`${fmtClock(at)} isn't free for ${durationLabel(d.value).toLowerCase()}. Pick another time.`)
+                  setTime(null); setStep('time')
+                }} />
             ))}
           </div>
 

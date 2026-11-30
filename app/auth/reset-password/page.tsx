@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
+import AuthShell, { AuthCard } from '@/components/auth/AuthShell'
 
 export default function ResetPasswordPage() {
   const [supabase] = useState(() => createClient())
@@ -85,8 +86,8 @@ export default function ResetPasswordPage() {
       toast.error('Passwords do not match')
       return
     }
-    if (password.length < 6) {
-      toast.error('Password must be at least 6 characters')
+    if (password.length < 8) {
+      toast.error('Password must be at least 8 characters')
       return
     }
     setLoading(true)
@@ -102,79 +103,33 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4"
-      style={{ background: 'radial-gradient(circle at 50% 0%, var(--brand-primary-muted), var(--bg-base) 60%)' }}>
-      <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <div style={{ fontFamily: 'Georgia,serif', fontSize: 32, fontWeight: 700, color: 'var(--text-primary)' }}>
-            Padel<span style={{ color: 'var(--brand-primary-text)' }}>Mate</span>
+    <AuthShell title="Set a new password" subtitle="Pick something you'll remember, at least 8 characters.">
+      {linkFailed ? (
+        <AuthCard>
+          <div className="text-center">
+            <div className="text-[18px] font-black">This link didn&apos;t work</div>
+            <p className="text-[13px] mt-1 mb-4" style={{ color: 'var(--text-muted)' }}>It may have expired or already been used. Ask for a new one.</p>
+            {failReason && <p className="text-[11.5px] mb-4 font-mono" style={{ color: 'var(--text-subtle)' }}>{failReason}</p>}
+            <Link href="/auth/forgot-password" className="btn-main btn-main-lime" style={{ borderRadius: 16 }}>Send me a new link</Link>
           </div>
-          <p className="text-xs tracking-widest uppercase mt-1" style={{ color: 'var(--text-subtle)' }}>
-            Set a new password
-          </p>
-        </div>
-
-        {linkFailed ? (
-          <div className="rounded-xl p-6 text-center" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-            <div className="text-2xl mb-2">🔗</div>
-            <div className="font-medium mb-2" style={{ color: 'var(--text-primary)' }}>This reset link didn't work</div>
-            <div className="text-sm mb-4" style={{ color: 'var(--text-muted)' }}>
-              It may have expired or already been used. Request a new one below.
-            </div>
-            {failReason && (
-              <div className="text-xs mb-4 font-mono" style={{ color: 'var(--text-subtle)' }}>
-                {failReason}
-              </div>
-            )}
-            <Link href="/auth/forgot-password"
-              className="inline-block w-full py-2.5 rounded-lg text-sm font-semibold transition-all"
-              style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)', boxShadow: 'var(--glow-primary)' }}>
-              Send a new reset link
-            </Link>
-          </div>
-        ) : !ready ? (
-          <div className="rounded-xl p-6 text-center" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-            <div className="text-sm" style={{ color: 'var(--text-muted)' }}>
-              Verifying your reset link…
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-xl p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-            <form onSubmit={handleUpdate} className="space-y-4">
-              <div>
-                <label className="label">New password</label>
-                <input
-                  type="password"
-                  className="input"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  required
-                  minLength={6}
-                />
-              </div>
-              <div>
-                <label className="label">Confirm password</label>
-                <input
-                  type="password"
-                  className="input"
-                  placeholder="••••••••"
-                  value={confirm}
-                  onChange={e => setConfirm(e.target.value)}
-                  required
-                />
-              </div>
-              <button
-                type="submit"
-                className="btn-main"
-                disabled={loading}
-              >
-                {loading ? 'Updating…' : 'Update password'}
-              </button>
-            </form>
-          </div>
-        )}
-      </div>
-    </div>
+        </AuthCard>
+      ) : !ready ? (
+        <AuthCard><p className="text-center text-[14px]" style={{ color: 'var(--text-muted)' }}>Checking your link…</p></AuthCard>
+      ) : (
+        <AuthCard>
+          <form onSubmit={handleUpdate}>
+            <label className="auth-label" htmlFor="new-password">New password</label>
+            <input id="new-password" type="password" className="auth-input" placeholder="At least 8 characters" value={password}
+              onChange={e => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
+            <label className="auth-label mt-3.5" htmlFor="confirm-password">Type it again</label>
+            <input id="confirm-password" type="password" className="auth-input" placeholder="The same password" value={confirm}
+              onChange={e => setConfirm(e.target.value)} required autoComplete="new-password" />
+            <button type="submit" className="btn-main btn-main-lime mt-4" style={{ borderRadius: 16 }} disabled={loading}>
+              {loading ? 'Saving…' : 'Save new password'}
+            </button>
+          </form>
+        </AuthCard>
+      )}
+    </AuthShell>
   )
 }

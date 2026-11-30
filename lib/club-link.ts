@@ -16,6 +16,10 @@ export const posterPath = (slug: string, look: 'dark' | 'lime' = 'dark') => `/c/
 export const bookPathFor = (slug: string) => `/book?club=${encodeURIComponent(slug)}`
 export const signupPathFor = (slug: string) => `/auth/signup?next=${encodeURIComponent(bookPathFor(slug))}`
 export const loginPathFor = (slug: string) => `/auth/login?next=${encodeURIComponent(bookPathFor(slug))}`
+// A free time tapped on the club page: booking opens on that club and day, and the time is picked once a length is.
+export const bookAtPathFor = (slug: string, date: string, time: string) =>
+  `/book?club=${encodeURIComponent(slug)}&date=${encodeURIComponent(date)}&at=${encodeURIComponent(time)}`
+export const signupNextPath = (next: string) => `/auth/signup?next=${encodeURIComponent(next)}`
 // The address without the https://, for printing on a poster.
 export const shortLink = (origin: string, slug: string) => clubLinkUrl(origin, slug).replace(/^https?:\/\//, '')
 

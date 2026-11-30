@@ -1,99 +1,56 @@
 ﻿'use client'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase-browser'
-import Link from 'next/link'
 import toast from 'react-hot-toast'
+import AuthShell, { AuthCard, authLink, useArrivingClub } from '@/components/auth/AuthShell'
 
 export default function ForgotPasswordPage() {
   const supabase = createClient()
+  const club = useArrivingClub()
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
 
-  const handleReset = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const send = async () => {
     setLoading(true)
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/auth/reset-password`,
     })
-    if (error) {
-      toast.error(error.message)
-    } else {
-      setSent(true)
-    }
+    if (error) toast.error(error.message)
+    else setSent(true)
     setLoading(false)
   }
+  const handleReset = (e: React.FormEvent) => { e.preventDefault(); send() }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4"
-      style={{ background: 'radial-gradient(circle at 50% 0%, var(--brand-primary-muted), var(--bg-base) 60%)' }}>
-      <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <div className="flex items-center justify-center gap-3 mb-3">
-            <svg width="56" height="56" viewBox="0 0 100 100" style={{ colorScheme: 'light' }}>
-              <defs>
-                <radialGradient id="ball" cx="35%" cy="28%" r="75%">
-                  <stop offset="0%" stopColor="#F7FFD6"/>
-                  <stop offset="40%" stopColor="#D4FF3D"/>
-                  <stop offset="100%" stopColor="#8FAE1E"/>
-                </radialGradient>
-                <clipPath id="ballClip">
-                  <circle cx="50" cy="50" r="46"/>
-                </clipPath>
-              </defs>
-              <circle cx="50" cy="50" r="46" fill="url(#ball)"/>
-              <g clipPath="url(#ballClip)">
-                <path d="M 50 4 C 20 20, 20 40, 50 50 C 80 60, 80 80, 50 96" fill="none" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" transform="rotate(25 50 50)"/>
-              </g>
-              <ellipse cx="34" cy="28" rx="14" ry="9" fill="white" opacity="0.35" transform="rotate(-25 34 28)"/>
-            </svg>
-            <div style={{ fontSize: 42, fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--text-primary)', userSelect: 'none' }}>
-              PADEL<span style={{ color: 'var(--brand-primary-text)' }}>MATE</span>
-            </div>
-          </div>
-          <p className="text-xs tracking-widest uppercase" style={{ color: 'var(--text-subtle)' }}>
-            Reset your password
+    <AuthShell title="Forgot your password?" subtitle="We'll email you a link to set a new one." club={club}
+      back={{ href: '/auth/login', label: 'Back to log in' }}>
+      {sent ? (
+        <div className="rounded-[20px] p-5 text-center" data-testid="reset-sent"
+          style={{ background: 'linear-gradient(180deg, rgba(31,154,95,.14), rgba(31,154,95,.04))', border: '1px solid rgba(31,154,95,.45)' }}>
+          <div className="inline-flex items-center justify-center rounded-2xl text-[24px] font-black" style={{ width: 52, height: 52, background: 'rgba(31,154,95,.28)', color: 'var(--go-text)' }} aria-hidden>✓</div>
+          <div className="text-[18px] font-black mt-2.5">Check your email</div>
+          <p className="text-[13px] mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+            We sent a link to <b style={{ color: 'var(--text-primary)' }}>{email}</b>.<br />Not there in a minute? Check your spam folder.
           </p>
+          <button type="button" onClick={send} disabled={loading} className="w-full mt-4 py-3.5 rounded-2xl text-[14.5px] font-extrabold"
+            style={{ border: '1px solid var(--border)', color: 'var(--text-primary)', background: 'transparent' }} data-testid="reset-again">
+            {loading ? 'Sending…' : 'Send it again'}
+          </button>
+          <button type="button" onClick={() => setSent(false)} className="mt-3 text-[12.5px]" style={authLink}>Use a different email</button>
         </div>
-
-        {sent ? (
-          <div className="rounded-xl p-6 text-center" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-            <div className="text-3xl mb-3">📧</div>
-            <div className="font-medium mb-2" style={{ color: 'var(--text-primary)' }}>Check your email</div>
-            <div className="text-sm" style={{ color: 'var(--text-muted)' }}>
-              We sent a reset link to <strong>{email}</strong>. Click the link to set a new password.
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-xl p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-            <form onSubmit={handleReset} className="space-y-4">
-              <div>
-                <label className="label">Email address</label>
-                <input
-                  type="email"
-                  className="input"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  required
-                  autoComplete="email"
-                />
-              </div>
-              <button
-                type="submit"
-                className="btn-main btn-main-lime"
-                disabled={loading}
-              >
-                {loading ? 'Sending…' : 'Send reset link'}
-              </button>
-            </form>
-          </div>
-        )}
-
-        <p className="text-center text-sm mt-4" style={{ color: 'var(--text-muted)' }}>
-          <Link href="/auth/login" style={{ color: 'var(--brand-primary-text)' }}>← Back to sign in</Link>
-        </p>
-      </div>
-    </div>
+      ) : (
+        <AuthCard>
+          <form onSubmit={handleReset}>
+            <label className="auth-label" htmlFor="reset-email">Email</label>
+            <input id="reset-email" type="email" className="auth-input" placeholder="you@example.com" value={email}
+              onChange={e => setEmail(e.target.value)} required autoComplete="email" />
+            <button type="submit" className="btn-main btn-main-lime mt-4" style={{ borderRadius: 16 }} disabled={loading}>
+              {loading ? 'Sending…' : 'Send me a link'}
+            </button>
+          </form>
+        </AuthCard>
+      )}
+    </AuthShell>
   )
 }

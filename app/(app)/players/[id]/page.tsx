@@ -133,7 +133,7 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
         {[
           { label: 'Points',   value: player.ranking_points ?? 0, color: 'var(--brand-primary-text)' },
           { label: 'Wins',     value: wins,                        color: 'var(--brand-primary-text)' },
-          { label: 'Losses',   value: losses,                      color: 'var(--brand-accent)' },
+          { label: 'Losses',   value: losses,                      color: losses > 0 ? 'var(--brand-accent)' : 'var(--text-muted)' },
           { label: 'Win rate', value: winRate + '%',               color: 'var(--text-primary)' },
         ].map(stat => (
           <div key={stat.label} className="rounded-xl p-4 text-center"
