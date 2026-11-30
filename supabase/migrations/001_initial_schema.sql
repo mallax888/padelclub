@@ -1,5 +1,5 @@
 -- ============================================================
---  PadelClub — Supabase Database Schema
+--  PadelMate — Supabase Database Schema
 --  Run this in: Supabase Dashboard → SQL Editor → New query
 -- ============================================================
 

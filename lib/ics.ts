@@ -29,7 +29,7 @@ export function buildBookingIcsDataUri({
     'VERSION:2.0',
     'PRODID:-//PadelMate//Booking//EN',
     'BEGIN:VEVENT',
-    `UID:${uid}@padelclub`,
+    `UID:${uid}@padelmate`,
     `DTSTAMP:${dtstamp}`,
     `DTSTART:${toIcsLocal(date, startTime)}`,
     `DTEND:${toIcsLocal(date, endTime)}`,

@@ -1,16 +1,16 @@
 -- Clubs get paid straight into their own Stripe account (Stripe Connect).
 --   club_stripe_accounts : one row per club that has started connecting Stripe. Holds the
---                          Stripe account id, what Stripe says it can do, and the PadelClub
+--                          Stripe account id, what Stripe says it can do, and the PadelMate
 --                          fee for that club (2.5% unless the platform admin changes it).
 --   payment_accounts     : for every card payment that went to a club's account, which
 --                          account it went to and what the fees were. Refunds and the
 --                          booking breakdown read it. Payments made before a club connected
---                          have no row here and stay on PadelClub's own account.
+--                          have no row here and stay on PadelMate's own account.
 --
 -- Both are private: row-level security is on with no policies, so only the app's own
 -- server (service role) can read or write them. Players and owners never read them directly.
 --
--- Safe to re-run. The app works without it: payments simply keep going to PadelClub's own
+-- Safe to re-run. The app works without it: payments simply keep going to PadelMate's own
 -- account and the "Get paid directly" card says it isn't switched on yet.
 
 create table if not exists public.club_stripe_accounts (
