@@ -224,6 +224,23 @@ export default function BookingFlow({
     () => Object.fromEntries(recentPlayers.map(p => [p.id, p])),
   )
 
+  // "Invite to a game" on a player's page (/book?with=<player>): that player starts the booking already added as a
+  // friend sharing the court. Read once; the booker can still take them off at the players step.
+  const withParam = searchParams.get('with')
+  const appliedWith = useRef<string | null>(null)
+  useEffect(() => {
+    if (!withParam || appliedWith.current === withParam || withParam === profile?.id) return
+    appliedWith.current = withParam
+    supabase.from('profiles').select('id, full_name, nickname').eq('id', withParam).maybeSingle().then(({ data }: any) => {
+      if (!data) return
+      setKnownPlayers(prev => ({ ...prev, [data.id]: data }))
+      setSplitEnabled(true)
+      setSplitPlayers(prev => (prev.includes(data.id) ? prev : [...prev, data.id]))
+      toast.success(`${playerName(data)} is added to your game. Pick a court and time.`)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [withParam])
+
   // Debounced name search. The page no longer ships the whole member directory,
   // so anyone outside this member's split history is found by typing a name.
   useEffect(() => {

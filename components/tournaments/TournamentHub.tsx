@@ -15,12 +15,12 @@ import PairsEditor from './PairsEditor'
 import Bracket from './Bracket'
 import StandingsTable from './StandingsTable'
 import ShareMenu from './ShareMenu'
+import { Hero, HeroChip, HeroProgress, NumTile, Pill, RankTile, SectionLabel } from '@/components/ui/BoardBits'
 
 type Person = { id: string; full_name: string | null; nickname: string | null }
 type Tournament = VTournament & { name: string; venue_slug: string; date: string }
 
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' } as const
-const h2 = 'text-sm font-extrabold uppercase tracking-wide'
 
 export default function TournamentHub({
   tournament, tournamentPlayers, matches, allPlayers, canManage, currentUserId,
@@ -129,36 +129,68 @@ export default function TournamentHub({
   const statusChip = t.status === 'in_progress' ? { label: 'Live', bg: 'var(--brand-primary-muted)', fg: 'var(--brand-primary-text)' }
     : t.status === 'completed' ? { label: 'Finished', bg: 'var(--bg-raised)', fg: 'var(--text-muted)' } : { label: 'Draft', bg: 'var(--brand-yellow-muted)', fg: 'var(--text-primary)' }
   const noTies = (m: VMatch) => stage(m) === 'ko' || stage(m) === 'third_place'
+  const playedCount = matches.filter(m => m.status === 'completed').length
+  // How far through: rotation formats by round (and the matches scored in it), the others by matches played.
+  const heroProgress = t.status === 'completed' ? 1 : matches.length === 0 ? 0
+    : isRotationFormat(t.format) && t.total_rounds > 0 ? ((active > 0 ? active - 1 : t.total_rounds) + (roundTotal ? roundScored / roundTotal : 0)) / t.total_rounds
+    : playedCount / matches.length
+  // The signed-in player's next match: in the round being played first, then any later one already drawn.
+  const isMine = (m: VMatch) => [m.team1_player1_id, m.team1_player2_id, m.team2_player1_id, m.team2_player2_id].some(id => id && mineRows.has(id))
+  const myNext = mineRows.size ? [...pending].sort((a, b) => a.round_number - b.round_number || (a.wave ?? 1) - (b.wave ?? 1)).find(isMine) ?? null : null
 
   return (
     <div className="w-full max-w-[1100px] mx-auto space-y-4">
-      <div>
-        <div className="flex items-start justify-between gap-3">
-          <h1 className="text-2xl font-semibold" data-testid="title">{t.name}</h1>
-          <span className="flex items-center gap-2 shrink-0 mt-1">
-            {t.status !== 'draft' && <ShareMenu tournamentId={t.id} name={t.name} club={venue?.name ?? t.venue_slug} />}
-            <span className="text-[10px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full" style={{ background: statusChip.bg, color: statusChip.fg }} data-testid="status">{statusChip.label}</span>
-          </span>
+      <Hero testId="tournament-hero">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Pill>{formatName(t.format)}</Pill>
+          <HeroChip tone={t.status === 'in_progress' ? 'live' : 'glass'}>
+            {t.status === 'in_progress' && <span aria-hidden className="rounded-full" style={{ width: 7, height: 7, background: '#22b06c' }} />}
+            <span data-testid="status">{statusChip.label}</span>
+          </HeroChip>
+          {t.status !== 'draft' && <span className="ml-auto"><ShareMenu tournamentId={t.id} name={t.name} club={venue?.name ?? t.venue_slug} onBlue /></span>}
         </div>
-        <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }} data-testid="subtitle">
-          {formatName(t.format)} · {venue?.name ?? t.venue_slug} · {formatDate(t.date)}
+        <h1 className="text-[26px] md:text-[32px] font-black leading-tight mt-3" data-testid="title" style={{ border: 0, padding: 0, color: '#fff', letterSpacing: '-0.02em' }}>{t.name}</h1>
+        <p className="text-[13px] mt-1" style={{ color: '#dbe7ff' }} data-testid="subtitle">
+          {formatName(t.format)} · {venue?.name ?? t.venue_slug} · {formatDate(t.date)}{tournamentPlayers.length > 0 ? ` · ${tournamentPlayers.length} players` : ''}
         </p>
-        <p className="text-sm mt-0.5 font-semibold" style={{ color: 'var(--text-primary)' }} data-testid="progress">{progress}</p>
-        {isRotationFormat(t.format) && t.status !== 'completed' && active > 0 && (
-          <div className="hidden md:flex items-center gap-4 mt-3 rounded-[20px] px-5 py-4" style={card} data-testid="round-bar">
-            <div className="flex gap-1.5" aria-hidden>
-              {Array.from({ length: t.total_rounds }, (_, i) => <span key={i} className="h-2 w-6 rounded-full" style={{ background: i + 1 <= active ? 'var(--brand-primary)' : 'var(--border)' }} />)}
-            </div>
-            <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{roundScored} of {roundTotal} {roundTotal === 1 ? 'match' : 'matches'} scored</span>
+        <div className="flex items-center justify-between gap-3 mt-4 text-[12px] font-extrabold uppercase" style={{ color: '#dbe7ff', letterSpacing: '0.04em' }}>
+          <span data-testid="progress">{progress}</span>
+          {matches.length > 0 && <span className="normal-case font-bold" style={{ letterSpacing: 0 }}>{playedCount} of {matches.length} {matches.length === 1 ? 'match' : 'matches'} played</span>}
+        </div>
+        <HeroProgress value={heroProgress} testId="round-bar" />
+      </Hero>
+
+      {myNext && (
+        <div data-testid="your-match">
+          <SectionLabel>Your next match</SectionLabel>
+          <div className="rounded-[20px] p-3.5 flex items-center gap-3" style={{ background: 'var(--bg-surface)', border: '1px solid rgba(212,245,60,.45)', boxShadow: 'var(--shadow-float)' }}>
+            <NumTile top="COURT" big={/^Court\s+(\d+)$/i.exec(courtName(myNext.court_id).trim())?.[1] ?? '–'} size={46} />
+            <span className="flex-1 min-w-0">
+              <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.08em', color: 'var(--text-muted)' }}>{myNext.label ?? `Round ${myNext.round_number}`}{myNext.round_number === active ? ' · up next' : ''}</span>
+              <span className="block text-[15px] font-black leading-snug">{toCard(myNext).team1} <span className="font-semibold" style={{ color: 'var(--text-muted)' }}>vs</span> {toCard(myNext).team2}</span>
+            </span>
+            {canScore(myNext) && myNext.round_number === active && (
+              <a href={`#m-${myNext.id}`} className="shrink-0 rounded-full px-3.5 py-2 text-[13px] font-black" style={{ background: '#d4f53c', color: '#17240a' }} data-testid="your-match-score">Enter score</a>
+            )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
+
+      {rounds.length > 0 && (
+        <nav className="flex gap-2 flex-wrap" aria-label="Jump to" data-testid="section-chips">
+          {[['sec-bracket', t.format === 'groups_knockout' ? 'Knockout' : 'Bracket'], ...(toPlay.length ? [['to-play-anchor', 'Matches']] : []), ...(doneByRound.length ? [['results-anchor', 'Results']] : []), ...(pairs.length ? [['pairs-anchor', 'Players']] : [])].map(([id, label], i) => (
+            <a key={id} href={`#${id}`} className="rounded-full px-3.5 py-1.5 text-[12.5px] font-extrabold" style={i === 0 ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>{label}</a>
+          ))}
+        </nav>
+      )}
 
       {winner && (
-        <div className="rounded-2xl p-4" data-testid="champion" style={{ background: 'var(--brand-yellow)', color: 'var(--brand-yellow-on)' }}>
+        <div className="rounded-[20px] p-4 flex items-center gap-3" data-testid="champion" style={{ background: 'linear-gradient(160deg, #f7d25a, #e0a921)', color: '#2a1d00' }}>
+          <span aria-hidden className="text-[30px]">🏆</span><div>
           <div className="text-[11px] font-bold uppercase tracking-wide opacity-80">{t.format === 'americano' || t.format === 'mexicano' ? 'Top of the leaderboard' : 'Champions'}</div>
-          <div className="text-xl mt-0.5" style={{ fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 600 }}>{winner.name}</div>
+          <div className="text-xl font-black mt-0.5">{winner.name}</div>
           {winner.runnerUp && <div className="text-sm mt-0.5 opacity-80">Runners-up: {winner.runnerUp}</div>}
+          </div>
         </div>
       )}
 
@@ -221,7 +253,7 @@ export default function TournamentHub({
 
       {/* the pairs, for everyone, once they exist and the pairs are not being edited */}
       {pairFormat && pairs.length > 0 && !(canManage && t.status === 'draft' && matches.length === 0) && (
-        <details className="rounded-2xl p-4" style={card} data-testid="pairs-view">
+        <details className="rounded-[20px] p-4 scroll-mt-20" style={card} data-testid="pairs-view" id="pairs-anchor">
           <summary className="text-sm font-bold" style={{ color: 'var(--text-muted)', cursor: 'pointer' }}>Pairs ({pairs.length})</summary>
           <ol className="mt-3 space-y-1">
             {pairs.map(p => <li key={p.no} className="text-sm flex gap-2" style={{ color: 'var(--text-primary)' }}><span className="w-5 font-bold" style={{ color: 'var(--brand-primary-text)' }}>{p.seed}</span>{p.name}</li>)}
@@ -231,8 +263,8 @@ export default function TournamentHub({
 
       <div className={`space-y-4 empty:hidden${isRotationFormat(t.format) ? ' xl:space-y-0 xl:grid xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-4 xl:items-start' : ''}`}>
       {toPlay.length > 0 && (
-        <div data-testid="to-play">
-          <h2 className={`${h2} mb-2`} style={{ color: 'var(--text-primary)' }}>To play{isRotationFormat(t.format) ? `: round ${active}` : ''}</h2>
+        <div data-testid="to-play" id="to-play-anchor" className="scroll-mt-20">
+          <SectionLabel>To play{isRotationFormat(t.format) ? `: round ${active}` : ''}</SectionLabel>
           <div className="space-y-2">
             {toPlay.map(m => <MatchCard key={m.id} m={toCard(m)} canScore={canScore(m)} noTies={noTies(m)} submitting={submitting === m.id} onSubmit={submitScore} />)}
           </div>
@@ -248,29 +280,30 @@ export default function TournamentHub({
       )}
 
       {rounds.length > 0 && (
-        <div className="rounded-2xl p-4" style={card}>
-          <h2 className={`${h2} mb-3`} style={{ color: 'var(--text-primary)' }}>{t.format === 'groups_knockout' ? 'Knockout' : 'Bracket'}</h2>
+        <div className="rounded-[20px] p-4 scroll-mt-20" style={card} id="sec-bracket">
+          <SectionLabel>{t.format === 'groups_knockout' ? 'Knockout' : 'Bracket'}</SectionLabel>
           <Bracket rounds={rounds} byes={byes} />
         </div>
       )}
 
       {isRotationFormat(t.format) && leaderboard.length > 0 && matches.length > 0 && (
-        <div className={`rounded-2xl p-4 ${toPlay.length > 0 ? 'xl:col-start-2 xl:row-start-1' : 'xl:col-span-2'}`} style={card} data-testid="leaderboard">
-          <h2 className={`${h2} mb-3`} style={{ color: 'var(--text-primary)' }}>Leaderboard</h2>
-          <div className="hidden md:flex items-center gap-3 pb-1.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }} aria-hidden>
-            <span className="w-5" /><span className="flex-1">Player</span><span className="w-14 text-right">Played</span><span className="w-12 text-right">Won</span><span className="w-10 text-right">Pts</span>
-          </div>
-          <div className="space-y-1.5">
-            {leaderboard.map((p, i) => (
-              <div key={p.id} className="flex items-center gap-3 text-sm">
-                <span className="w-5 text-center font-bold" style={{ color: i < 3 ? 'var(--brand-primary-text)' : 'var(--text-muted)' }}>{i === 0 && p.games_played > 0 ? <><span className="md:hidden">1</span><span className="hidden md:inline" aria-label="Leader">👑</span></> : i + 1}</span>
-                <span className="flex-1 font-medium" style={{ color: 'var(--text-primary)' }}>{playerName(p)}</span>
-                <span className="text-xs md:hidden" style={{ color: 'var(--text-muted)' }}>{p.games_won}/{p.games_played} won</span>
-                <span className="hidden md:block w-14 text-right text-sm tabular-nums" style={{ color: 'var(--text-muted)' }}>{p.games_played}</span>
-                <span className="hidden md:block w-12 text-right text-sm tabular-nums" style={{ color: 'var(--text-muted)' }}>{p.games_won}</span>
-                <span className="tabular-nums md:w-10 md:text-right" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 500 }}>{p.total_points}</span>
-              </div>
-            ))}
+        <div className={toPlay.length > 0 ? 'xl:col-start-2 xl:row-start-1' : 'xl:col-span-2'} data-testid="leaderboard">
+          <SectionLabel>Leaderboard</SectionLabel>
+          <div className="rounded-[20px] p-2" style={card}>
+            {leaderboard.map((p, i) => {
+              const me = !!currentUserId && p.player_id === currentUserId
+              return (
+                <div key={p.id} className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl" data-testid="leader-row" data-me={me ? 'yes' : undefined}
+                  style={me ? { background: 'var(--brand-primary-muted)', border: '1px solid var(--brand-primary)' } : { border: '1px solid transparent' }}>
+                  <RankTile rank={i + 1} size={30} medals={p.games_played > 0} />
+                  <span className="flex-1 min-w-0 truncate text-[14.5px] font-bold" style={{ color: 'var(--text-primary)' }}>
+                    {playerName(p)}{me && <span className="ml-1.5 text-[11px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>YOU</span>}
+                  </span>
+                  <span className="text-[12px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>{p.games_won} of {p.games_played} won</span>
+                  <span className="w-9 text-right text-[18px] font-black tabular-nums" style={{ color: 'var(--label-blue)' }}>{p.total_points}</span>
+                </div>
+              )
+            })}
           </div>
         </div>
       )}
@@ -278,10 +311,10 @@ export default function TournamentHub({
       </div>
 
       {doneByRound.length > 0 && (
-        <div className="space-y-2" data-testid="results">
-          <h2 className={h2} style={{ color: 'var(--text-primary)' }}>Results</h2>
+        <div className="space-y-2 scroll-mt-20" data-testid="results" id="results-anchor">
+          <SectionLabel>Results</SectionLabel>
           {doneByRound.map(([round, ms], i) => (
-            <details key={round} open={i === 0} className="rounded-2xl p-3" style={card}>
+            <details key={round} open={i === 0} className="rounded-[20px] p-3" style={card}>
               <summary className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)', cursor: 'pointer' }}>
                 {ms[0].stage === 'group' ? `Group stage, round ${round}` : ms.some(m => stage(m) === 'ko') ? ms.find(m => stage(m) === 'ko')?.label ?? `Round ${round}` : `Round ${round}`} ({ms.length})
               </summary>

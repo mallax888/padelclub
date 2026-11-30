@@ -16,7 +16,7 @@ export default function Bracket({ rounds, byes }: { rounds: BracketRound[]; byes
                   {m.third && <div className="text-[10px] font-bold uppercase tracking-wide mb-1" style={{ color: 'var(--text-muted)' }}>Third place</div>}
                   {([[m.team1, m.score1, m.winner === 1], [m.team2, m.score2, m.winner === 2]] as [string, number | null, boolean][]).map(([name, score, wins], i) => (
                     <div key={i} className="flex justify-between gap-2" style={{ color: wins ? 'var(--text-primary)' : 'var(--text-muted)', fontWeight: wins ? 700 : 500, marginTop: i ? 3 : 0 }}>
-                      <span className="truncate">{name}</span><span className="tabular-nums">{m.done ? score : ''}</span>
+                      <span className="truncate">{name}</span><span className="tabular-nums font-black" style={{ color: wins ? 'var(--go-text)' : undefined }}>{m.done ? score : ''}</span>
                     </div>
                   ))}
                 </div>

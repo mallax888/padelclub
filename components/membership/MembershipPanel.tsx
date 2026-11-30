@@ -13,18 +13,23 @@ import { formatPrice, currencyForVenueSlug, localPriceFromNzd } from '@/lib/curr
 import type { Profile, CreditTransaction } from '@/types/database'
 import { planLines, planOf, type Plan } from '@/lib/plan-rules'
 import { CREDIT_PACKS } from '@/lib/creditPacks'
+import type { SavingsLine } from '@/lib/plan-savings'
+import { Hero, NumTile, Pill, SectionLabel, cardStyle } from '@/components/ui/BoardBits'
 
 export default function MembershipPanel({
   profile,
   transactions,
   plans,
   clubName = null,
+  savings = null,
 }: {
   profile: Profile
   transactions: CreditTransaction[]
   // The plans the member's home club offers, and that club's name.
   plans: Plan[]
   clubName?: string | null
+  // What another plan would have cost over the last month, from the member's own bookings.
+  savings?: SavingsLine | null
 }) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -104,72 +109,79 @@ export default function MembershipPanel({
 
   return (
     <div style={{ userSelect: 'none' }}>
-      {/* Current plan summary */}
-      <div className="rounded-2xl p-5 mb-6 flex items-center gap-4"
-        style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-        <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0"
-          style={{ background: 'var(--brand-primary-muted)' }}>🏅</div>
-        <div className="flex-1">
-          <div className="text-xs mb-0.5" style={{ color: 'var(--text-subtle)' }}>Current plan</div>
-          <div className="font-semibold capitalize" style={{ color: 'var(--text-primary)' }}>
-            {currentMem.name} member
+      {/* Current plan in the blue hero */}
+      <Hero testId="plan-hero" className="mb-3">
+        <Pill>Your plan</Pill>
+        <div className="flex items-end justify-between gap-4 mt-3">
+          <div className="min-w-0">
+            <div className="text-[28px] font-black leading-tight" data-testid="current-plan-name">{currentMem.name}</div>
+            <div className="text-[13px] mt-0.5" style={{ color: '#dbe7ff' }}>
+              {currentMem.discountPercent > 0 ? `${currentMem.discountPercent}% off courts${clubName ? ` at ${clubName}` : ''}` : 'Normal court prices'} · book {currentMem.windowDays} days ahead
+            </div>
           </div>
-          <div className="text-sm" style={{ color: 'var(--text-muted)' }}>
-            {currentMem.discountPercent > 0 ? `${currentMem.discountPercent}% discount${clubName ? ` at ${clubName}` : ''} · ` : ''}
-            {profile?.credits ?? 0} credits remaining
+          <div className="text-right shrink-0">
+            <div className="text-[34px] font-black leading-none" data-testid="credits">{profile?.credits ?? 0}</div>
+            <div className="text-[11.5px]" style={{ color: '#dbe7ff' }}>session credits</div>
           </div>
         </div>
-      </div>
+      </Hero>
+
+      {savings && (
+        <div className="rounded-[20px] px-4 py-3.5 mb-6" data-testid="plan-savings"
+          style={savings.best ? { background: 'linear-gradient(180deg, rgba(31,154,95,.14), rgba(31,154,95,.04))', border: '1px solid rgba(31,154,95,.45)' } : cardStyle}>
+          <div className="text-[13.5px]" style={{ color: 'var(--text-muted)' }}>
+            You booked <b style={{ color: 'var(--text-primary)' }}>{savings.count} {savings.count === 1 ? 'court' : 'courts'}</b> in the last month ({formatPrice(savings.paid, memberCurrency)}).
+          </div>
+          {savings.best ? (
+            <div className="text-[15px] font-black mt-0.5" style={{ color: 'var(--go-text)' }} data-testid="plan-savings-best">
+              On {savings.best.name} you&apos;d have paid {formatPrice(savings.best.cost, memberCurrency)} ({formatPrice(savings.best.saving, memberCurrency)} less, fee included).
+            </div>
+          ) : (
+            <div className="text-[14px] font-extrabold mt-0.5" style={{ color: 'var(--text-primary)' }}>{currentMem.name} was your cheapest plan for how you played.</div>
+          )}
+        </div>
+      )}
 
       {/* Plan cards */}
-      <h2 className="text-base font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
-        {clubName ? `Choose a plan at ${clubName}` : 'Choose a plan'}
-      </h2>
+      <SectionLabel>{clubName ? `Plans at ${clubName}` : 'Plans'}</SectionLabel>
       {clubName && (
-        <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
+        <p className="text-xs mb-3 -mt-1 ml-0.5" style={{ color: 'var(--text-muted)' }}>
           A plan&apos;s discount and booking window apply at {clubName}. At other clubs you pay their normal court price.
         </p>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
         {plans.filter(p => p.active || p.key === currentTier).map(mem => {
           const isCurrent = currentTier === mem.key
+          const popular = mem.featured && !isCurrent
           return (
-            <div
-              key={mem.key}
-              className="relative flex flex-col rounded-2xl p-5"
-              style={{
-                background: 'var(--bg-surface)',
-                border: '1px solid var(--border)',
-                boxShadow: isCurrent ? '0 0 0 1px var(--ring-primary), 0 30px 70px -20px var(--ring-primary)' : 'var(--shadow-float)',
-              }}
-            >
-              {mem.featured && mem.key !== currentTier && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 text-xs px-3 py-1 rounded-full whitespace-nowrap font-semibold"
-                  style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>
+            <div key={mem.key} className="relative flex flex-col rounded-[20px] p-4 pt-5" data-testid="plan-card" data-current={isCurrent ? 'yes' : undefined}
+              style={{ ...cardStyle, border: `1px solid ${popular ? 'var(--brand-primary)' : 'var(--border)'}` }}>
+              {popular && (
+                <div className="absolute -top-3 left-4 text-[10.5px] px-2.5 py-1 rounded-full whitespace-nowrap font-black uppercase"
+                  style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)', letterSpacing: '0.06em' }}>
                   Most popular
                 </div>
               )}
-              <div className="font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>{mem.name}</div>
-              <div className="text-2xl font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>
-                {mem.price === 0 ? 'Free' : formatPrice(mem.price, memberCurrency)}
-                <span className="text-sm font-normal" style={{ color: 'var(--text-muted)' }}>
-                  {mem.price !== 0 ? '/month' : ''}
-                </span>
+              <div className="flex items-baseline justify-between gap-2">
+                <div className="text-[16px] font-black" style={{ color: 'var(--text-primary)' }}>{mem.name}</div>
+                <div className="text-[24px] font-black" style={{ color: 'var(--text-primary)' }}>
+                  {mem.price === 0 ? 'Free' : formatPrice(mem.price, memberCurrency).replace(/\.00$/, '')}
+                  <span className="text-[12px] font-semibold" style={{ color: 'var(--text-muted)' }}>{mem.price !== 0 ? '/month' : ''}</span>
+                </div>
               </div>
-              <ul className="space-y-1.5 mt-3 flex-1">
+              <ul className="space-y-1 mt-2.5 flex-1">
                 {planLines(mem).map(f => (
-                  <li key={f} className="text-sm flex items-start gap-2" style={{ color: 'var(--text-muted)' }}>
-                    <span className="mt-0.5 shrink-0" style={{ color: 'var(--brand-primary-text)', fontWeight: 700, fontSize: '0.95rem' }}>✓</span>
-                    {f}
+                  <li key={f} className="text-[13px] flex items-start gap-2" style={{ color: 'var(--text-muted)' }}>
+                    <span className="shrink-0 font-black" style={{ color: 'var(--go-text)' }}>✓</span>{f}
                   </li>
                 ))}
               </ul>
               <button
-                className={isCurrent ? 'btn-main btn-main-quiet mt-4' : 'btn-main mt-4'}
+                className={isCurrent ? 'btn-main btn-main-quiet mt-4' : 'btn-main btn-main-lime mt-4'}
                 disabled={isCurrent || upgrading}
                 style={{
-                  cursor: isCurrent ? 'default' : 'pointer',
-                  // Your plan turns white (ink on light), never a blue ring on a blue button.
+                  cursor: isCurrent ? 'default' : 'pointer', borderRadius: 14, minHeight: 46,
+                  // Your plan is the white pill.
                   background: isCurrent ? 'var(--today-block-bg)' : undefined,
                   color: isCurrent ? 'var(--today-block-fg)' : undefined,
                   borderColor: isCurrent ? 'transparent' : undefined,
@@ -178,7 +190,7 @@ export default function MembershipPanel({
                 }}
                 onClick={() => handleUpgrade(mem.key)}
               >
-                {isCurrent ? '✓ Current plan' : `Select ${mem.name}`}
+                {isCurrent ? '✓ Your plan' : `Choose ${mem.name}`}
               </button>
             </div>
           )
@@ -186,10 +198,8 @@ export default function MembershipPanel({
       </div>
 
       {/* Credit packs */}
-      <h2 className="text-base font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
-        Session credit packs
-      </h2>
-      <p className="text-sm mb-3" style={{ color: 'var(--text-muted)' }}>
+      <SectionLabel>Session packs</SectionLabel>
+      <p className="text-[13px] mb-3 -mt-1 ml-0.5" style={{ color: 'var(--text-muted)' }}>
         Pre-buy sessions at a discount — use any time, on any court
       </p>
       <div className="grid grid-cols-3 gap-4 mb-4">
@@ -199,18 +209,15 @@ export default function MembershipPanel({
             <div
               key={pack.id}
               onClick={() => setSelectedPack(isSelected ? null : pack.id)}
-              className="cursor-pointer text-center transition-all rounded-2xl p-5"
+              className="cursor-pointer text-center transition-all rounded-[18px] p-3.5 flex flex-col items-center" data-testid="pack" data-picked={isSelected ? 'yes' : undefined}
               style={{
                 background: isSelected ? 'var(--brand-primary-muted)' : 'var(--bg-surface)',
                 border: `1px solid ${isSelected ? 'var(--brand-primary)' : 'var(--border)'}`,
-                boxShadow: isSelected ? '0 0 0 1px var(--ring-primary), 0 20px 40px -15px var(--ring-primary)' : 'var(--shadow-float)',
+                boxShadow: 'var(--shadow-float)',
               }}
             >
-              <div className="text-3xl font-semibold" style={{ color: 'var(--brand-primary-text)' }}>
-                {pack.sessions}
-              </div>
-              <div className="text-xs mb-1" style={{ color: 'var(--text-subtle)' }}>sessions</div>
-              <div className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>
+              <NumTile top="PACK" big={pack.sessions} size={44} />
+              <div className="font-black text-[15px] mt-2" style={{ color: 'var(--text-primary)' }}>
                 {formatPrice(localPriceFromNzd(pack.priceNzd, memberCurrency), memberCurrency)}
               </div>
               {pack.save && (
@@ -227,8 +234,8 @@ export default function MembershipPanel({
             {CREDIT_PACKS.find(p => p.id === selectedPack)?.sessions} sessions for{' '}
             {formatPrice(localPriceFromNzd(CREDIT_PACKS.find(p => p.id === selectedPack)?.priceNzd ?? 0, memberCurrency), memberCurrency)}
           </div>
-          <button className="btn btn-primary" disabled={purchasing} onClick={handlePurchase}>
-            {purchasing ? 'Processing…' : 'Purchase credits'}
+          <button className="btn-main btn-main-lime w-auto px-5" style={{ borderRadius: 14, minHeight: 44 }} disabled={purchasing} onClick={handlePurchase}>
+            {purchasing ? 'Processing…' : 'Buy this pack'}
           </button>
         </div>
       )}
@@ -236,9 +243,7 @@ export default function MembershipPanel({
       {/* Transaction history */}
       {transactions.length > 0 && (
         <div>
-          <h2 className="text-base font-medium mb-3" style={{ color: 'var(--text-primary)' }}>
-            Credit history
-          </h2>
+          <SectionLabel>Credit history</SectionLabel>
           <div className="rounded-2xl overflow-hidden"
             style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
             <table className="w-full text-sm">
