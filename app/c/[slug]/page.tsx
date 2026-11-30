@@ -76,7 +76,7 @@ export default async function ClubLinkPage({ params }: { params: { slug: string 
           {state.line}
         </div>
       )}
-      <h1 className="text-[30px] md:text-[44px] leading-[1.08] font-black mt-2" style={{ border: 0, padding: 0, letterSpacing: '-0.02em' }}>Book a court<br />in 30 seconds.</h1>
+      <h1 className="text-[30px] md:text-[44px] leading-[1.08] font-black mt-2" style={{ border: 0, padding: 0, letterSpacing: '-0.02em', color: '#fff' }}>Book a court<br />in 30 seconds.</h1>
       <p className="text-[14px] mt-2" style={{ color: '#dbe7ff' }}>{place}</p>
     </div>
   )
