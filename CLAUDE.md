@@ -1,7 +1,7 @@
 # PadelMate
 
 Court booking platform for padel clubs. Next.js 14 (App Router) + Supabase
-(Postgres, Auth, RLS) + Stripe, deployed to Vercel as `padelclub-nz`.
+(Postgres, Auth, RLS) + Stripe, deployed to Vercel.
 
 See `README.md` for setup. This file is about how to work on the code.
 
