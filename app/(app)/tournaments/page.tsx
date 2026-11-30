@@ -71,7 +71,7 @@ export default async function TournamentsPage() {
                   const d = new Date(`${t.date}T12:00:00Z`)
                   return (
                     <Link key={t.id} href={`/tournaments/${t.id}`} data-testid="tournament-row"
-                      className="flex items-center gap-3 rounded-[20px] p-3.5 transition-colors hover:border-[var(--brand-primary)]"
+                      className="flex items-center gap-3 rounded-[20px] p-4 transition-colors hover:border-[var(--brand-primary)]"
                       style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
                       <NumTile top={d.toLocaleString('en-NZ', { month: 'short', timeZone: 'UTC' }).toUpperCase()} big={d.getUTCDate()} size={48} />
                       <div className="min-w-0 flex-1">

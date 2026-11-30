@@ -170,7 +170,7 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
       {matches.length > 0 && (
         <div data-testid="recent-matches">
           <SectionLabel>Recent matches</SectionLabel>
-          <div className={`${card} px-4 py-1`} style={cardStyle}>
+          <div className={`${card} px-5 py-1`} style={cardStyle}>
             {matches.slice(0, 6).map((m, i) => {
               const won = wonMatch(m, params.id)
               const t1 = [m.team1_player1?.id, m.team1_player2?.id].includes(params.id)
@@ -214,7 +214,7 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
       {regularsList.length > 0 && (
         <div>
           <SectionLabel>{isOwnProfile ? 'Your regulars' : 'Plays most with'}</SectionLabel>
-          <div className={`${card} px-4 py-1`} style={cardStyle}>
+          <div className={`${card} px-5 py-1`} style={cardStyle}>
             {regularsList.map((p, i) => {
               const winPct = Math.round((p.winsTogether / p.together) * 100)
               return (
@@ -232,7 +232,7 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
       {h2hList.length > 0 && (
         <div>
           <SectionLabel>Head to head</SectionLabel>
-          <div className={`${card} px-4 py-1`} style={cardStyle}>
+          <div className={`${card} px-5 py-1`} style={cardStyle}>
             {h2hList.map((opp, i) => {
               const total = opp.wins + opp.losses
               const pct = Math.round((opp.wins / total) * 100)
@@ -251,7 +251,7 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
 
       <div>
         <SectionLabel>Player details</SectionLabel>
-        <div className={`${card} px-4 py-1`} style={cardStyle}>
+        <div className={`${card} px-5 py-1`} style={cardStyle}>
           {[
             ['Member number', player.member_number != null ? `#${player.member_number}` : '—'],
             ['Skill level', skillLabelForRating(player.skill_rating)],

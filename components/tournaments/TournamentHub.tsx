@@ -154,7 +154,7 @@ export default function TournamentHub({
           {formatName(t.format)} · {venue?.name ?? t.venue_slug} · {formatDate(t.date)}{tournamentPlayers.length > 0 ? ` · ${tournamentPlayers.length} players` : ''}
         </p>
         <div className="flex items-center justify-between gap-3 mt-4 text-[12px] font-extrabold uppercase" style={{ color: '#dbe7ff', letterSpacing: '0.04em' }}>
-          <span data-testid="progress">{progress}</span>
+          <span data-testid="progress" className="normal-case" style={{ letterSpacing: 0 }}>{progress}</span>
           {matches.length > 0 && <span className="normal-case font-bold" style={{ letterSpacing: 0 }}>{playedCount} of {matches.length} {matches.length === 1 ? 'match' : 'matches'} played</span>}
         </div>
         <HeroProgress value={heroProgress} testId="round-bar" />

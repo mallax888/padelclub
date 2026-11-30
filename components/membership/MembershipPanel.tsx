@@ -154,7 +154,7 @@ export default function MembershipPanel({
           const isCurrent = currentTier === mem.key
           const popular = mem.featured && !isCurrent
           return (
-            <div key={mem.key} className="relative flex flex-col rounded-[20px] p-4 pt-5" data-testid="plan-card" data-current={isCurrent ? 'yes' : undefined}
+            <div key={mem.key} className="relative flex flex-col rounded-[20px] p-5" data-testid="plan-card" data-current={isCurrent ? 'yes' : undefined}
               style={{ ...cardStyle, border: `1px solid ${popular ? 'var(--brand-primary)' : 'var(--border)'}` }}>
               {popular && (
                 <div className="absolute -top-3 left-4 text-[10.5px] px-2.5 py-1 rounded-full whitespace-nowrap font-black uppercase"
@@ -180,7 +180,7 @@ export default function MembershipPanel({
                 className={isCurrent ? 'btn-main btn-main-quiet mt-4' : 'btn-main btn-main-lime mt-4'}
                 disabled={isCurrent || upgrading}
                 style={{
-                  cursor: isCurrent ? 'default' : 'pointer', borderRadius: 14, minHeight: 46,
+                  cursor: isCurrent ? 'default' : 'pointer',
                   // Your plan is the white pill.
                   background: isCurrent ? 'var(--today-block-bg)' : undefined,
                   color: isCurrent ? 'var(--today-block-fg)' : undefined,
@@ -209,7 +209,7 @@ export default function MembershipPanel({
             <div
               key={pack.id}
               onClick={() => setSelectedPack(isSelected ? null : pack.id)}
-              className="cursor-pointer text-center transition-all rounded-[18px] p-3.5 flex flex-col items-center" data-testid="pack" data-picked={isSelected ? 'yes' : undefined}
+              className="cursor-pointer text-center transition-all rounded-[20px] p-4 flex flex-col items-center" data-testid="pack" data-picked={isSelected ? 'yes' : undefined}
               style={{
                 background: isSelected ? 'var(--brand-primary-muted)' : 'var(--bg-surface)',
                 border: `1px solid ${isSelected ? 'var(--brand-primary)' : 'var(--border)'}`,
@@ -234,7 +234,7 @@ export default function MembershipPanel({
             {CREDIT_PACKS.find(p => p.id === selectedPack)?.sessions} sessions for{' '}
             {formatPrice(localPriceFromNzd(CREDIT_PACKS.find(p => p.id === selectedPack)?.priceNzd ?? 0, memberCurrency), memberCurrency)}
           </div>
-          <button className="btn-main btn-main-lime w-auto px-5" style={{ borderRadius: 14, minHeight: 44 }} disabled={purchasing} onClick={handlePurchase}>
+          <button className="btn-main btn-main-lime w-auto px-5" disabled={purchasing} onClick={handlePurchase}>
             {purchasing ? 'Processing…' : 'Buy this pack'}
           </button>
         </div>

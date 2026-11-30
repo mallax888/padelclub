@@ -50,7 +50,7 @@ export default async function LaddersPage() {
             const archived = l.status === 'archived'
             return (
               <Link key={l.id} href={`/ladders/${l.id}`} data-testid="ladder-list-row"
-                className="flex items-center gap-3 rounded-[20px] p-3.5 transition-colors hover:border-[var(--brand-primary)]"
+                className="flex items-center gap-3 rounded-[20px] p-4 transition-colors hover:border-[var(--brand-primary)]"
                 style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)', opacity: archived ? 0.72 : 1 }}>
                 <NumTile top="PLAYERS" big={playerCount} size={48} />
                 <div className="min-w-0 flex-1">

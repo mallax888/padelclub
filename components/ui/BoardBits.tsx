@@ -7,7 +7,7 @@ export const cardStyle: CSSProperties = { background: 'var(--bg-surface)', borde
 
 export function Hero({ children, testId, className = '' }: { children: ReactNode; testId?: string; className?: string }) {
   return (
-    <div className={`rounded-[24px] p-5 md:p-6 text-white ${className}`} data-testid={testId}
+    <div className={`rounded-[20px] p-5 md:p-6 text-white ${className}`} data-testid={testId}
       style={{ background: HERO_BG, boxShadow: '0 14px 30px rgba(29,63,141,.28)' }}>
       {children}
     </div>
