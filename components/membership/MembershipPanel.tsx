@@ -110,7 +110,7 @@ export default function MembershipPanel({
   return (
     <div style={{ userSelect: 'none' }}>
       {/* Current plan in the blue hero */}
-      <Hero testId="plan-hero" className="mb-3">
+      <Hero testId="plan-hero" className="mb-4">
         <Pill>Your plan</Pill>
         <div className="flex items-end justify-between gap-4 mt-3">
           <div className="min-w-0">
