@@ -14,6 +14,8 @@ export async function GET(request: Request) {
   if (!profile || !['staff', 'admin'].includes((profile as any).role)) {
     return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
   }
+  // Front desk never sees money: prices, amounts and totals are only sent to owners.
+  const seesMoney = (profile as any).role === 'admin'
 
   const bookingId = new URL(request.url).searchParams.get('bookingId')
   if (!bookingId) {
@@ -103,7 +105,7 @@ export async function GET(request: Request) {
         })),
     ]
 
-    return NextResponse.json({ type: 'open_play', players, priceNzd: booking.price_nzd, noShow })
+    return NextResponse.json(moneyFor(seesMoney, { type: 'open_play', players, priceNzd: booking.price_nzd, noShow }))
   }
 
   const { data: splits } = await supabase
@@ -138,5 +140,13 @@ export async function GET(request: Request) {
     })),
   ]
 
-  return NextResponse.json({ type: 'split', players, priceNzd: booking.price_nzd, paidTotal, noShow })
+  return NextResponse.json(moneyFor(seesMoney, { type: 'split', players, priceNzd: booking.price_nzd, paidTotal, noShow }))
+}
+
+// Takes the money out of a roster for anyone who is not an owner: the court price, the total collected and each
+// player's share. Who is in the game and whether they have paid stay.
+function moneyFor<T extends { players?: any[]; priceNzd?: number; paidTotal?: number }>(seesMoney: boolean, body: T): T {
+  if (seesMoney) return body
+  const { priceNzd: _p, paidTotal: _t, ...rest } = body as any
+  return { ...rest, players: (body.players ?? []).map(({ amount: _a, ...p }: any) => p) } as T
 }
