@@ -18,8 +18,8 @@ type RosterPlayer = {
 
 type NoShow = { available: boolean; at: string | null; started: boolean }
 type RosterResponse =
-  | { type: 'split'; players: RosterPlayer[]; priceNzd: number; paidTotal: number; noShow?: NoShow }
-  | { type: 'open_play'; players: RosterPlayer[]; priceNzd: number; noShow?: NoShow }
+  | { type: 'split'; players: RosterPlayer[]; priceNzd?: number; paidTotal?: number; noShow?: NoShow }
+  | { type: 'open_play'; players: RosterPlayer[]; priceNzd?: number; noShow?: NoShow }
 
 const STATUS_BADGE: Record<string, { label: string; bg: string; color: string }> = {
   paid: { label: 'Paid', bg: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' },
@@ -254,7 +254,7 @@ export default function BookingRosterModal({
           </div>
         )}
 
-        {data && data.type === 'split' && (
+        {data && data.type === 'split' && data.priceNzd != null && data.paidTotal != null && (
           <div className="flex items-center justify-between px-5 py-3" style={{ borderTop: '1px solid var(--border)' }}>
             <span className="text-xs" style={{ color: 'var(--text-subtle)' }}>Total collected</span>
             <span className="text-sm font-bold" style={{ color: data.paidTotal >= data.priceNzd ? 'var(--brand-primary-text)' : '#F59E0B' }}>
