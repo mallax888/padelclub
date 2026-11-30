@@ -3,23 +3,26 @@ import Link from 'next/link'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { getVenue } from '@/lib/venues'
-import { loadVenueSettings, isOpenForBooking, weekFor, closedLine } from '@/lib/venue-settings'
+import { loadVenueSettings, isOpenForBooking, weekFor } from '@/lib/venue-settings'
 import { dayHours } from '@/lib/venue-hours'
 import { timezoneForVenueSlug } from '@/lib/timezone'
-import { bookPathFor, isLiveClub, loginPathFor, signupPathFor } from '@/lib/club-link'
+import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
+import { bookAtPathFor, bookPathFor, isLiveClub, loginPathFor, signupNextPath, signupPathFor } from '@/lib/club-link'
+import { clubNow, courtsLabel, freeStartsToday, openState, priceFrom, shortClock, type PageBooking, type PageCourt } from '@/lib/club-page'
+import { fmtClock } from '@/lib/clock'
 import RememberClub from '@/components/club/RememberClub'
+import BrandMark from '@/components/ui/BrandMark'
 
 export const dynamic = 'force-dynamic'
-
-const t12 = (hhmm: string) => {
-  const h = parseInt(hhmm.slice(0, 2), 10), m = hhmm.slice(3, 5)
-  return `${h % 12 || 12}${m === '00' ? '' : ':' + m} ${h < 12 ? 'am' : 'pm'}`
-}
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
   const v = isLiveClub(params.slug) ? getVenue(params.slug) : null
   return { title: v ? `${v.name} | Book a court` : 'Book a court | PadelMate' }
 }
+
+const byName = (a: PageCourt, b: PageCourt) => a.name.localeCompare(b.name, undefined, { numeric: true })
+const card: React.CSSProperties = { background: 'var(--bg-surface)', border: '1px solid var(--border)' }
+const LABEL = 'text-[11.5px] font-extrabold uppercase'
 
 // A club's own booking page, the one behind its link and QR code. Open to anyone, no account needed to look.
 export default async function ClubLinkPage({ params }: { params: { slug: string } }) {
@@ -27,57 +30,163 @@ export default async function ClubLinkPage({ params }: { params: { slug: string 
   const venue = getVenue(params.slug)!
   const admin = createAdminClient() as any
   const [{ data: courtRows }, settings, { data: { session } }] = await Promise.all([
-    admin.from('courts').select('id, is_active').eq('venue_slug', venue.slug),
+    admin.from('courts').select('id, name, is_active, price_per_hour').eq('venue_slug', venue.slug),
     loadVenueSettings(admin),
     createServerClient().auth.getSession(),
   ])
-  const courts = ((courtRows ?? []) as any[]).filter(c => c.is_active !== false).length
-  const open = isOpenForBooking(settings, venue.slug) && courts > 0
+  const courts: PageCourt[] = ((courtRows ?? []) as any[]).filter(c => c.is_active !== false)
+    .map(c => ({ id: c.id, name: c.name ?? 'Court', price_per_hour: c.price_per_hour })).sort(byName)
+  const open = isOpenForBooking(settings, venue.slug) && courts.length > 0
   // Has courts but the owner has switched booking off: say so, rather than "coming soon" (which is for a club with no courts yet).
-  const switchedOff = courts > 0 && !isOpenForBooking(settings, venue.slug)
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: timezoneForVenueSlug(venue.slug) }).format(new Date())
-  const hrs = dayHours(weekFor(settings, venue.slug), today)
+  const switchedOff = courts.length > 0 && !isOpenForBooking(settings, venue.slug)
+  const now = clubNow(timezoneForVenueSlug(venue.slug))
+  const hrs = dayHours(weekFor(settings, venue.slug), now.date)
+  const state = openState(hrs, now.minutes)
+
+  let bookings: PageBooking[] = []
+  if (open && hrs) {
+    const { data } = await admin.from('bookings').select('court_id, start_time, end_time, duration_minutes')
+      .in('court_id', courts.map(c => c.id)).eq('date', now.date).in('status', ['confirmed', 'blocked'])
+    bookings = (data ?? []) as PageBooking[]
+  }
+  const free = open && hrs ? freeStartsToday({ courts, bookings, open: hrs.open, close: hrs.close, nowMinutes: now.minutes }) : []
+  const from = priceFrom(courts)
+  const fromText = from == null ? null : formatPrice(from, currencyForVenueSlug(venue.slug)).replace(/\.00$/, '')
   const go = session ? bookPathFor(venue.slug) : signupPathFor(venue.slug)
+  const timeHref = (t: string) => { const p = bookAtPathFor(venue.slug, now.date, t); return session ? p : signupNextPath(p) }
   const place = venue.address.split(',').slice(0, 2).join(',').trim()
 
+  const facts: [string, string, string][] = [
+    ['Courts', String(courts.length), 'club-link-courts'],
+    ...(fromText ? [['From', `${fromText}`, 'club-link-price'] as [string, string, string]] : []),
+    ['Today', hrs ? `${shortClock(hrs.open)}–${shortClock(hrs.close)}` : 'Closed', 'club-link-hours'],
+  ]
+  const how: [string, string, string][] = [
+    ['1', 'Pick a time', 'Any free court, any day this week'],
+    ['2', 'Pay, or split it', 'Each friend pays their own share'],
+    ['3', 'Play', 'It goes straight into your calendar'],
+  ]
+
+  const hero = (
+    <div className="rounded-[26px] p-6 md:p-8" style={{ background: 'radial-gradient(120% 120% at 100% 0%, rgba(127,176,255,.35), transparent 55%), linear-gradient(160deg, #2f6fd6, #1d3f8d)', color: '#fff', boxShadow: '0 14px 30px rgba(29,63,141,.30)' }}>
+      <span className="inline-block rounded-full px-3 py-1 text-[11px] font-black uppercase" style={{ background: '#fff', color: '#0f151c', letterSpacing: '0.08em' }} data-testid="club-link-name">{venue.name}</span>
+      {open && (
+        <div className="flex items-center gap-2 mt-4 text-[11.5px] font-black uppercase" style={{ letterSpacing: '0.08em', color: state.open ? '#9ff5cb' : '#dbe7ff' }} data-testid="club-link-open">
+          <span className="rounded-full" style={{ width: 8, height: 8, background: state.open ? '#22b06c' : '#9aa6b3', boxShadow: state.open ? '0 0 0 4px rgba(34,176,108,.28)' : 'none' }} />
+          {state.line}
+        </div>
+      )}
+      <h1 className="text-[30px] md:text-[44px] leading-[1.08] font-black mt-2" style={{ border: 0, padding: 0, letterSpacing: '-0.02em' }}>Book a court<br />in 30 seconds.</h1>
+      <p className="text-[14px] mt-2" style={{ color: '#dbe7ff' }}>{place}</p>
+    </div>
+  )
+
+  const factTiles = (
+    <div className="grid gap-2.5 mt-3" style={{ gridTemplateColumns: `repeat(${facts.length}, minmax(0, 1fr))` }}>
+      {facts.map(([k, v, id]) => (
+        <div key={k} className="rounded-2xl px-3 py-3" style={card} data-testid={id}>
+          <div className="text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>{k}</div>
+          <div className="font-black leading-tight mt-0.5" style={{ color: 'var(--label-blue)', fontSize: v.length > 6 ? 16 : 24 }}>{v}</div>
+          {k === 'From' && <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>an hour</div>}
+        </div>
+      ))}
+    </div>
+  )
+
+  const freeTimes = (
+    <div data-testid="club-link-free">
+      <div className={LABEL} style={{ letterSpacing: '0.14em', color: 'var(--label-blue)', margin: '0 0 10px 2px' }}>Free today</div>
+      {free.length > 0 ? (
+        <div className="grid grid-cols-3 gap-2">
+          {free.map(f => {
+            const [clock, ampm] = fmtClock(f.time).split(' ')
+            return (
+              <Link key={f.time} href={timeHref(f.time)} data-testid="club-link-time" data-time={f.time}
+                className="rounded-2xl px-2 py-2.5 text-center transition-colors hover:border-[var(--brand-primary)]" style={card}>
+                <div className="text-[17px] md:text-[19px] font-black">{clock}<span className="text-[11px] font-extrabold" style={{ color: 'var(--text-muted)' }}> {ampm}</span></div>
+                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{courtsLabel(f.courts, courts.length)}</div>
+              </Link>
+            )
+          })}
+          <Link href={go} className="rounded-2xl px-2 py-2.5 text-center text-[13px] font-extrabold flex items-center justify-center"
+            style={{ border: '1px dashed var(--brand-primary-text)', color: 'var(--brand-primary-text)' }} data-testid="club-link-more">More times ›</Link>
+        </div>
+      ) : (
+        <div className="rounded-2xl px-4 py-3 text-[13.5px]" style={{ ...card, color: 'var(--text-muted)' }} data-testid="club-link-none-today">
+          {state.open ? 'No free courts left today. Pick another day below.' : 'No more times today. Pick a day below.'}
+        </div>
+      )}
+    </div>
+  )
+
+  const button = (
+    <Link href={go} data-testid="club-link-go" className="block text-center rounded-2xl py-4 text-[16px] font-black"
+      style={{ background: '#d4f53c', color: '#17240a', boxShadow: '0 6px 18px rgba(212,245,60,.18)' }}>
+      Pick a day and time →
+    </Link>
+  )
+
+  const steps = (
+    <div>
+      <div className={LABEL} style={{ letterSpacing: '0.14em', color: 'var(--label-blue)', margin: '0 0 10px 2px' }}>How it works</div>
+      <div className="rounded-[20px] px-4 py-1.5" style={card}>
+        {how.map(([n, t, s], i) => (
+          <div key={n} className="flex items-center gap-3 py-2.5" style={i < how.length - 1 ? { borderBottom: '1px solid var(--border)' } : undefined}>
+            <span className="shrink-0 flex flex-col items-center justify-center text-white font-black" style={{ width: 38, height: 38, borderRadius: 12, background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}>
+              <span style={{ fontSize: 7, letterSpacing: '0.1em', color: '#cfe0ff' }}>STEP</span><span className="leading-none text-[16px]">{n}</span>
+            </span>
+            <span><b className="text-[14.5px] block">{t}</b><span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>{s}</span></span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+
+  const signedOutLines = session ? null : (
+    <div className="text-center text-[13px] mt-4 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+      <p>New here? You&apos;ll make a free account at the next step and join {venue.name}.</p>
+      <p className="mt-1">Already have an account? <Link href={loginPathFor(venue.slug)} className="font-bold" style={{ color: 'var(--brand-primary-text)' }} data-testid="club-link-login">Log in</Link></p>
+    </div>
+  )
+
+  const closed = (
+    <div className="rounded-2xl mt-4 px-4 py-5 text-center" style={card} data-testid="club-link-closed">
+      <div className="text-[16px] font-extrabold">{switchedOff ? 'Not taking bookings right now' : 'Courts coming soon'}</div>
+      <p className="text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>{switchedOff ? `${venue.name} has paused online booking. Please check back soon.` : `${venue.name} isn't taking bookings through PadelMate yet.`}</p>
+    </div>
+  )
+
   return (
-    <main className="min-h-screen px-4 py-8 flex justify-center" style={{ background: 'radial-gradient(circle at 50% 0%, var(--brand-primary-muted), var(--bg-base) 60%)', color: 'var(--text-primary)' }}>
+    <main className="min-h-screen px-4 pt-5 pb-10 md:px-10 md:pt-7" style={{ background: 'radial-gradient(90% 50% at 50% 0%, var(--brand-primary-muted), var(--bg-base) 65%)', color: 'var(--text-primary)' }}>
       <RememberClub slug={venue.slug} />
-      <div className="w-full" style={{ maxWidth: 460 }} data-testid="club-link-page">
-        <div className="text-[13px] font-extrabold mb-3" style={{ color: 'var(--text-subtle)', letterSpacing: '0.02em' }}>PADEL<span style={{ color: 'var(--brand-primary-text)' }}>MATE</span></div>
-        <div className="rounded-[26px] p-6" style={{ background: 'linear-gradient(160deg, var(--brand-primary), #1d4a8f)', color: '#fff' }}>
-          <div className="text-[12px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', opacity: 0.75 }} data-testid="club-link-name">{venue.name}</div>
-          <h1 className="text-[30px] leading-[1.1] font-extrabold mt-2" style={{ border: 0, padding: 0 }}>Book a court<br />in 30 seconds.</h1>
-          <p className="text-[14px] mt-2" style={{ opacity: 0.88 }}>
-            {courts > 0 ? `${courts} ${courts === 1 ? 'court' : 'courts'} · ` : ''}{place}
-          </p>
+      <div className="mx-auto w-full max-w-[460px] md:max-w-[1180px]" data-testid="club-link-page">
+        <div className="flex items-center justify-between mb-4 md:mb-6">
+          <BrandMark size={13} />
+          {!session && (
+            <div className="flex items-center gap-2">
+              <Link href={loginPathFor(venue.slug)} className="rounded-full px-3.5 py-1.5 text-[12.5px] font-extrabold" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }} data-testid="club-link-login-top">Log in</Link>
+              {open && <Link href={go} className="hidden md:inline-block rounded-full px-3.5 py-1.5 text-[12.5px] font-extrabold" style={{ background: '#d4f53c', color: '#17240a' }}>Sign up free</Link>}
+            </div>
+          )}
         </div>
 
         {open ? (
-          <>
-            <Link href={go} data-testid="club-link-go" className="block text-center rounded-full mt-4 py-4 text-[16px] font-black" style={{ background: '#d4f53c', color: '#17240a' }}>
-              Pick a day and time →
-            </Link>
-            <div className="rounded-2xl mt-4 px-4 py-3 text-[14px]" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid="club-link-hours">
-              <span style={{ color: 'var(--text-muted)' }}>Today </span>
-              <b>{hrs ? `${t12(hrs.open)} – ${t12(hrs.close)}` : 'Closed'}</b>
+          <div className="md:grid md:gap-6 md:items-start" style={{ gridTemplateColumns: '1.15fr 1fr' }}>
+            <div>
+              {hero}
+              {factTiles}
+              <div className="hidden md:block mt-6">{steps}</div>
             </div>
-            {session ? null : (
-              <>
-                <p className="text-[13px] text-center mt-4" style={{ color: 'var(--text-muted)' }}>
-                  New here? You&apos;ll make a free account at the next step and join {venue.name}.
-                </p>
-                <p className="text-[13px] text-center mt-2" style={{ color: 'var(--text-muted)' }}>
-                  Already have an account? <Link href={loginPathFor(venue.slug)} className="font-bold" style={{ color: 'var(--brand-primary-text)' }} data-testid="club-link-login">Log in</Link>
-                </p>
-              </>
-            )}
-          </>
-        ) : (
-          <div className="rounded-2xl mt-4 px-4 py-5 text-center" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid="club-link-closed">
-            <div className="text-[16px] font-extrabold">{switchedOff ? 'Not taking bookings right now' : 'Courts coming soon'}</div>
-            <p className="text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>{switchedOff ? `${venue.name} has paused online booking. Please check back soon.` : `${venue.name} isn't taking bookings through PadelMate yet.`}</p>
+            {/* On a computer the free times, the button and the sign-in lines sit together in one card on the right. */}
+            <div className="mt-5 md:mt-0 md:rounded-[22px] md:p-6 md:border md:border-[var(--border)] md:bg-[var(--bg-surface)]">
+              {freeTimes}
+              <div className="mt-4">{button}</div>
+              {signedOutLines}
+              <div className="md:hidden mt-6">{steps}</div>
+            </div>
           </div>
+        ) : (
+          <div className="md:max-w-[560px]">{hero}{closed}</div>
         )}
       </div>
     </main>
