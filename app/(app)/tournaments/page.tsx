@@ -3,6 +3,7 @@ import { createServerClient } from '@/lib/supabase-server'
 import { VENUES } from '@/lib/venues'
 import { formatDate } from '@/lib/utils'
 import { formatName } from '@/lib/tournament-formats'
+import { NumTile, SectionLabel } from '@/components/ui/BoardBits'
 
 export const metadata = { title: 'Tournaments' }
 
@@ -18,10 +19,17 @@ export default async function TournamentsPage() {
     .order('date', { ascending: false })
 
   const statusStyle = (status: string) => {
-    if (status === 'in_progress') return { background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)', label: 'Live' }
-    if (status === 'completed') return { background: 'var(--bg-raised)', color: 'var(--text-muted)', label: 'Completed' }
-    return { background: 'var(--brand-accent-muted)', color: 'var(--brand-accent)', label: 'Draft' }
+    if (status === 'in_progress') return { background: 'var(--brand-green-muted)', color: 'var(--go-text)', label: 'Live' }
+    if (status === 'completed') return { background: 'rgba(244,196,48,.18)', color: 'var(--busy-amber)', label: '🏆 Finished' }
+    return { background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)', label: 'Coming up' }
   }
+  // On now, coming up (soonest first), finished (latest first).
+  const all = (tournaments ?? []) as any[]
+  const groups = [
+    { key: 'live', label: 'On now', rows: all.filter(t => t.status === 'in_progress') },
+    { key: 'soon', label: 'Coming up', rows: all.filter(t => t.status !== 'in_progress' && t.status !== 'completed').sort((a, b) => String(a.date).localeCompare(String(b.date))) },
+    { key: 'done', label: 'Finished', rows: all.filter(t => t.status === 'completed') },
+  ]
 
   return (
     <div>
@@ -52,24 +60,36 @@ export default async function TournamentsPage() {
           </div>
         )
       ) : (
-        <div className="space-y-3">
-          {(tournaments ?? []).map(t => {
-            const venue = VENUES.find(v => v.slug === t.venue_slug)
-            const s = statusStyle(t.status)
-            return (
-              <Link key={t.id} href={`/tournaments/${t.id}`}
-                className="flex items-center justify-between rounded-2xl p-4 transition-all hover:scale-[1.005]"
-                style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-                <div className="min-w-0">
-                  <div className="text-[15px]" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 500 }}>{t.name}</div>
-                  <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                    {formatName(t.format)} · {venue?.name ?? t.venue_slug} · {formatDate(t.date)}
-                  </div>
-                </div>
-                <span className="text-[10px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full shrink-0" style={{ background: s.background, color: s.color }}>{s.label}</span>
-              </Link>
-            )
-          })}
+        <div className="space-y-6" data-testid="tournament-groups">
+          {groups.filter(g => g.rows.length > 0).map(g => (
+            <section key={g.key} data-testid={`group-${g.key}`}>
+              <SectionLabel>{g.label}</SectionLabel>
+              <div className="space-y-2.5">
+                {g.rows.map(t => {
+                  const venue = VENUES.find(v => v.slug === t.venue_slug)
+                  const s = statusStyle(t.status)
+                  const d = new Date(`${t.date}T12:00:00Z`)
+                  return (
+                    <Link key={t.id} href={`/tournaments/${t.id}`} data-testid="tournament-row"
+                      className="flex items-center gap-3 rounded-[20px] p-4 transition-colors hover:border-[var(--brand-primary)]"
+                      style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+                      <NumTile top={d.toLocaleString('en-NZ', { month: 'short', timeZone: 'UTC' }).toUpperCase()} big={d.getUTCDate()} size={48} />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[16px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{t.name}</div>
+                        <div className="text-[12px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>
+                          {formatName(t.format)} · {venue?.name ?? t.venue_slug} · {formatDate(t.date)}
+                        </div>
+                      </div>
+                      <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-full shrink-0 inline-flex items-center gap-1.5" style={{ background: s.background, color: s.color }}>
+                        {t.status === 'in_progress' && <span aria-hidden className="rounded-full" style={{ width: 6, height: 6, background: '#22b06c' }} />}{s.label}
+                      </span>
+                      <span aria-hidden style={{ color: 'var(--text-subtle)' }}>›</span>
+                    </Link>
+                  )
+                })}
+              </div>
+            </section>
+          ))}
         </div>
       )}
     </div>

@@ -45,7 +45,7 @@ export default function MatchCard({
     <div className="flex items-center justify-between gap-2" style={{ marginTop: which === 2 ? 6 : 0 }}>
       <div className="text-sm min-w-0 truncate" style={{ color: 'var(--text-primary)', fontWeight: wins ? 700 : 600 }}>{name}</div>
       {m.done && !editing ? (
-        <div className="text-lg shrink-0" style={{ ...display, color: wins ? 'var(--brand-primary-text)' : 'var(--text-muted)' }} data-testid={`score-${which}`}>{score}</div>
+        <div className="text-lg shrink-0" style={{ ...display, fontWeight: 900, color: wins ? 'var(--go-text)' : 'var(--text-muted)' }} data-testid={`score-${which}`}>{score}</div>
       ) : canScore || editing ? (
         <div className="flex items-center gap-2 shrink-0">
           <button type="button" tabIndex={-1} aria-label={`Take a point off ${name}`} className="hidden md:grid h-8 w-8 place-items-center rounded-full text-base" style={stepBtn}
@@ -59,14 +59,14 @@ export default function MatchCard({
     </div>
   )
   return (
-    <div className="rounded-2xl p-3.5 md:p-4 md:grid md:grid-cols-[72px_minmax(0,1fr)] md:gap-4 md:items-start" data-testid="match-card" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-      <div className="hidden md:flex flex-col items-center justify-center rounded-[14px] h-16 text-white text-center px-1" aria-hidden style={{ background: 'linear-gradient(160deg,#2c5fc4,#1d3f8d)' }}>
-        {courtNo ? (<><span className="text-[9px] font-bold tracking-[0.12em] opacity-80">COURT</span><span className="text-[26px] font-bold leading-none">{courtNo}</span></>) : <span className="text-xs font-bold leading-tight">{m.court}</span>}
+    <div id={`m-${m.id}`} className="rounded-[20px] p-3.5 md:p-4 grid grid-cols-[44px_minmax(0,1fr)] md:grid-cols-[64px_minmax(0,1fr)] gap-3 md:gap-4 items-start scroll-mt-24" data-testid="match-card" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+      <div className="flex flex-col items-center justify-center rounded-[13px] h-11 md:h-16 text-white text-center px-1" aria-hidden style={{ background: 'linear-gradient(160deg,#2c5fc4,#1d3f8d)' }}>
+        {courtNo ? (<><span className="text-[7px] md:text-[9px] font-bold tracking-[0.12em] opacity-80">COURT</span><span className="text-[18px] md:text-[26px] font-black leading-none">{courtNo}</span></>) : <span className="text-[9px] md:text-xs font-bold leading-tight">{m.court}</span>}
       </div>
       <div className="min-w-0">
       <div className="flex items-center justify-between gap-2 mb-2">
         <span className="text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>{m.heading}</span>
-        <span className="text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}><span className="md:hidden">{m.court}</span>{m.later ? <span><span className="md:hidden"> · </span>later slot</span> : null}</span>
+        <span className="text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>{m.later ? <span>later slot</span> : null}</span>
       </div>
       {side(m.team1, m.score1, win1, t1, setT1, 1)}
       <div className="hidden md:block text-[10px] font-bold tracking-[0.12em] my-0.5" style={{ color: 'var(--text-subtle)' }} aria-hidden>VS</div>

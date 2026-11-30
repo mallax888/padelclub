@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase-browser'
 import toast from 'react-hot-toast'
+import Link from 'next/link'
 import { getInitials } from '@/lib/utils'
+import { Hero, HeroChip, Pill, RankTile, SectionLabel, cardStyle } from '@/components/ui/BoardBits'
 import type { Ladder, LadderChallenge } from '@/types/database'
 
 type EntryWithProfile = {
@@ -65,7 +67,7 @@ function ReportForm({ challenge, myEntryId, opponentEntryId, opponentName, onDon
       </div>
       <input type="text" placeholder="Score (optional) — e.g. 6-3 6-4" value={score} onChange={e => setScore(e.target.value)}
         className="input text-xs mt-1.5" />
-      <button type="button" onClick={submit} disabled={saving || !winner} className="btn btn-primary btn-sm w-full justify-center mt-1.5">
+      <button type="button" onClick={submit} disabled={saving || !winner} className="btn-main btn-main-lime mt-2" style={{ minHeight: 44, borderRadius: 14 }}>
         {saving ? 'Saving…' : 'Submit result'}
       </button>
     </div>
@@ -125,49 +127,59 @@ export default function LadderBoard({ ladder, entries, challenges, isStaff, curr
     router.refresh()
   }
 
+  const total = entries.length
+  const gap = Math.max(1, ladder.max_challenge_gap || 1)
+  const toTop = myEntry && myEntry.position > 1 ? Math.ceil((myEntry.position - 1) / gap) : 0
+  const bookHref = ladder.venue_slug ? `/book?club=${encodeURIComponent(ladder.venue_slug)}` : '/book'
+  const btnGhost = { border: '1px solid var(--border)', color: 'var(--text-primary)', background: 'transparent' } as const
+  const lime = { background: '#d4f53c', color: '#17240a' } as const
+  const amberCard = { background: 'linear-gradient(180deg, rgba(255,181,71,.12), rgba(255,181,71,.03))', border: '1px solid rgba(255,181,71,.45)' } as const
+
   return (
-    <div className="w-full">
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold">{ladder.name}</h1>
-        <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
-          Challenge anyone ranked up to {ladder.max_challenge_gap} spots above you — win, and you take their spot
-        </p>
-      </div>
-
-      {!myEntry && (
-        <button type="button" onClick={handleJoin} disabled={loading === 'join'}
-          className="flex items-center justify-between gap-3 rounded-2xl px-5 py-[18px] mb-5 w-full transition-all hover:scale-[1.01]"
-          style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)', boxShadow: 'var(--glow-primary)' }}>
-          <div className="text-left">
-            <div className="text-[17px]" style={{ fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 800, letterSpacing: '-0.01em' }}>
-              {loading === 'join' ? 'Joining…' : '+ Join this ladder'}
+    <div className="w-full max-w-[880px] space-y-5">
+      <Hero testId="ladder-hero">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Pill>Ladder</Pill>
+          <HeroChip>Challenge up to {gap} {gap === 1 ? 'place' : 'places'}</HeroChip>
+        </div>
+        <h1 className="text-[26px] md:text-[30px] font-black leading-tight mt-3" style={{ border: 0, padding: 0, color: '#fff', letterSpacing: '-0.02em' }}>{ladder.name}</h1>
+        {myEntry ? (
+          <div className="flex items-end gap-4 mt-3" data-testid="my-rank">
+            <div>
+              <div className="text-[12px] font-extrabold uppercase" style={{ color: '#dbe7ff', letterSpacing: '0.06em' }}>Your rank</div>
+              <div className="text-[52px] font-black leading-none">{myEntry.position}<span className="text-[18px] font-extrabold" style={{ color: '#dbe7ff' }}> of {total}</span></div>
             </div>
-            <div className="text-xs mt-0.5" style={{ fontWeight: 600, opacity: 0.75 }}>You'll start at the bottom spot</div>
+            <div className="text-[13px] pb-1.5" style={{ color: '#dbe7ff' }}>
+              {toTop === 0 ? "You're top of the ladder. Hold on to it!" : `Win ${toTop} ${toTop === 1 ? 'challenge' : 'challenges'} to reach the top`}
+            </div>
           </div>
-          <div className="shrink-0 text-2xl">🪜</div>
-        </button>
-      )}
+        ) : (
+          <>
+            <p className="text-[13px] mt-1" style={{ color: '#dbe7ff' }}>Challenge anyone up to {gap} {gap === 1 ? 'place' : 'places'} above you. Win, and you take their spot.</p>
+            <button type="button" onClick={handleJoin} disabled={loading === 'join'} data-testid="join-ladder"
+              className="mt-4 rounded-2xl px-5 py-3 text-[15px] font-black" style={lime}>
+              {loading === 'join' ? 'Joining…' : '+ Join this ladder'}
+            </button>
+            <div className="text-[12px] mt-1.5" style={{ color: '#dbe7ff' }}>You&apos;ll start at the bottom</div>
+          </>
+        )}
+      </Hero>
 
-      {(incoming.length > 0 || accepted.length > 0 || outgoing.length > 0) && (
-        <div className="rounded-2xl p-3.5 mb-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-          <div className="text-xs font-bold uppercase tracking-wide mb-2.5" style={{ color: 'var(--text-subtle)' }}>My challenges</div>
-          <div className="space-y-2">
+      {(incoming.length > 0 || accepted.length > 0) && (
+        <div data-testid="ladder-waiting">
+          <SectionLabel tone="amber">Waiting on you</SectionLabel>
+          <div className="space-y-2.5">
             {incoming.map(c => {
               const challenger = entriesById[c.challenger_entry_id]
               return (
-                <div key={c.id} className="rounded-xl p-2.5" style={{ background: 'var(--bg-raised)' }}>
-                  <div className="text-sm" style={{ color: 'var(--text-primary)' }}>
-                    <strong>{playerName(challenger?.profiles ?? null)}</strong> challenged you
+                <div key={c.id} className="rounded-[20px] p-4" style={amberCard} data-testid="incoming-challenge">
+                  <div className="flex items-center gap-3">
+                    <Avatar name={playerName(challenger?.profiles ?? null)} />
+                    <div className="text-[14.5px]"><b>{playerName(challenger?.profiles ?? null)}</b> challenged you<div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>Accept to play for their spot, or decline</div></div>
                   </div>
-                  <div className="flex gap-1.5 mt-1.5">
-                    <button type="button" onClick={() => handleRespond(c.id, true)} disabled={loading === c.id}
-                      className="flex-1 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>
-                      Accept
-                    </button>
-                    <button type="button" onClick={() => handleRespond(c.id, false)} disabled={loading === c.id}
-                      className="flex-1 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'var(--bg-surface)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>
-                      Decline
-                    </button>
+                  <div className="flex gap-2 mt-3">
+                    <button type="button" onClick={() => handleRespond(c.id, true)} disabled={loading === c.id} className="flex-1 py-2.5 rounded-2xl text-[14px] font-black" style={lime}>Accept</button>
+                    <button type="button" onClick={() => handleRespond(c.id, false)} disabled={loading === c.id} className="flex-1 py-2.5 rounded-2xl text-[14px] font-extrabold" style={btnGhost}>Decline</button>
                   </div>
                 </div>
               )
@@ -179,35 +191,21 @@ export default function LadderBoard({ ladder, entries, challenges, isStaff, curr
               const me = isChallenger ? challenger : defender
               const opponent = isChallenger ? defender : challenger
               return (
-                <div key={c.id} className="rounded-xl p-2.5" style={{ background: 'var(--bg-raised)' }}>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-sm" style={{ color: 'var(--text-primary)' }}>
-                      Match agreed vs <strong>{playerName(opponent?.profiles ?? null)}</strong>
-                    </div>
-                    {reportingId !== c.id && (
-                      <button type="button" onClick={() => setReportingId(c.id)}
-                        className="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>
-                        Report result
-                      </button>
-                    )}
+                <div key={c.id} className="rounded-[20px] p-4" style={amberCard} data-testid="accepted-challenge">
+                  <div className="flex items-center gap-3">
+                    <Avatar name={playerName(opponent?.profiles ?? null)} />
+                    <div className="text-[14.5px]">Match agreed vs <b>{playerName(opponent?.profiles ?? null)}</b><div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>Book a court, play, then enter who won</div></div>
                   </div>
-                  {reportingId === c.id && me && opponent && (
-                    <ReportForm
-                      challenge={c}
-                      myEntryId={me.id}
-                      opponentEntryId={opponent.id}
-                      opponentName={playerName(opponent.profiles)}
-                      onDone={() => { setReportingId(null); router.refresh() }}
-                    />
+                  {reportingId !== c.id && (
+                    <div className="flex gap-2 mt-3">
+                      <Link href={bookHref} className="flex-1 py-2.5 rounded-2xl text-[14px] font-black text-center" style={lime} data-testid="book-for-challenge">Book a court for it</Link>
+                      <button type="button" onClick={() => setReportingId(c.id)} className="flex-1 py-2.5 rounded-2xl text-[14px] font-extrabold" style={btnGhost}>Enter result</button>
+                    </div>
                   )}
-                </div>
-              )
-            })}
-            {outgoing.map(c => {
-              const defender = entriesById[c.defender_entry_id]
-              return (
-                <div key={c.id} className="rounded-xl p-2.5 text-sm" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>
-                  Waiting for <strong style={{ color: 'var(--text-primary)' }}>{playerName(defender?.profiles ?? null)}</strong> to respond
+                  {reportingId === c.id && me && opponent && (
+                    <ReportForm challenge={c} myEntryId={me.id} opponentEntryId={opponent.id} opponentName={playerName(opponent.profiles)}
+                      onDone={() => { setReportingId(null); router.refresh() }} />
+                  )}
                 </div>
               )
             })}
@@ -215,64 +213,69 @@ export default function LadderBoard({ ladder, entries, challenges, isStaff, curr
         </div>
       )}
 
-      <div className="space-y-2">
+      {outgoing.length > 0 && (
+        <div className="space-y-2">
+          {outgoing.map(c => {
+            const defender = entriesById[c.defender_entry_id]
+            return (
+              <div key={c.id} className="rounded-[18px] px-4 py-3 text-[13.5px]" style={{ ...cardStyle, color: 'var(--text-muted)' }} data-testid="outgoing-challenge">
+                ⏳ Waiting for <b style={{ color: 'var(--text-primary)' }}>{playerName(defender?.profiles ?? null)}</b> to answer your challenge
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      <div>
+        <SectionLabel>Standings</SectionLabel>
         {entries.length === 0 ? (
-          <div className="rounded-2xl text-center py-12 text-sm" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-            Nobody's on this ladder yet
+          <div className="rounded-[20px] text-center py-12 text-sm" style={{ ...cardStyle, color: 'var(--text-muted)' }}>
+            Nobody&apos;s on this ladder yet
           </div>
-        ) : entries.map(e => {
-          const isMe = e.player_id === currentUserId
-          const eligible = myEntry && !isMe && !hasOutstanding &&
-            myEntry.position > e.position && myEntry.position - e.position <= ladder.max_challenge_gap
-          return (
-            <div key={e.id} className="flex items-center gap-3 rounded-2xl p-3"
-              style={{
-                background: isMe ? 'var(--bg-surface)' : 'var(--bg-raised)',
-                border: '1px solid var(--border)',
-                boxShadow: isMe ? '0 0 0 1px var(--ring-primary), 0 30px 70px -20px var(--ring-primary)' : 'none',
-              }}>
-              <div className="w-7 text-center text-sm shrink-0" style={{ fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 700, color: 'var(--text-muted)' }}>
-                {e.position}
-              </div>
-              <div style={{
-                width: 32, height: 32, borderRadius: '50%', flexShrink: 0,
-                background: isMe ? 'var(--brand-primary)' : 'var(--bg-surface)',
-                color: isMe ? 'var(--brand-primary-on)' : 'var(--text-muted)',
-                border: isMe ? 'none' : '1px solid var(--border)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700,
-              }}>
-                {getInitials(playerName(e.profiles))}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="text-sm truncate" style={{ color: 'var(--text-primary)', fontWeight: isMe ? 650 : 500 }}>
-                  {playerName(e.profiles)}{isMe && ' (you)'}
+        ) : (
+          <div className="rounded-[20px] p-1.5" style={cardStyle}>
+            {entries.map(e => {
+              const isMe = e.player_id === currentUserId
+              const eligible = myEntry && !isMe && !hasOutstanding &&
+                myEntry.position > e.position && myEntry.position - e.position <= ladder.max_challenge_gap
+              return (
+                <div key={e.id} className="flex items-center gap-3 rounded-[14px] p-2.5" data-testid="ladder-row" data-me={isMe ? 'yes' : undefined}
+                  style={isMe ? { background: 'var(--brand-primary-muted)', border: '1px solid var(--brand-primary)' } : { border: '1px solid transparent' }}>
+                  <RankTile rank={e.position} size={34} />
+                  <Avatar name={playerName(e.profiles)} me={isMe} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[14.5px] font-bold truncate" style={{ color: 'var(--text-primary)' }}>
+                      {playerName(e.profiles)}{isMe && <span className="ml-1.5 text-[11px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>YOU</span>}
+                    </div>
+                    <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>{e.wins} won · {e.losses} lost</div>
+                  </div>
+                  {eligible ? (
+                    <button type="button" onClick={() => handleChallenge(e.id)} disabled={loading === e.id}
+                      className="shrink-0 text-[13px] font-black px-3.5 py-1.5 rounded-full" style={lime} data-testid="challenge">
+                      {loading === e.id ? '…' : 'Challenge'}
+                    </button>
+                  ) : e.position === 1 ? (
+                    <span className="shrink-0 text-[12px] font-extrabold px-2.5 py-1 rounded-full" style={{ background: 'rgba(244,196,48,.18)', color: 'var(--busy-amber)' }}>👑 Top</span>
+                  ) : null}
                 </div>
-                <div className="text-[11px]" style={{ color: 'var(--text-subtle)' }}>{e.wins}W – {e.losses}L</div>
-              </div>
-              {eligible && (
-                <button type="button" onClick={() => handleChallenge(e.id)} disabled={loading === e.id}
-                  className="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full transition-all"
-                  style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)', boxShadow: 'var(--glow-primary)' }}>
-                  {loading === e.id ? '…' : 'Challenge'}
-                </button>
-              )}
-            </div>
-          )
-        })}
+              )
+            })}
+          </div>
+        )}
       </div>
 
       {recentCompleted.length > 0 && (
-        <div className="mt-6">
-          <div className="text-xs font-bold uppercase tracking-wide mb-2.5" style={{ color: 'var(--text-subtle)' }}>Recent results</div>
-          <div className="space-y-1.5">
-            {recentCompleted.map(c => {
+        <div>
+          <SectionLabel>Recent results</SectionLabel>
+          <div className="rounded-[20px] px-4 py-1" style={cardStyle}>
+            {recentCompleted.map((c, i) => {
               const challenger = entriesById[c.challenger_entry_id]
               const defender = entriesById[c.defender_entry_id]
               const winnerEntry = c.winner_entry_id === challenger?.id ? challenger : defender
               const loserEntry = c.winner_entry_id === challenger?.id ? defender : challenger
               return (
-                <div key={c.id} className="text-xs rounded-lg px-3 py-2" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>
-                  <strong style={{ color: 'var(--text-primary)' }}>{playerName(winnerEntry?.profiles ?? null)}</strong> beat {playerName(loserEntry?.profiles ?? null)}
+                <div key={c.id} className="text-[13.5px] py-2.5" style={{ color: 'var(--text-muted)', borderTop: i ? '1px solid var(--border)' : undefined }}>
+                  <b style={{ color: 'var(--go-text)' }}>{playerName(winnerEntry?.profiles ?? null)}</b> beat {playerName(loserEntry?.profiles ?? null)}
                   {c.score && <> · {c.score}</>}
                 </div>
               )
@@ -281,5 +284,14 @@ export default function LadderBoard({ ladder, entries, challenges, isStaff, curr
         </div>
       )}
     </div>
+  )
+}
+
+function Avatar({ name, me = false }: { name: string; me?: boolean }) {
+  return (
+    <span className="shrink-0 inline-flex items-center justify-center rounded-full text-[11px] font-black"
+      style={{ width: 32, height: 32, background: me ? 'var(--brand-primary)' : 'var(--bg-raised)', color: me ? 'var(--brand-primary-on)' : 'var(--text-muted)' }}>
+      {getInitials(name)}
+    </span>
   )
 }

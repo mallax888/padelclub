@@ -29,7 +29,9 @@ export default function PasskeySetup() {
   const [passkeys, setPasskeys] = useState<PasskeyItem[]>([])
   const [loading, setLoading] = useState(true)
   const [registering, setRegistering] = useState(false)
-  const supported = typeof window !== 'undefined' && !!window.PublicKeyCredential
+  // Read after mount: the server has no window, so deciding this while rendering draws the card in the browser
+  // but not in the server's HTML (a hydration mismatch).
+  const [supported, setSupported] = useState(false)
 
   const refresh = async () => {
     const { data, error } = await supabase.auth.passkey.list()
@@ -38,7 +40,9 @@ export default function PasskeySetup() {
   }
 
   useEffect(() => {
-    if (supported) refresh()
+    const ok = !!window.PublicKeyCredential
+    setSupported(ok)
+    if (ok) refresh()
     else setLoading(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

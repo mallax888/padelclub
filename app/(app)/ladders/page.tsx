@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { NumTile } from '@/components/ui/BoardBits'
 import { createServerClient } from '@/lib/supabase-server'
 
 export const metadata = { title: 'Ladders' }
@@ -48,11 +49,12 @@ export default async function LaddersPage() {
             const playerCount = l.ladder_entries?.[0]?.count ?? 0
             const archived = l.status === 'archived'
             return (
-              <Link key={l.id} href={`/ladders/${l.id}`}
-                className="flex items-center justify-between rounded-2xl p-4 transition-all hover:scale-[1.005]"
+              <Link key={l.id} href={`/ladders/${l.id}`} data-testid="ladder-list-row"
+                className="flex items-center gap-3 rounded-[20px] p-4 transition-colors hover:border-[var(--brand-primary)]"
                 style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)', opacity: archived ? 0.72 : 1 }}>
-                <div className="min-w-0">
-                  <div className="text-[15px]" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 500 }}>{l.name}</div>
+                <NumTile top="PLAYERS" big={playerCount} size={48} />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[16px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{l.name}</div>
                   <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
                     {playerCount} {playerCount === 1 ? 'player' : 'players'} · challenge up to {l.max_challenge_gap} spots above you
                   </div>
@@ -60,6 +62,7 @@ export default async function LaddersPage() {
                 {archived && (
                   <span className="text-[10px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full shrink-0" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Archived</span>
                 )}
+                <span aria-hidden style={{ color: 'var(--text-subtle)' }}>›</span>
               </Link>
             )
           })}
