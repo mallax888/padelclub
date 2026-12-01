@@ -6,7 +6,7 @@ const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgr
 const court = n => sql(`select id from courts where venue_slug = 'auckland-takapuna' and name = 'Court ${n}' order by created_at limit 1`)
 const add = (c, from, to) => sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, stripe_payment_id) values ('${PEOPLE.alice.id}', '${court(c)}', current_date, '${from}', '${to}', ${(+to.slice(0, 2) * 60 + +to.slice(3)) - (+from.slice(0, 2) * 60 + +from.slice(3))}, 'confirmed', 70, 'card', 'pi_t') returning id`)
 sql(`delete from bookings where date = current_date and user_id = '${PEOPLE.alice.id}'`)
-add(1, '11:30', '12:30'); add(2, '10:00', '11:30'); add(3, '15:00', '16:30')
+add(1, '11:30', '12:30'); add(2, '10:00', '11:30'); add(3, '15:00', '16:30'); add(4, '09:30', '10:00')
 
 const b = await chromium.launch()
 const o = await open(b, 'owner'); const p = o.page
@@ -24,6 +24,10 @@ const HOUR = gaps[0]
 ok('Every hour is the same height', gaps.length > 5 && gaps.every(x => x === HOUR), gaps.join(','))
 const halves = await p.evaluate(() => { const col = document.querySelector('[data-testid=day-col]'); return [...col.querySelectorAll('[data-testid=day-slot]')].map(x => x.getBoundingClientRect()).map(r => ({ top: r.top, bottom: r.bottom })) })
 ok('Half-hour slots: two separate boxes in every hour', halves.length === g.hours.length * 2 && halves.slice(1).every((h, i) => h.top > halves[i].bottom), String(halves.length))
+const box = await p.evaluate(() => { const x = document.querySelector('[data-testid=day-slot]'); const cs = getComputedStyle(x); return { h: x.getBoundingClientRect().height, border: parseFloat(cs.borderTopWidth) } })
+ok('Half-hour boxes are roomy (at least 40px) with a border', box.h >= 40 && box.border >= 1, `${box.h}px, border ${box.border}px`)
+const short = await p.evaluate(() => { const x = document.querySelector('[data-testid=day-block][data-start="09:30"]'); if (!x) return null; const [a, b] = x.querySelectorAll('span'); return { same: Math.abs(a.getBoundingClientRect().top - b.getBoundingClientRect().top) < 6, fits: x.scrollHeight <= x.clientHeight + 1 } })
+ok('A half-hour booking shows its name and time on one line', !!short && short.same && short.fits, JSON.stringify(short))
 ok('Half-hour labels shown under every hour', await p.locator('[data-testid=day-half]').count() === g.hours.length && await p.locator('[data-testid=day-half]', { hasText: '10:30' }).count() >= 1)
 const at = (label) => g.hours.find(h => h.label === label)?.top
 const blk = (s) => g.blocks.find(x => x.start === s)
