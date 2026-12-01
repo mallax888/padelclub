@@ -20,7 +20,8 @@ M="$ROOT/supabase/migrations"; apply() { $PSQL -d padel -f "$1" >/dev/null 2>&1 
 # that earlier files already refer to), then everything else in order.
 apply "$M/001_initial_schema.sql"; apply "$M"/002_*.sql; $PSQL -d padel -f "$T/db/handmade.sql" >/dev/null 2>&1; apply "$M"/018_*.sql
 for f in "$M"/0*.sql; do case $(basename "$f") in 001_*|002_*|018_*) ;; *) apply "$f";; esac; done
-$PSQL -d padel -f "$T/db/seed.sql" >/dev/null && $PSQL -d padel -f "$T/db/extra-clubs.sql" >/dev/null
+$PSQL -d padel -f "$T/db/seed.sql" >/dev/null || { echo "Test data failed to load"; exit 1; }
+$PSQL -d padel -f "$T/db/extra-clubs.sql" >/dev/null || { echo "Extra clubs failed to load"; exit 1; }
 echo "Database: $(ls "$M"/0*.sql | wc -l) updates applied, test data loaded"
 
 # 2. PostgREST (downloaded once), the login stand-in and the Stripe Checkout stand-in.

@@ -41,16 +41,12 @@ const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov
 // The choice you made on a step (shown when you come back to it): the same blue as the booking ticket.
 // What you picked is white (ink on the light theme), never a blue ring on a blue button.
 const PICKED = { background: 'var(--today-block-bg)', border: '1px solid transparent', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } as const
-const LIVE_VENUES = VENUES.filter(v => v.isLive)
-const REGIONS = LIVE_VENUES.map(v => v.region).filter((r, i, arr) => arr.indexOf(r) === i)
-const LIVE_COUNTRIES = COUNTRIES.filter(c => c.regions.some(r => REGIONS.includes(r)))
 
 // Asking "which country?" when there is only one is a screen with a single
 // answer on it. While PadelMate runs in New Zealand alone the step drops out
 // of the flow entirely -- including for the back button and Android's back
 // gesture, which both walk STEPS -- and returns on its own the first time a
 // venue goes live somewhere else, with no code change.
-const ONLY_COUNTRY = LIVE_COUNTRIES.length === 1 ? LIVE_COUNTRIES[0].name : null
 
 const DURATIONS = [
   { value: 0.5, label: '30 min'  },
@@ -87,10 +83,6 @@ function durationLabel(d: number) {
 // choose between four identical things. 'when' now carries all of it, and the
 // court is assigned from whatever is actually free.
 type Step = 'country' | 'region' | 'venue' | 'date' | 'duration' | 'time' | 'court' | 'confirm'
-const STEPS: Step[] = [
-  ...(ONLY_COUNTRY ? [] : (['country'] as Step[])),
-  'region', 'venue', 'date', 'duration', 'time', 'court', 'confirm',
-]
 
 // A player in the split picker. splitCount is how many courts this member has
 // already shared with them (from booking_splits) and is absent on a search
@@ -116,6 +108,7 @@ export default function BookingFlow({
     venueSettings = {},
     waits = [],
     waitlistOn = false,
+    liveSlugs,
     waitPrefill = null,
     regularsOn = false,
     prepayOn = false,
@@ -139,6 +132,8 @@ export default function BookingFlow({
     // time to open straight onto.
     waits?: MyWait[]
     waitlistOn?: boolean
+    // The clubs players can book (switched on in Clubs and fees). Left out, every club in the app's list.
+    liveSlugs?: string[]
     waitPrefill?: { venueSlug: string; date: string; durationMinutes: number } | null
     // Each club's cancellation rule: shown on the confirm screen before anyone pays.
     rules?: Record<string, CancellationRule>
@@ -159,6 +154,12 @@ export default function BookingFlow({
     // "Today" as the server saw it, so the first render matches the server's HTML; replaced by the viewer's own date after load.
     todayStr?: string
   }) {
+  // Everything the booking flow offers comes from these, never VENUES directly: only clubs that are live.
+  const LIVE_VENUES = VENUES.filter(v => (liveSlugs ? liveSlugs.includes(v.slug) : v.isLive))
+  const REGIONS = LIVE_VENUES.map(v => v.region).filter((r, i, arr) => arr.indexOf(r) === i)
+  const LIVE_COUNTRIES = COUNTRIES.filter(c => c.regions.some(r => REGIONS.includes(r)))
+  const ONLY_COUNTRY = LIVE_COUNTRIES.length === 1 ? LIVE_COUNTRIES[0].name : null
+  const STEPS: Step[] = [...(ONLY_COUNTRY ? [] : (['country'] as Step[])), 'region', 'venue', 'date', 'duration', 'time', 'court', 'confirm']
   const supabase = createClient()
   const router = useRouter()
   const searchParams = useSearchParams()

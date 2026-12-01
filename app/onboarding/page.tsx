@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createServerClient } from '@/lib/supabase-server'
 import OnboardingFlow from '@/components/onboarding/OnboardingFlow'
+import { liveClubSlugs } from '@/lib/live-clubs'
 import { INVITE_COOKIE, joinPathFor, safeNext } from '@/lib/return-to'
 import { CLUB_COOKIE, bookPathForCookie } from '@/lib/club-link'
 
@@ -24,5 +25,5 @@ export default async function OnboardingPage({ searchParams }: { searchParams: {
     redirect(safeNext(searchParams?.next) ?? joinPathFor(cookies().get(INVITE_COOKIE)?.value) ?? bookPathForCookie(cookies().get(CLUB_COOKIE)?.value) ?? '/')
   }
 
-  return <OnboardingFlow userId={session!.user.id} defaultName={profile?.full_name ?? ''} />
+  return <OnboardingFlow userId={session!.user.id} defaultName={profile?.full_name ?? ''} liveSlugs={await liveClubSlugs()} />
 }
