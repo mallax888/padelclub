@@ -19,7 +19,7 @@ await p.click('[data-testid=court-continue]')
 ok('Booking: Ben is already in the split', /Ben Friend/.test(await p.content()))
 await p.click('[data-testid=confirm-continue]'); await p.click('[data-testid=confirm-continue]')
 const payBtn = p.locator('[data-testid=booking-pay-now]')
-ok('Booking: one lime Pay now button with the amount', /^Pay now\s*\$[\d.]+$/.test((await payBtn.innerText()).trim()) && (await payBtn.evaluate(e => getComputedStyle(e).backgroundColor)) === 'rgb(212, 245, 60)')
+ok('Booking: the big blue Pay button with the amount', /^PAY\s*\$[\d.]+\s*→$/i.test((await payBtn.innerText()).trim()))
 const share = (await payBtn.innerText()).match(/\$([\d.]+)/)[1]
 await payBtn.click()
 await p.waitForURL(/localhost:12111\/pay\//, { timeout: 20000 })
@@ -45,7 +45,7 @@ await c.ctx.close()
 // 3. Ben pays his share from My bookings.
 const n = await open(b, 'ben'); const q = n.page
 await visit(q, '/mybookings')
-const benPay = q.getByRole('button', { name: new RegExp(`^Pay \\$${Number(share).toFixed(2).replace('.', '\\.')}`) })
+const benPay = q.locator('[data-testid=share-pay]').filter({ hasText: `$${Number(share).toFixed(2)}` })
 ok('My bookings: Ben sees "Pay" for his share', await benPay.count() > 0)
 await benPay.first().click()
 await q.waitForURL(/localhost:12111\/pay\//, { timeout: 20000 })

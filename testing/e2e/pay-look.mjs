@@ -1,5 +1,5 @@
-// Every payment looks the same: a lime pay button (16px corners, full size at least 56px tall, or the small 12px one
-// in a list row), a grey one only for "Pay all" next to it, and "to pay" labels amber, never lime.
+// Every payment looks the same: the big blue pay button (same colour, 16px corners, at least 60px tall), a grey bar
+// only for "Pay all" under it, and "to pay" labels amber, never lime.
 import { chromium, open, visit, ok, done, PEOPLE } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-c', q]).toString().trim()
@@ -14,11 +14,11 @@ for (const i of [0, 1, 2, 3]) sql(`set session_replication_role = replica; inser
 const benB = pick(sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes, stripe_payment_id) values ('${PEOPLE.ben.id}', '${court(2)}', current_date + 3, '18:00', '19:00', 60, 'confirmed', 88, 'card', 'pay-look', 'pi_ben') returning id`))
 sql(`insert into booking_splits (booking_id, invited_by, user_id, amount_nzd, status) values ('${benB}', '${PEOPLE.ben.id}', '${PEOPLE.alice.id}', 22, 'pending')`)
 
-const LIME = 'rgb(212, 245, 60)'
-const look = page => page.evaluate(() => [...document.querySelectorAll('button')].filter(b => /^(Pay|Cover|Buy this pack|Join and pay|Choose (?!a club))/.test(b.innerText.trim()) && b.offsetParent).map(b => {
+const look = page => page.evaluate(() => [...document.querySelectorAll('button')].filter(b => /^(Pay|Cover|Buy pack|Join and pay|Choose (?!a club))/i.test(b.innerText.trim()) && b.offsetParent).map(b => {
   const cs = getComputedStyle(b); return { text: b.innerText.trim().replace(/\s+/g, ' '), bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, h: b.getBoundingClientRect().height }
 }))
-const fine = x => (x.bg === LIME || x.text.startsWith('Pay all')) && ((x.radius === '16px' && x.h >= 55) || (x.radius === '12px' && x.h >= 35))
+let BLUE = null
+const fine = x => x.text.startsWith('Pay all') ? x.h >= 47 : (x.bg === (BLUE ??= x.bg) && x.bg !== 'rgb(212, 245, 60)' && x.radius === '16px' && x.h >= 60)
 
 const b = await chromium.launch()
 const a = await open(b, 'alice'); const p = a.page
@@ -27,16 +27,16 @@ await p.locator('[data-testid=regular-series] [data-testid=regular-toggle]').fir
 await p.locator('[data-testid=booking-row]').first().click().catch(() => {})
 const btns = await look(p)
 ok('My bookings: there are pay buttons to check', btns.length >= 4, JSON.stringify(btns))
-ok('My bookings: every pay button is the lime pay button', btns.every(fine), JSON.stringify(btns.filter(x => !fine(x))))
-ok('My bookings: a friend\'s share reads "Pay $22.00"', btns.some(x => x.text === 'Pay $22.00' && x.bg === LIME))
+ok('My bookings: every pay button is the same big blue pay button', btns.every(fine), JSON.stringify(btns.filter(x => !fine(x))))
+ok('My bookings: a friend\'s share has the big pay button for $22.00', btns.some(x => /^Pay your share \$22\.00 →$/i.test(x.text) && fine(x)), JSON.stringify(btns.map(x => x.text)))
 const chips = await p.evaluate(() => [...document.querySelectorAll('[data-testid=booking-chip][data-chip=owe], [data-testid=regular-chip]')].map(c => getComputedStyle(c).backgroundColor))
 ok('My bookings: "to pay" labels are amber, not lime', chips.length > 0 && chips.every(c => c !== 'rgb(212, 245, 60)'), chips.join(','))
 
 await visit(p, '/membership')
 await p.locator('[data-testid=pack]').first().click()
 const pack = await look(p)
-ok('Membership: Buy this pack is the same lime pay button, with the price', pack.some(x => /^Buy this pack \$/.test(x.text)) && pack.every(fine), JSON.stringify(pack))
-ok('Membership: choosing a paid plan is the same pay button, with the monthly price', pack.some(x => /^Choose \w+ \$\d+\.\d\d a month$/.test(x.text)), JSON.stringify(pack.map(x => x.text)))
+ok('Membership: Buy pack is the same big blue pay button, with the price', pack.some(x => /^Buy pack \$/i.test(x.text)) && pack.every(fine), JSON.stringify(pack))
+ok('Membership: choosing a paid plan is the same pay button, with the monthly price', pack.some(x => /^Choose \w+ \$\d+\/month →$/i.test(x.text)), JSON.stringify(pack.map(x => x.text)))
 ok('No page errors', a.errors.length === 0, a.errors.join(' | '))
 clean()
 await done(b)

@@ -365,7 +365,7 @@ function ShareDeadlineBox({ booking, shares }: { booking: BookingWithCourt; shar
           ? <>Friends pay by <b style={{ color: 'var(--text-primary)' }}>{fmtWhen(sched.deadline, tz)}</b>. After that you can cover what is left ({amount}), or the court is released.</>
           : <><span className="block text-[17px] sm:text-[18px] font-extrabold" style={{ color: 'var(--open-text)' }}>{pending.length === 1 ? 'A share is' : `${pending.length} shares are`} still unpaid</span><span className="block text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>You can cover {pending.length === 1 ? 'it' : 'them'} for <b style={{ color: 'var(--text-primary)' }}>{amount}</b></span></>}
       </div>
-      <div className="shrink-0 w-full sm:w-[200px]"><PayButton label="Cover the rest" amount={amount} onClick={cover} busy={busy} testId="share-cover" /></div>
+      <div className="w-full"><PayButton label="Cover the rest" amount={amount} onClick={cover} busy={busy} testId="share-cover" /></div>
     </div>
   )
 }
@@ -499,9 +499,7 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
                   <span className="block text-[14px] font-bold" style={{ color: 'var(--text-primary)' }}>{fmtShort(w.date)}</span>
                   <span className="block text-[11.5px]" style={{ color: 'var(--text-muted)' }}>{subOf(w)}</span>
                 </span>
-                {w.kind === 'due' && w !== nextDue
-                  ? <PayButton size="small" label="Pay" amount={weekPrice > 0 ? formatPrice(weekPrice, currency) : null} onClick={() => payWeek(w.bookingId)} busy={paying === w.bookingId} disabled={paying !== null} ariaLabel={`Pay for ${fmtShort(w.date)}`} />
-                  : <span className="text-[11px] font-bold rounded-full px-2.5 py-0.5 whitespace-nowrap" style={{ background: l.pill.bg, color: l.pill.c, border: `1px solid ${l.pill.border}` }}>{l.text}</span>}
+                {<span className="text-[11px] font-bold rounded-full px-2.5 py-0.5 whitespace-nowrap" style={{ background: l.pill.bg, color: l.pill.c, border: `1px solid ${l.pill.border}` }}>{l.text}</span>}
               </div>
             )
           })}
@@ -509,7 +507,7 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
       )}
 
       {nextDue && (
-        <div className={`grid gap-2.5 mt-3 ${prepayOn && dueWeeks.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        <div className="flex flex-col gap-2 mt-3">
           <PayButton label={`Pay ${fmtShort(nextDue.date).replace(/^(\w+),? /, '$1 ')}`} amount={weekPrice > 0 ? formatPrice(weekPrice, currency) : null} onClick={() => payWeek(nextDue.bookingId)} busy={paying === nextDue.bookingId} disabled={paying !== null || payingAll} testId="regular-pay-next" />
           {prepayOn && dueWeeks.length > 1 && (
             <PayButton variant="other" label={`Pay all ${dueWeeks.length} weeks`} amount={weekPrice > 0 ? formatPrice(weekPrice * dueWeeks.length, currency) : null} onClick={payAll} busy={payingAll} disabled={paying !== null} testId="pay-all-due" />
@@ -792,13 +790,13 @@ function MyBookingsListInner({
                 VENUES.find(v => v.slug === s.bookings?.courts?.venue_slug)?.region,
               )
               return (
-                <div key={s.id} className="flex items-center justify-between gap-3">
+                <div key={s.id} className="flex flex-col gap-3">
                   <div>
                     <div className="text-sm font-medium" style={{ color: 'var(--brand-crimson)' }}>You owe {who} {formatPrice(s.amount_nzd, splitCurrency)}</div>
                     <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{court} · {date} · {time}</div>
                     {sharesOn && !s.bookings?.share_deadline_exempt && s.bookings?.date && s.bookings.start_time && <ShareDeadlineHint date={s.bookings.date} startTime={s.bookings.start_time} createdAt={s.bookings.created_at} venueSlug={s.bookings.courts?.venue_slug} />}
                   </div>
-                  <PayButton size="small" className="shrink-0" label="Pay" amount={formatPrice(s.amount_nzd, splitCurrency)} busy={payingSplit === s.id}
+                  <PayButton label="Pay your share" testId="share-pay" amount={formatPrice(s.amount_nzd, splitCurrency)} busy={payingSplit === s.id}
                     onClick={async () => {
                       setPayingSplit(s.id)
                       const court = s.bookings?.courts?.name ?? 'Court'
@@ -1075,11 +1073,14 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             )}
             {!past && b.status === 'confirmed' && !b.stripe_payment_id && b.pay_by && (
               <>
-                <div className="text-[11px] font-bold" style={{ color: 'var(--brand-yellow)' }}>Pay by {fmtPayBy(b.pay_by, timezoneForVenueSlug((b.courts as any)?.venue_slug))}</div>
-                <PayButton size="small" label="Pay" amount={formatPrice(yourShare ?? b.price_nzd, bookingCurrency)} onClick={payNow} busy={paying} testId="booking-pay" />
+                <div className="text-[11px] font-bold" style={{ color: 'var(--busy-amber)' }}>Pay by {fmtPayBy(b.pay_by, timezoneForVenueSlug((b.courts as any)?.venue_slug))}</div>
               </>
             )}
           </div>
+
+          {!past && b.status === 'confirmed' && !b.stripe_payment_id && b.pay_by && (
+            <div className="col-span-2"><PayButton amount={formatPrice(yourShare ?? b.price_nzd, bookingCurrency)} onClick={payNow} busy={paying} testId="booking-pay" /></div>
+          )}
 
           {splits.length > 0 && (
             <div className={`col-span-2 ${tile}`} style={tileStyle}>
@@ -1215,12 +1216,14 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
           {/* A held week of a regular: say when it must be paid by, and let them pay now. */}
           {!past && b.status === 'confirmed' && !b.stripe_payment_id && b.pay_by && (
             <>
-              <div className="text-[10px] font-bold" style={{ color: 'var(--brand-yellow)' }}>Pay by {fmtPayBy(b.pay_by, timezoneForVenueSlug((b.courts as any)?.venue_slug))}</div>
-              <PayButton size="small" label="Pay" amount={formatPrice(yourShare ?? b.price_nzd, bookingCurrency)} onClick={payNow} busy={paying} testId="booking-pay" />
+              <div className="text-[10px] font-bold" style={{ color: 'var(--busy-amber)' }}>Pay by {fmtPayBy(b.pay_by, timezoneForVenueSlug((b.courts as any)?.venue_slug))}</div>
             </>
           )}
         </div>
       </div>
+      {!past && b.status === 'confirmed' && !b.stripe_payment_id && b.pay_by && (
+        <div className="mt-3"><PayButton amount={formatPrice(yourShare ?? b.price_nzd, bookingCurrency)} onClick={payNow} busy={paying} testId="booking-pay" /></div>
+      )}
       {!past && sharesOn && b.status === 'confirmed' && <ShareDeadlineBox booking={b} shares={splits} />}
       {!past && venue && (
         <div className="flex flex-wrap gap-1.5 mt-2.5 pt-2.5" style={{ borderTop: '1px solid var(--border)' }}>
