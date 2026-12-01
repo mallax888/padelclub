@@ -23,6 +23,11 @@ const look = await btn.evaluate(e => { const c = getComputedStyle(e); return { b
 ok('Invite: same colour, corners and size as the other pay buttons', look.bg !== 'rgb(212, 245, 60)' && look.r === '16px' && look.h >= 58, JSON.stringify(look))
 ok('Invite: fits the phone screen', !v.wide)
 await p.screenshot({ path: process.env.SHOT ?? '/tmp/invite.png', fullPage: true })
+// The front page's Log in button: dark text on lime, readable.
+const lp = await open(b, null, { ...devices['iPhone 13'], colorScheme: 'dark' })
+await visit(lp.page, '/')
+const login = await lp.page.locator('[data-testid=landing-signin]').evaluate(e => { const c = getComputedStyle(e); return { bg: c.backgroundColor, fg: c.color, text: e.innerText.trim() } })
+ok('Front page: "Log in" in dark text on lime', login.text === 'Log in' && login.bg === 'rgb(212, 245, 60)' && login.fg === 'rgb(23, 36, 10)', JSON.stringify(login))
 // Signed out there is no PAY button yet (sign up first), so the share is shown as a number.
 const g = await open(b, null, { ...devices['iPhone 13'], colorScheme: 'dark' })
 await visit(g.page, `/join/${TOKEN}`)
