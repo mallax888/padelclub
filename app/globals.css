@@ -529,3 +529,7 @@ html { overscroll-behavior-y: none; }
 
 /* Pages with the sidebar have chat in it; the floating chat button is only for pages without one. */
 body.has-sidebar .support-chat-float { display: none !important; }
+
+/* Pop-ups (components/ui/Sheet): slide up from the bottom on a phone, fade in on a computer. */
+@keyframes sheetUp { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+.sheet-panel { animation: sheetUp .18s ease-out; }

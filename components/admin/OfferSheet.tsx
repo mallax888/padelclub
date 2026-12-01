@@ -75,8 +75,8 @@ export default function OfferSheet({ venueSlug, date, from, to, bounds, onClose,
   const selectStyle = { background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' } as const
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.45)' }} role="dialog" aria-modal="true" aria-label="Fill empty courts" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" style={{ background: 'rgba(5,10,18,0.6)' }} role="dialog" aria-modal="true" aria-label="Fill empty courts" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto sheet-panel rounded-t-[22px] sm:rounded-[22px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>Fill my empty courts</div>

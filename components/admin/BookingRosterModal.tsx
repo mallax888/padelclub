@@ -283,9 +283,9 @@ function Shell({ inline, onClose, children }: { inline: boolean; onClose: () => 
   )
   if (inline) return card
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-4">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} aria-hidden />
-      <div className="relative w-full max-w-sm">{card}</div>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+      <div className="absolute inset-0" style={{ background: 'rgba(5,10,18,0.6)' }} onClick={onClose} aria-hidden />
+      <div className="sheet-panel relative w-full sm:max-w-sm">{card}</div>
     </div>
   )
 }

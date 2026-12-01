@@ -170,9 +170,9 @@ function LevelDetails({ players, counts, youIfJoin }: { players: DetailPlayer[];
 function JoinWarningDialog({ warning, rating, range, onCloser, onAnyway, onClose }: { warning: JoinWarning; rating: number; range: string; onCloser: () => void; onAnyway: () => void; onClose: () => void }) {
   const above = warning.direction === 'above'
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={above ? 'This game is above your level' : 'This game is below your level'}
-      style={{ background: 'rgba(0,0,0,0.55)' }} onClick={onClose}>
-      <div className="w-full max-w-md rounded-3xl p-5 overflow-y-auto" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', maxHeight: 'calc(100dvh - 2rem)', boxShadow: '0 30px 80px -10px rgba(0,0,0,0.6)' }} onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-label={above ? 'This game is above your level' : 'This game is below your level'}
+      style={{ background: 'rgba(5,10,18,0.6)' }} onClick={onClose}>
+      <div className="w-full max-w-md sheet-panel rounded-t-[22px] sm:rounded-[22px] p-5 overflow-y-auto" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', maxHeight: 'calc(100dvh - 2rem)', boxShadow: '0 30px 80px -10px rgba(5,10,18,0.6)' }} onClick={e => e.stopPropagation()}>
         <div className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>{above ? 'This game is above your level' : 'This game is below your level'}</div>
         <p className="text-sm mt-1.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
           This one is for {range}. You&apos;re {skillLabelForRating(rating)} ({levelNumber(rating)}), {warning.gap.toFixed(1)} {above ? 'below' : 'above'} its range.{' '}
