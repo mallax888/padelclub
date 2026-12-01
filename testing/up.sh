@@ -9,7 +9,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd); T="$ROOT/testing"; PG=/usr/lib/postgresq
 PSQL="psql -h /tmp -p $PORT -U postgres -q -v ON_ERROR_STOP=1"
 
 # 1. Database: a new one every time, so every run starts from the same data.
-fuser -k 3001/tcp 54321/tcp >/dev/null 2>&1 || true  # anything left from an earlier run
+fuser -k 3001/tcp 54321/tcp 12111/tcp >/dev/null 2>&1 || true  # anything left from an earlier run
 if [ -d "$DATA" ]; then su postgres -c "$PG/pg_ctl -D $DATA stop -m fast" >/dev/null 2>&1 || true; rm -rf "$DATA"; fi
 mkdir -p "$DATA" && chown postgres "$DATA"
 su postgres -c "$PG/initdb -D $DATA -A trust >/dev/null && $PG/pg_ctl -D $DATA -o '-p $PORT -k /tmp -c listen_addresses=localhost' -l $DATA/log start >/dev/null"
@@ -23,7 +23,7 @@ for f in "$M"/0*.sql; do case $(basename "$f") in 001_*|002_*|018_*) ;; *) apply
 $PSQL -d padel -f "$T/db/seed.sql" >/dev/null && $PSQL -d padel -f "$T/db/extra-clubs.sql" >/dev/null
 echo "Database: $(ls "$M"/0*.sql | wc -l) updates applied, test data loaded"
 
-# 2. PostgREST (downloaded once) and the login stand-in.
+# 2. PostgREST (downloaded once), the login stand-in and the Stripe Checkout stand-in.
 if [ ! -x /tmp/postgrest ]; then curl -sSL https://github.com/PostgREST/postgrest/releases/download/v12.2.3/postgrest-v12.2.3-linux-static-x64.tar.xz | tar xJ -C /tmp; fi
 cat > /tmp/padelmate-pgrst.conf <<CONF
 db-uri = "postgres://authenticator:pw@localhost:$PORT/padel"
@@ -34,6 +34,7 @@ server-port = 3001
 CONF
 (setsid nohup /tmp/postgrest /tmp/padelmate-pgrst.conf > /tmp/padelmate-pgrst.log 2>&1 &)
 (setsid nohup node "$T/stub.mjs" > /tmp/padelmate-stub.log 2>&1 &)
+(setsid nohup node "$T/stripe-stub.mjs" > /tmp/padelmate-stripe.log 2>&1 &)
 for i in $(seq 1 30); do curl -s -o /dev/null "http://localhost:54321/rest/v1/" && break; sleep 0.5; done
 
 # 3. The app, pointed at the local copy.
@@ -44,6 +45,9 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON
 SUPABASE_SERVICE_ROLE_KEY=$SERVICE
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 STRIPE_SECRET_KEY=sk_test_dummy
+STRIPE_API_HOST=localhost
+STRIPE_API_PORT=12111
+STRIPE_WEBHOOK_SECRET=whsec_test_padelmate
 RESEND_API_KEY=re_dummy
 ENV
 fuser -k 3000/tcp >/dev/null 2>&1 || true

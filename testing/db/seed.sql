@@ -10,13 +10,12 @@ update public.profiles p set email = u.email, phone = '021 555 000' || right(p.i
   from auth.users u where u.id = p.id;
 update public.profiles set role = 'admin' where id = 'a0000000-0000-0000-0000-000000000001';
 update public.profiles set role = 'staff', managed_venue_slug = 'auckland-takapuna' where id = 'a0000000-0000-0000-0000-000000000002';
-insert into public.courts (id, name, type, venue_slug, price_per_hour, is_active) values
- ('c0000000-0000-0000-0000-000000000001','Court 1','doubles','auckland-takapuna',60,true),
- ('c0000000-0000-0000-0000-000000000002','Court 2','doubles','auckland-takapuna',60,true) on conflict do nothing;
+-- Takapuna's courts come from the update files (4 courts, $70 off-peak / $80 peak); the test booking uses its Court 1.
+
 insert into public.bookings (id, user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, stripe_payment_id) values
- ('b0000000-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000003','c0000000-0000-0000-0000-000000000001', current_date + 1, '18:00','19:30',90,'confirmed',90,'card','pi_test') on conflict do nothing;
+ ('b0000000-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000003',(select id from public.courts where venue_slug = 'auckland-takapuna' and name = 'Court 1' limit 1), current_date + 1, '18:00','19:30',90,'confirmed',90,'card','pi_test') on conflict do nothing;
 insert into public.booking_splits (booking_id, invited_by, user_id, amount_nzd, status) values
  ('b0000000-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000003','a0000000-0000-0000-0000-000000000004',22.5,'pending');
 insert into public.open_matches (booking_id, organizer_id, venue_slug, court_id, date, start_time, end_time, visibility, match_type, skill_min, skill_max, spots_total, status)
- values ('b0000000-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000003','auckland-takapuna','c0000000-0000-0000-0000-000000000001', current_date + 1,'18:00','19:30','public','casual',0,7,4,'open');
+ values ('b0000000-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000003','auckland-takapuna',(select id from public.courts where venue_slug = 'auckland-takapuna' and name = 'Court 1' limit 1), current_date + 1,'18:00','19:30','public','casual',0,7,4,'open');
 insert into public.open_match_players (match_id, player_id, status) select id, 'a0000000-0000-0000-0000-000000000003','accepted' from public.open_matches;
