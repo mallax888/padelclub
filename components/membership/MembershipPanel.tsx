@@ -195,7 +195,7 @@ export default function MembershipPanel({
                   {isCurrent ? '✓ Your plan' : `Choose ${mem.name}`}
                 </button>
               ) : (
-                <PayButton className="mt-4" label={`Choose ${mem.name}`} amount={mem.price === 0 ? null : formatPrice(mem.price, memberCurrency).replace(/\.00$/, '')} suffix="/month" onClick={() => handleUpgrade(mem.key)} disabled={upgrading} testId="plan-pay" />
+                <PayButton className="mt-4" label={mem.price === 0 ? `Choose ${mem.name}` : 'Pay'} ariaLabel={`Choose ${mem.name}`} amount={mem.price === 0 ? null : formatPrice(mem.price, memberCurrency).replace(/\.00$/, '')} suffix="/month" onClick={() => handleUpgrade(mem.key)} disabled={upgrading} testId="plan-pay" />
               )}
             </div>
           )
@@ -239,7 +239,7 @@ export default function MembershipPanel({
             {CREDIT_PACKS.find(p => p.id === selectedPack)?.sessions} sessions for{' '}
             {formatPrice(localPriceFromNzd(CREDIT_PACKS.find(p => p.id === selectedPack)?.priceNzd ?? 0, memberCurrency), memberCurrency)}
           </div>
-          <div className="w-full sm:w-[320px] shrink-0"><PayButton label="Buy pack" amount={formatPrice(localPriceFromNzd(CREDIT_PACKS.find(p => p.id === selectedPack)?.priceNzd ?? 0, memberCurrency), memberCurrency)} onClick={handlePurchase} busy={purchasing} testId="pack-pay" /></div>
+          <div className="w-full sm:w-[320px] shrink-0"><PayButton amount={formatPrice(localPriceFromNzd(CREDIT_PACKS.find(p => p.id === selectedPack)?.priceNzd ?? 0, memberCurrency), memberCurrency)} onClick={handlePurchase} busy={purchasing} testId="pack-pay" /></div>
         </div>
       )}
 

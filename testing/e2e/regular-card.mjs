@@ -20,7 +20,7 @@ ok('The regular shows like a single booking: court, time, price', await card.loc
 ok('A bar with one part per week: 1 green, 1 amber, 2 grey', await card.locator('[data-testid=regular-bar] span').count() === 4 && /1 of 4 paid/.test(await card.textContent()))
 ok('It says what is next to pay', /Next to pay: \w+,? \d+ \w+, by/.test(await card.textContent()))
 const next = (await card.locator('[data-testid=regular-pay-next]').textContent()) ?? ''
-ok('The big blue pay button pays just the next week', /^Pay \w+ \d+ \w+\$44\.00→$/.test(next.trim()), next)
+ok('The blue pay button says PAY and the next week\'s price, nothing else', /^Pay\$44\.00→$/.test(next.trim()), next)
 ok('A grey bar under it pays every week left', ((await card.locator('[data-testid=pay-all-due]').textContent()) ?? '').trim() === 'Pay all 3 weeks · $132.00')
 ok('Skip and Stop are tucked away until it is opened', await card.getByText('Stop regular').count() === 0)
 await card.locator('[data-testid=regular-toggle]').click()

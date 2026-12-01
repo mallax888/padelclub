@@ -1,6 +1,6 @@
 'use client'
-// Every payment in the app looks the same: the big blue pay button. A small spaced-out label ("PAY", "PAY THIS WEEK"),
-// the amount large, and an arrow. A second choice next to it (Pay all weeks) is a plain grey bar under it.
+// Every payment in the app looks the same: the blue pay button. PAY, the amount large, and an arrow. Nothing else
+// goes on it (no dates or extra words): what you are paying for is written above it. A second choice next to it (Pay all weeks) is a plain grey bar under it.
 import type { CSSProperties } from 'react'
 
 // The label for money still to pay, everywhere: amber. Paid is the green money bubble.
@@ -21,13 +21,13 @@ export default function PayButton({ label = 'Pay', amount, suffix, onClick, busy
   }
   return (
     <button type="button" onClick={onClick} disabled={busy || disabled} data-testid={testId} aria-label={ariaLabel ?? (amount ? `${label} ${amount}` : label)}
-      className={`w-full rounded-[16px] px-3.5 py-3.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 transition-all disabled:opacity-60 ${className}`}
-      style={{ minHeight: 64, background: 'var(--brand-primary)', color: 'var(--brand-primary-on)', boxShadow: 'var(--glow-primary)' }}>
+      className={`w-full rounded-[16px] px-3.5 py-2.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 transition-all disabled:opacity-60 ${className}`}
+      style={{ minHeight: 60, background: 'var(--brand-primary)', color: 'var(--brand-primary-on)', boxShadow: 'var(--glow-primary)' }}>
       {busy ? <span className="text-lg font-extrabold">{busyText}</span> : amount ? (
         <>
           {/* The amount is what someone is deciding on, so it leads; the label steps back. */}
-          <span className="text-[13px] leading-none font-bold uppercase whitespace-nowrap" style={{ letterSpacing: '0.14em', opacity: 0.8 }}>{label}</span>
-          <span className="leading-none whitespace-nowrap" style={{ fontSize: 36, fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 800, letterSpacing: '-0.03em' }}>
+          <span className="text-[18px] leading-none font-extrabold uppercase whitespace-nowrap" style={{ letterSpacing: '0.12em', opacity: 0.95 }}>{label}</span>
+          <span className="leading-none whitespace-nowrap" style={{ fontSize: 32, fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 800, letterSpacing: '-0.03em' }}>
             {amount}{suffix && <span className="text-[14px] font-bold" style={{ letterSpacing: 0, opacity: 0.8 }}>{suffix}</span>}
           </span>
           <span className="text-[22px] leading-none font-extrabold" aria-hidden>→</span>
