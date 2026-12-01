@@ -22,7 +22,7 @@ export default async function FindGamePage() {
     .select(`
       *,
       courts(name, type),
-      open_match_players(id, player_id, status, profiles(id, full_name, nickname, skill_rating, skill_level, email))
+      open_match_players(id, player_id, status, profiles!player_id(id, full_name, nickname, skill_rating, skill_level))
     `)
     .eq('visibility', 'public')
     .in('status', ['open', 'full'])

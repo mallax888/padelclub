@@ -25,7 +25,7 @@ export default async function MyBookingsPage() {
       .eq('user_id', session!.user.id)
       .order('date', { ascending: true })
       .order('start_time', { ascending: true }),
-    supabase.from('profiles').select('*').eq('id', session!.user.id).single(),
+    createAdminClient().from('profiles').select('*').eq('id', session!.user.id).single(),
     supabase
       .from('booking_splits')
       .select('*, bookings(date, start_time, end_time, created_at, courts(name, type, venue_slug)), profiles!booking_splits_invited_by_fkey(nickname, full_name)')

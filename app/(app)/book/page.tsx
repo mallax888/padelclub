@@ -27,7 +27,8 @@ export default async function BookPage({ searchParams }: { searchParams?: { [key
     loadVenueSettings(supabase),
   ])
   const userId = session!.user.id
-  const { data: profile } = await supabase
+  // Their own profile, contact details included (other players can't read those).
+  const { data: profile } = await createAdminClient()
     .from('profiles')
     .select('*')
     .eq('id', userId)

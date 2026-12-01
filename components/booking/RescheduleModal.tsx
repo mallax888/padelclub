@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase-browser'
 import toast from 'react-hot-toast'
 import { localDateStr } from '@/lib/utils'
 import { dayHours, slotTimes, toMinutes, type WeekHours } from '@/lib/venue-hours'
+import { readBusy } from '@/lib/court-busy'
 
 export default function RescheduleModal({
   bookingId,
@@ -40,14 +41,13 @@ export default function RescheduleModal({
 
   useEffect(() => {
     setTime(null)
-    supabase
-      .from('bookings')
+    readBusy(supabase, (q: any) => q
       .select('start_time, duration_minutes')
       .eq('court_id', courtId)
       .eq('date', date)
       .in('status', ['confirmed', 'blocked'])
-      .neq('id', bookingId)
-      .then(({ data }: any) => {
+      .neq('id', bookingId))
+      .then((data: any) => {
         const taken: string[] = []
         ;(data ?? []).forEach((b: any) => {
           const startHour = parseInt(b.start_time.slice(0, 2))

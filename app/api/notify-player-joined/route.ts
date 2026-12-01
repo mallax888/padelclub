@@ -38,7 +38,7 @@ export async function POST(request: Request) {
 
   const { data: joinedPlayer } = await admin
     .from('open_match_players')
-    .select('status, profiles(full_name, nickname)')
+    .select('status, profiles!player_id(full_name, nickname)')
     .eq('match_id', matchId)
     .eq('player_id', playerId)
     .maybeSingle()

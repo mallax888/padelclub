@@ -21,7 +21,9 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
   const supabase = createServerClient()
   const { data: { session } } = await supabase.auth.getSession()
 
-  const { data: profile } = await supabase
+  // Profiles hide contact details from other players, so the club team's own reads of member details go through the
+  // server's own access, scoped below exactly as the access rules scope them.
+  const { data: profile } = await createAdminClient()
     .from('profiles')
     .select('*')
     .eq('id', session!.user.id)
@@ -84,7 +86,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
     .order('date', { ascending: true })
     .order('start_time', { ascending: true })
   let courtsQuery = supabase.from('courts').select('*').order('name')
-  let membersQuery = supabase
+  let membersQuery = createAdminClient()
     .from('profiles')
     .select('*')
     .eq('role', 'member')
@@ -119,7 +121,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
 
   // The Reports tab compares each period with the one before it, so it needs about twice as far
   // back as the 90 days above. Owners only (it holds money), scoped like the other admin queries.
-  let reportQuery = supabase
+  let reportQuery = createAdminClient()
     .from('bookings')
     .select('id, user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, stripe_payment_id, created_at, profiles(full_name, email, membership_tier), courts!inner(name, venue_slug)')
     .gte('date', format(addDays(new Date(), -REPORT_HISTORY_DAYS), 'yyyy-MM-dd'))

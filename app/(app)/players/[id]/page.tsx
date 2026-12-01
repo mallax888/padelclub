@@ -18,10 +18,11 @@ export const metadata = { title: 'Player' }
 export default async function PlayerDetailPage({ params }: { params: { id: string } }) {
   const supabase = createServerClient()
 
-  const { data, error } = await supabase.from('profiles').select('*').eq('id', params.id).single()
+  // Read with the server's own access, then drop the contact details: other players never see an email or phone number.
+  const { data, error } = await createAdminClient().from('profiles').select('*').eq('id', params.id).single()
   if (error || !data) notFound()
 
-  const player = data as any
+  const { email: _email, phone: _phone, ...player } = data as any
   const { data: { session } } = await supabase.auth.getSession()
   const isOwnProfile = session?.user?.id === params.id
 
