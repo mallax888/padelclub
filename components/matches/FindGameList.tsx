@@ -178,7 +178,7 @@ function JoinWarningDialog({ warning, rating, range, onCloser, onAnyway, onClose
           This one is for {range}. You&apos;re {skillLabelForRating(rating)} ({levelNumber(rating)}), {warning.gap.toFixed(1)} {above ? 'below' : 'above'} its range.{' '}
           {above ? "It may be a tough game, and it can make it harder for the other players." : 'You may find it easy, and the others may find you hard to keep up with.'}
         </p>
-        <button onClick={onCloser} className="w-full rounded-xl text-sm font-extrabold mt-4" style={{ minHeight: 48, background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>Show me games closer to my level</button>
+        <button onClick={onCloser} className="w-full rounded-xl text-sm font-extrabold mt-4" style={{ minHeight: 48, background: '#d4f53c', color: '#17240a' }}>Show me games closer to my level</button>
         <button onClick={onAnyway} className="w-full rounded-xl text-sm font-bold mt-2.5" style={{ minHeight: 46, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>Request to join anyway</button>
         <p className="text-xs mt-3 text-center" style={{ color: 'var(--text-subtle)' }}>A warning, not a block. You can always ask to join.</p>
       </div>
@@ -386,7 +386,7 @@ export default function FindGameList({
         <div className="text-xs mb-4">Book a court, turn on Open play, and be the first.</div>
         <Link href="/book"
           className="inline-flex text-xs font-bold px-4 py-2 rounded-lg"
-          style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>
+          style={{ background: '#d4f53c', color: '#17240a' }}>
           Book a court
         </Link>
       </div>

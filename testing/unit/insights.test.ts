@@ -82,6 +82,15 @@ check('suggestions: quiet time cheaper, full time dearer, the weak court, drifti
   assert.ok(!s2.some(x => x.kind === 'quiet') && !s2.some(x => x.kind === 'full'))
 })
 
+check('no price ideas without enough booking history', () => {
+  const today = '2026-12-01'
+  const few = eightWeeks(today).slice(0, 30)
+  const s = buildSuggestions({ courts, bookings: few, splits: [], waits: [], week, today, tests: [], snoozed: new Set() })
+  assert.ok(!s.some(x => x.kind === 'quiet' || x.kind === 'full' || x.kind === 'court'))
+  const young = eightWeeks(today).filter(b => b.date >= addDays(today, -20))
+  assert.ok(!buildSuggestions({ courts, bookings: young, splits: [], waits: [], week, today, tests: [], snoozed: new Set() }).some(x => x.kind === 'quiet'))
+})
+
 check('drifting players: played before the last 30 days, not since', () => {
   const rows = [bk('c1', '2026-10-01', '10:00', '11:00', 70, 'a'), bk('c1', '2026-10-01', '10:00', '11:00', 70, 'b'), bk('c1', '2026-11-20', '10:00', '11:00', 70, 'b')]
   assert.deepEqual(driftingPlayers(rows, [], '2026-11-30'), ['a'])

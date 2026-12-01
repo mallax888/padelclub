@@ -273,7 +273,7 @@ const PlayAgainCard = ({ booking }: { booking: BookingWithCourt }) => {
           <Link
             href={`/book?courtId=${booking.court_id}&duration=${booking.duration_minutes}`}
             className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-xl mt-3"
-            style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}
+            style={{ background: '#d4f53c', color: '#17240a' }}
           >
             Book {court} again
             <span style={{ fontSize: 13 }}>→</span>
@@ -591,7 +591,7 @@ function WaitingCard({ waits }: { waits: WaitingFor[] }) {
                   {formatDate(w.date)}, {fmtClockRange(w.start_time, endLabel)} · {opened ? 'A court opened. Book it now.' : 'We will tell you if it opens'}
                 </div>
               </div>
-              {opened && <Link href="/book?wl=1" className="rounded-full px-3 text-xs font-bold flex items-center" style={{ minHeight: 40, background: 'var(--brand-primary)', color: '#fff' }}>Book</Link>}
+              {opened && <Link href="/book?wl=1" className="rounded-full px-3 text-xs font-bold flex items-center" style={{ minHeight: 40, background: '#d4f53c', color: '#17240a' }}>Book</Link>}
               <button onClick={() => stop(w.id)} disabled={stopping === w.id} className="rounded-full px-3 text-xs font-bold" style={{ minHeight: 40, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
                 {stopping === w.id ? 'Stopping…' : 'Stop'}
               </button>

@@ -162,7 +162,7 @@ export default function RescheduleModal({
             onClick={handleConfirm}
             disabled={!time || submitting}
             className="flex-1 text-sm font-bold py-2.5 rounded-xl"
-            style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)', opacity: !time || submitting ? 0.6 : 1 }}
+            style={{ background: '#d4f53c', color: '#17240a', opacity: !time || submitting ? 0.6 : 1 }}
           >
             {submitting ? 'Saving…' : 'Confirm'}
           </button>

@@ -1426,7 +1426,7 @@ export default function BookingFlow({
                   </button>
                 ) : (
                   <button disabled={waitBusy} onClick={() => joinWait(waitSheet)} className="w-full rounded-xl py-3 text-sm font-bold"
-                    style={{ background: 'var(--brand-primary)', color: '#fff', minHeight: 48 }}>
+                    style={{ background: '#d4f53c', color: '#17240a', minHeight: 48 }}>
                     {waitBusy ? 'Saving…' : '🔔 Notify me'}
                   </button>
                 )}

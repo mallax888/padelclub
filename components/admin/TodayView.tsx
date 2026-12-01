@@ -152,9 +152,10 @@ export default function TodayView(p: TodayViewProps) {
     <div className="w-full flex flex-col">
       <AutoRefresh />
       {/* On a computer the page title is the first thing on the page; the club picker sits under it, and the Manager switch is in the sidebar. */}
-      <div className="flex items-center justify-between gap-3 mt-4">
+      {/* On a phone the Manager switch sits on the right, and the club switcher gets the whole line under it. */}
+      <div className="flex flex-wrap items-center justify-end lg:justify-start gap-3 mt-4">
         <VenuePicker venues={p.venues} value={p.venueSlug} />
-        {p.canSwitchView !== false && <div className="lg:hidden"><ViewSwitch mode="manager" /></div>}
+        {p.canSwitchView !== false && <div className="lg:hidden order-first"><ViewSwitch mode="manager" /></div>}
       </div>
 
       <h1 className="order-first text-2xl font-semibold">

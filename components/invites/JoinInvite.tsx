@@ -197,7 +197,7 @@ export default function JoinInvite({ token, state, preview, signedIn, isOwnBooki
                 <div className="mt-5 space-y-2">
                   <Link href={`/auth/signup?next=${next}`}
                     className="flex items-center justify-center w-full rounded-xl py-3.5 text-base font-extrabold"
-                    style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)', boxShadow: 'var(--glow-primary)' }}>
+                    style={{ background: '#d4f53c', color: '#17240a' }}>
                     Create an account to join
                   </Link>
                   <Link href={`/auth/login?next=${next}`}

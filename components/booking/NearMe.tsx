@@ -76,7 +76,7 @@ export default function NearMe({ venues, courtCounts, settings, offers, homeSlug
               </p>
             </>
           )}
-          <button type="button" onClick={locate} disabled={phase === 'locating'} className="w-full rounded-xl py-3 mt-4 text-sm font-extrabold disabled:opacity-60" style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>
+          <button type="button" onClick={locate} disabled={phase === 'locating'} className="w-full rounded-xl py-3 mt-4 text-sm font-extrabold disabled:opacity-60" style={{ background: '#d4f53c', color: '#17240a' }}>
             {phase === 'locating' ? 'Finding clubs near you…' : phase === 'denied' ? 'Try again' : 'Use my location'}
           </button>
           <button type="button" onClick={onFallback} className="w-full py-2.5 mt-1.5 text-sm font-bold" style={{ color: 'var(--text-muted)' }}>Choose a country and city instead</button>

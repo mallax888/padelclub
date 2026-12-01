@@ -46,7 +46,7 @@ function Row({ club }: { club: ClubFee }) {
         <label className="text-xs font-bold" style={{ color: 'var(--text-muted)' }}>Plus fixed per payment
           <input aria-label={`Fixed fee for ${club.name}`} inputMode="decimal" value={fixed} onChange={e => setFixed(e.target.value.replace(/[^0-9.]/g, '').slice(0, 5))} className="block mt-1 rounded-xl px-3 text-sm" style={input} />
         </label>
-        <button type="button" disabled={busy} onClick={() => void save()} className="rounded-xl px-4 text-sm font-extrabold disabled:opacity-50" style={{ minHeight: 40, background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>Save fee</button>
+        <button type="button" disabled={busy} onClick={() => void save()} className="rounded-xl px-4 text-sm font-extrabold disabled:opacity-50" style={{ minHeight: 40, background: '#d4f53c', color: '#17240a' }}>Save fee</button>
       </div>
     </div>
   )

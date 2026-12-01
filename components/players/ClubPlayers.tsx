@@ -118,7 +118,7 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
           className="w-full min-w-0 bg-transparent border-0 outline-none p-0 text-[14px]" style={{ color: 'var(--text-primary)' }} />
       </label>
 
-      <div className="flex gap-2 mb-3 overflow-x-auto -mx-1 px-1 pb-1" role="tablist" aria-label="Groups of players">
+      <div className="flex flex-wrap gap-2 mb-3" role="tablist" aria-label="Groups of players">
         {SEGMENTS.filter(s => showMoney || s.key !== 'owes').map(s => {
           const on = view === s.key
           return (

@@ -322,7 +322,7 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
               <Label>Their role</Label><RolePicker role={role} setRole={setRole} />
               <Label>Which clubs</Label><ScopePicker scope={scope} setScope={setScope} clubs={clubs} countries={countries} canGrantAll={canGrantAll} />
               <button type="button" disabled={busy} onClick={() => finish({ action: 'add', userId: picked.id, role, scope }, `${picked.name} added as ${ROLE_TEXT[role].title}`)}
-                className="flex items-center justify-center w-full rounded-2xl mt-4 text-[14.5px] font-extrabold disabled:opacity-60" style={{ minHeight: 48, background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>
+                className="flex items-center justify-center w-full rounded-2xl mt-4 text-[14.5px] font-extrabold disabled:opacity-60" style={{ minHeight: 48, background: '#d4f53c', color: '#17240a' }}>
                 {busy ? 'Adding…' : `Add ${picked.name.split(' ')[0]} as ${ROLE_TEXT[role].title}`}
               </button>
             </>

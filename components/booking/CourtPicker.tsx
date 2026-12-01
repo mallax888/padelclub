@@ -68,7 +68,7 @@ export default function CourtPicker({ courts, listed, freeIds, priceLabel, timeL
       </div>
 
       <button type="button" onClick={onContinue} data-testid="court-continue" className="w-full rounded-2xl py-3.5 text-[16px] font-extrabold"
-        style={{ background: 'var(--brand-primary)', color: '#ffffff', minHeight: 52 }}>
+        style={{ background: '#d4f53c', color: '#17240a', minHeight: 52 }}>
         {picked ? `Continue with ${picked.name}` : 'Continue'}
       </button>
     </div>

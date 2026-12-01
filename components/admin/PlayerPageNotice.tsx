@@ -16,7 +16,7 @@ export default function PlayerPageNotice({ path, name }: { path: string; name: s
         <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>You are in Manager view. Switch to Player view to open it.</div>
       </div>
       <button type="button" onClick={go} data-testid="switch-to-player" className="rounded-xl px-4 text-sm font-extrabold shrink-0"
-        style={{ minHeight: 44, background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>Switch to Player view</button>
+        style={{ minHeight: 44, background: '#d4f53c', color: '#17240a' }}>Switch to Player view</button>
     </div>
   )
 }

@@ -15,7 +15,7 @@ export function VenuePicker({ venues, value }: { venues: { slug: string; name: s
       </div>
     )
   }
-  return <ClubPicker choices={venues} current={value} hrefPrefix="/admin/today?venue=" className="flex-1 min-w-0 lg:flex-none" />
+  return <ClubPicker choices={venues} current={value} hrefPrefix="/admin/today?venue=" className="w-full lg:w-auto min-w-0" />
 }
 
 // A screen left open on the front desk should keep telling the truth: reload the
