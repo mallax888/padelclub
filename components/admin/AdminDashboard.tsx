@@ -1147,7 +1147,6 @@ function BoardView({
   useEffect(() => { const tick = () => { const d = new Date(); setNowHour(d.getHours()); setNowMin(d.getMinutes()) }; tick(); const t = setInterval(tick, 60000); return () => clearInterval(t) }, [])
   // Where the white "now" line sits on the web day grid, in pixels from the top of the grid card. Measured from the hour's own row.
   const dayCardRef = useRef<HTMLDivElement | null>(null)
-  const [nowTop, setNowTop] = useState<number | null>(null)
   const [rosterBooking, setRosterBooking] = useState<{ id: string; title: string; subtitle: string } | null>(null)
   const publicBookingIdSet = new Set(publicBookingIds)
   const venueCurrency = currencyForVenueSlug(venueCourts[0]?.venue_slug)
@@ -1200,14 +1199,6 @@ function BoardView({
     else { base.setDate(base.getDate() + dir * (viewMode === 'day' ? 1 : 7)); setBoardDate(localDateStr(base)) }
   }
   const unitName = viewMode === 'day' ? 'day' : viewMode === 'week' ? 'week' : 'month'
-  // The web day grid's white "now" line: from the top of the current hour's row, down by the minutes gone.
-  useEffect(() => {
-    const card = dayCardRef.current
-    const cell = viewMode === 'day' && dayLayout === 'grid' && boardDate === today ? card?.querySelector('td[data-now="true"]') as HTMLElement | null : null
-    if (!card || !cell) { setNowTop(null); return }
-    const c = card.getBoundingClientRect(), r = cell.getBoundingClientRect()
-    setNowTop(r.top - c.top + card.scrollTop - card.clientTop + r.height * (nowMin / 60))
-  }, [viewMode, dayLayout, boardDate, today, nowHour, nowMin, bookings.length, venueCourts.length, rosterBooking])
 
   const getWeekDates = () => {
     const base = new Date(boardDate + 'T00:00:00')
@@ -1250,11 +1241,9 @@ function BoardView({
   // A booking's block is exactly as long as the booking: an hour of Day view is one row plus the 8px gap between rows.
   // A 3:00 to 4:30 booking ends halfway down the 4 pm row, and one that starts at :30 starts halfway down its row.
   const HOUR_PX = DAY_ROW_HEIGHT + 8
-  const dayBlockSize = (b: any, span: number) => {
-    const startMin = parseInt(String(b.start_time ?? '').slice(3, 5), 10) || 0
-    const mins = Number(b.duration_minutes) || span * 60
-    return { height: Math.max(26, (mins / 60) * HOUR_PX - 8), marginTop: (startMin / 60) * HOUR_PX }
-  }
+  // The day timeline's now line: header height plus the minutes since the first hour shown.
+  const dayNowTop = viewMode === 'day' && boardDate === today && nowHour != null && nowHour >= rowFrom && nowHour < rowFrom + TIME_ROWS.length
+    ? 56 + (((nowHour * 60 + nowMin) - rowFrom * 60) / 60) * HOUR_PX + 4 : null
 
   const shortDay = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' })
   const atNow = viewMode === 'day' ? boardDate === today : viewMode === 'week' ? weekDates.includes(today) : boardDate.slice(0, 7) === today.slice(0, 7)
@@ -1687,89 +1676,58 @@ function BoardView({
                 pixels wide, and a two-hour booking is one tall block rather
                 than a sliver. */}
             <div className="bd-card" ref={dayCardRef} style={{ position: 'relative', border: '1px solid var(--border)', borderRadius: 12, overflow: 'auto', maxHeight: '72vh' }}>
-            <table className="bd-table w-full table-fixed text-sm border-collapse" style={{ minWidth: 68 + venueCourts.length * 150 }}>
-              <thead>
-                <tr>
-                  <th className="bd-th bd-sticky px-2 py-2 text-left" style={{ width: 68, position: 'sticky', top: 0, zIndex: 2, fontSize: 11, fontWeight: 700, letterSpacing: 0.3, background: 'var(--bg-raised)', color: 'var(--text-primary)', borderBottom: '1px solid var(--border)', borderRight: '1px solid var(--border)' }}>Time</th>
-                  {venueCourts.map((court: any, idx: number) => (
-                    <th key={court.id} className="bd-th bd-sticky px-2 py-2 text-center" style={{ position: 'sticky', top: 0, zIndex: 2, fontSize: 12, fontWeight: 700, letterSpacing: 0.2, color: 'var(--text-primary)', background: 'var(--bg-raised)', borderBottom: '1px solid var(--border)', borderRight: idx === venueCourts.length - 1 ? 'none' : '1px solid var(--border)' }}><CourtTile name={court.name} /></th>
+            {(() => {
+              // A true timeline: every hour is HOUR_PX tall whatever is booked, and a booking is placed by its own start and
+              // end, to the minute. (Table rows used to stretch around a booking that started on the half hour, so a 11:30
+              // booking sat in the 12 pm row and the rows below it moved from day to day.)
+              const isPastDay = boardDate < today
+              const HEAD = 56
+              const fromMin = rowFrom * 60
+              const toMin = (t: string) => parseInt(String(t).slice(0, 2), 10) * 60 + parseInt(String(t).slice(3, 5), 10)
+              const dayBookings = bookings.filter((b: any) => b.date === boardDate && b.status !== 'cancelled')
+              const dropOn = (courtId: string, time: string) => (e: any) => {
+                e.preventDefault(); setDragOverCell(null)
+                const id = e.dataTransfer.getData('text/booking-id') || draggedId
+                setDraggedId(null)
+                if (!id || isPastDay) return
+                moveBooking(id, { newCourtId: courtId, newStartTime: time })
+              }
+              return (
+                <div data-testid="day-timeline" style={{ display: 'grid', gridTemplateColumns: `68px repeat(${venueCourts.length}, minmax(150px, 1fr))`, minWidth: 68 + venueCourts.length * 150 }}>
+                  <div className="bd-th bd-sticky px-2 flex items-center" style={{ position: 'sticky', top: 0, zIndex: 3, height: HEAD, fontSize: 11, fontWeight: 700, letterSpacing: 0.3, background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>Time</div>
+                  {venueCourts.map((court: any) => (
+                    <div key={court.id} className="bd-th bd-sticky flex items-center justify-center" style={{ position: 'sticky', top: 0, zIndex: 3, height: HEAD, background: 'var(--bg-raised)' }}><CourtTile name={court.name} /></div>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
-                {(() => {
-                  const isPastDay = boardDate < today
-                  // One plan per court: for each hour, either the start of a
-                  // booking and how many rows it covers, a row already covered
-                  // by the booking above, or an empty slot. A booking's span is
-                  // vertical now, and rowSpan needs it worked out before the
-                  // rows are rendered rather than while walking one.
-                  const plans: ({ kind: 'empty' } | { kind: 'covered' } | { kind: 'start'; b: any; span: number })[][] =
-                    venueCourts.map((court: any) => {
-                      const plan: any[] = []
-                      let i = 0
-                      while (i < TIME_ROWS.length) {
-                        const t = TIME_ROWS[i]
-                        const b = bookings.find((b: any) => b.court_id === court.id && b.date === boardDate && b.status !== 'cancelled' && b.start_time.slice(0, 5) <= t && b.end_time.slice(0, 5) > t)
-                        if (!b) { plan[i] = { kind: 'empty' }; i += 1; continue }
-                        let span = 1
-                        while (i + span < TIME_ROWS.length && TIME_ROWS[i + span] < b.end_time.slice(0, 5)) span++
-                        plan[i] = { kind: 'start', b, span }
-                        for (let k = 1; k < span; k++) plan[i + k] = { kind: 'covered' }
-                        i += span
-                      }
-                      return plan
-                    })
-
-                  return TIME_ROWS.map((t, rowIdx) => (
-                    <tr key={t}>
-                      <td className="bd-time px-2 font-medium whitespace-nowrap align-top" data-now={boardDate === today && nowHour === parseInt(t) ? 'true' : undefined} style={{ paddingTop: 6, height: DAY_ROW_HEIGHT, fontSize: 11, fontWeight: boardDate === today && nowHour === parseInt(t) ? 800 : undefined, background: boardDate === today && nowHour === parseInt(t) ? 'var(--brand-primary)' : 'var(--bg-surface)', color: boardDate === today && nowHour === parseInt(t) ? '#ffffff' : 'var(--text-muted)', borderBottom: rowIdx === TIME_ROWS.length - 1 ? 'none' : '1px solid var(--border)', borderRight: '1px solid var(--border)' }}>
+                  <div style={{ position: 'relative', height: TIME_ROWS.length * HOUR_PX }}>
+                    {TIME_ROWS.map((t, i) => (
+                      <div key={t} className="bd-time px-2 font-medium whitespace-nowrap" data-now={boardDate === today && nowHour === parseInt(t) ? 'true' : undefined} data-testid="day-hour"
+                        style={{ position: 'absolute', top: i * HOUR_PX + 4, left: 2, right: 6, height: DAY_ROW_HEIGHT, paddingTop: 6, fontSize: 11, color: 'var(--text-muted)' }}>
                         {fmtHour(t)}
-                      </td>
-                      {venueCourts.map((court: any, colIdx: number) => {
-                        const slot = plans[colIdx][rowIdx]
-                        // Swallowed by the rowSpan of the booking above it.
-                        if (slot?.kind === 'covered') return null
-
-                        const cellKey = `${court.id}-${t}`
-                        const isDragOver = dragOverCell === cellKey && !isPastDay
-                        const edge = {
-                          borderBottom: '1px solid var(--border)',
-                          borderRight: colIdx === venueCourts.length - 1 ? 'none' : '1px solid var(--border)',
-                        }
-                        const dropHandlers = {
-                          onDragOver: (e: any) => { if (!isPastDay) { e.preventDefault(); setDragOverCell(cellKey) } },
-                          onDragLeave: () => setDragOverCell(prev => (prev === cellKey ? null : prev)),
-                        }
-
-                        if (slot?.kind !== 'start') {
-                          return (
-                            <td key={court.id} className="bd-td align-top" data-over={isDragOver ? 'true' : undefined} {...dropHandlers}
-                              onDrop={e => {
-                                e.preventDefault()
-                                setDragOverCell(null)
-                                const id = e.dataTransfer.getData('text/booking-id') || draggedId
-                                setDraggedId(null)
-                                if (!id || isPastDay) return
-                                moveBooking(id, { newCourtId: court.id, newStartTime: t })
-                              }}
-                              style={{ height: DAY_ROW_HEIGHT, padding: 4, background: isDragOver ? 'var(--brand-primary-muted)' : 'var(--bg-surface)', ...edge, boxShadow: isDragOver ? 'inset 0 0 0 2px var(--brand-primary)' : 'none', transition: 'background 0.1s' }} />
-                          )
-                        }
-
-                        const b = slot.b
-                        const appearance = cellAppearance(b)
+                      </div>
+                    ))}
+                  </div>
+                  {venueCourts.map((court: any) => (
+                    <div key={court.id} style={{ position: 'relative', height: TIME_ROWS.length * HOUR_PX }} data-testid="day-col">
+                      {TIME_ROWS.flatMap((t, i) => [0, 30].map(half => {
+                        const time = `${t.slice(0, 2)}:${half ? '30' : '00'}`
+                        const cellKey = `${court.id}-${time}`
+                        const over = dragOverCell === cellKey && !isPastDay
                         return (
-                          <td key={court.id} rowSpan={slot.span} className="bd-td align-top" {...dropHandlers}
-                            onDrop={e => {
-                              e.preventDefault()
-                              setDragOverCell(null)
-                              const id = e.dataTransfer.getData('text/booking-id') || draggedId
-                              setDraggedId(null)
-                              if (!id || isPastDay || id === b.id) return
-                              moveBooking(id, { newCourtId: court.id, newStartTime: t })
-                            }}
-                            style={{ padding: 4, background: 'var(--bg-surface)', ...edge }}>
+                          <div key={cellKey} className="bd-td" data-over={over ? 'true' : undefined} data-testid="day-slot" data-slot={`${court.name}@${time}`}
+                            onDragOver={e => { if (!isPastDay) { e.preventDefault(); setDragOverCell(cellKey) } }}
+                            onDragLeave={() => setDragOverCell(prev => (prev === cellKey ? null : prev))}
+                            onDrop={dropOn(court.id, time)}
+                            style={{ position: 'absolute', left: 4, right: 4, top: i * HOUR_PX + 4 + (half ? DAY_ROW_HEIGHT / 2 : 0), height: DAY_ROW_HEIGHT / 2,
+                              background: over ? 'var(--brand-primary-muted)' : 'var(--bg-surface)', borderRadius: half ? '0 0 14px 14px' : '14px 14px 0 0' }} />
+                        )
+                      }))}
+                      {dayBookings.filter((b: any) => b.court_id === court.id).map((b: any) => {
+                        const appearance = cellAppearance(b)
+                        const mins = (toMin(b.end_time) - toMin(b.start_time)) > 0 ? toMin(b.end_time) - toMin(b.start_time) : Number(b.duration_minutes) || 60
+                        const blockTop = ((toMin(b.start_time) - fromMin) / 60) * HOUR_PX + 4
+                        const blockHeight = Math.max(26, (mins / 60) * HOUR_PX - 8)
+                        return (
+                          <Fragment key={b.id}>
                             <div
                               draggable={!isPastDay && !moving}
                               onDragStart={e => {
@@ -1793,21 +1751,22 @@ function BoardView({
                               // for the times underneath now, which saves
                               // opening the panel to answer "when does this
                               // one finish?".
-                              style={{ ...moneyVars(boardKind(b)), ...dayBlockSize(b, slot.span), fontSize: 12, fontWeight: 600, borderRadius: 6, background: appearance.background, color: appearance.color, cursor: isPastDay ? 'default' : 'grab', opacity: draggedId === b.id ? 0.4 : 1 }}>
+                              data-testid="day-block" data-start={b.start_time.slice(0, 5)} data-end={b.end_time.slice(0, 5)}
+                              style={{ ...moneyVars(boardKind(b)), position: 'absolute', left: 4, right: 4, top: blockTop, height: blockHeight, zIndex: 1, fontSize: 12, fontWeight: 600, borderRadius: 6, background: appearance.background, color: appearance.color, cursor: isPastDay ? 'default' : 'grab', opacity: draggedId === b.id ? 0.4 : 1 }}>
                               <span className="truncate max-w-full">{appearance.label}</span>
                               <span style={{ fontSize: 10, fontWeight: 600, opacity: 0.72 }}>
                                 {fmtClockRange(b.start_time, b.end_time)}
                               </span>
                             </div>
-                          </td>
+                          </Fragment>
                         )
                       })}
-                    </tr>
-                  ))
-                })()}
-              </tbody>
-            </table>
-            {nowTop != null && <div data-testid="board-now-line" className="hidden md:block" style={{ position: 'absolute', left: 98, right: 14, top: nowTop, borderTop: '2px solid var(--text-primary)', opacity: 0.85, zIndex: 1, pointerEvents: 'none' }} />}
+                    </div>
+                  ))}
+                </div>
+              )
+            })()}
+            {dayNowTop != null && <div data-testid="board-now-line" className="hidden md:block" style={{ position: 'absolute', left: 72, right: 4, top: dayNowTop, borderTop: '2px solid var(--text-primary)', opacity: 0.85, zIndex: 1, pointerEvents: 'none' }} />}
             </div>
             <BoardCategoryLegend />
             <BoardStatusLegend />
