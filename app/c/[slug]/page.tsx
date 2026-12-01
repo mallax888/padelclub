@@ -59,7 +59,8 @@ export default async function ClubLinkPage({ params }: { params: { slug: string 
   const facts: [string, string, string][] = [
     ['Courts', String(courts.length), 'club-link-courts'],
     ...(fromText ? [['From', `${fromText}`, 'club-link-price'] as [string, string, string]] : []),
-    ['Today', hrs ? `${shortClock(hrs.open)}–${shortClock(hrs.close)}` : 'Closed', 'club-link-hours'],
+    // Tight ("6am–10pm") so it stays on one line in a third of a phone screen.
+    ['Today', hrs ? `${shortClock(hrs.open)}–${shortClock(hrs.close)}`.replace(/ /g, '') : 'Closed', 'club-link-hours'],
   ]
   const how: [string, string, string][] = [
     ['1', 'Pick a time', 'Any free court, any day this week'],
@@ -86,7 +87,7 @@ export default async function ClubLinkPage({ params }: { params: { slug: string 
       {facts.map(([k, v, id]) => (
         <div key={k} className="rounded-2xl px-3 py-3" style={card} data-testid={id}>
           <div className="text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>{k}</div>
-          <div className="font-black leading-tight mt-0.5" style={{ color: 'var(--label-blue)', fontSize: v.length > 6 ? 16 : 24 }}>{v}</div>
+          <div className="font-black leading-tight mt-0.5 whitespace-nowrap" style={{ color: 'var(--label-blue)', fontSize: v.length > 9 ? 14 : v.length > 6 ? 16 : 24 }}>{v}</div>
           {k === 'From' && <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>an hour</div>}
         </div>
       ))}

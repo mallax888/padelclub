@@ -11,7 +11,7 @@ export default function SupportChatButton() {
     <button
       onClick={() => window.Tawk_API?.toggle?.()}
       aria-label="Open support chat"
-      className="hidden md:flex fixed items-center justify-center rounded-full"
+      className="support-chat-float hidden md:flex fixed items-center justify-center rounded-full"
       style={{
         right: 24,
         bottom: 24,

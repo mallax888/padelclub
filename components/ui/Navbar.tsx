@@ -220,6 +220,9 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
   // The dashboard's own tabs change the address without a page load, so they also say so directly: the bar never lags behind.
   const [tabParam, setTabParam] = useState(urlTab)
   useEffect(() => { setTabParam(urlTab) }, [urlTab])
+  // With the sidebar on screen, chat lives in it (beside light/dark and the bell) instead of a round button floating
+  // over the page, which sat on top of whatever was at the bottom right (Today's Pie / Graph switch).
+  useEffect(() => { document.body.classList.add('has-sidebar'); return () => document.body.classList.remove('has-sidebar') }, [])
   useEffect(() => {
     const on = (e: Event) => { const t = (e as CustomEvent).detail; if (typeof t === 'string') setTabParam(t) }
     window.addEventListener('padelmate:tab', on)
@@ -393,6 +396,15 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
           )}
 
           <div className="flex-1" />
+
+          {/* Chat with us: here on a computer instead of a round button floating over the page. */}
+          <button type="button" onClick={() => (window as any).Tawk_API?.toggle?.()} data-testid="sidebar-chat"
+            className="flex items-center gap-3 w-full rounded-[14px] px-2.5 py-2 text-[14px] font-bold text-left" style={{ color: 'var(--text-primary)' }}>
+            <span aria-hidden className="inline-flex items-center justify-center rounded-[11px] shrink-0" style={{ width: 34, height: 34, background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            </span>
+            Chat with us
+          </button>
 
           {isStaff && canSwitchView && (
             <div className="pt-3">

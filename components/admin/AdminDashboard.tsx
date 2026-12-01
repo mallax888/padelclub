@@ -9,6 +9,7 @@ import toast from 'react-hot-toast'
 import { cn, formatDate, formatDateCompact, formatDateWithYear, generateTimeSlots, getNextNDates, localDateStr } from '@/lib/utils'
 import type { Court, Profile } from '@/types/database'
 import { VENUES, COUNTRIES, getVenue } from '@/lib/venues'
+import ClubPicker from '@/components/ui/ClubPicker'
 import { currencyForRegion, formatPrice, sumByCurrency, formatMultiCurrency } from '@/lib/currency'
 
 const currencyForVenueSlug = (venueSlug: string | null | undefined) =>
@@ -674,29 +675,14 @@ export default function AdminDashboard({
               {(venuesWithCourts[0] ?? selectableVenues[0])?.name ?? managedVenueSlug} — {(venuesWithCourts[0] ?? selectableVenues[0])?.region ?? ''}
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              {availableCountries.length > 1 && (
-                <select className="input text-sm w-auto" value={activeCountryName}
-                  onChange={e => { setSelectedCountry(e.target.value); setSelectedCity(''); setSelectedVenueSlug('') }}>
-                  {availableCountries.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
-                </select>
-              )}
-              {citiesInCountry.length > 1 && (
-                <select className="input text-sm w-auto" value={activeCityName}
-                  onChange={e => { setSelectedCity(e.target.value); setSelectedVenueSlug('') }}>
-                  {citiesInCountry.map(city => <option key={city} value={city}>{city}</option>)}
-                </select>
-              )}
-              {venuesInCity.length > 1 ? (
-                <select className="input text-sm w-auto" value={activeVenue} onChange={e => setSelectedVenueSlug(e.target.value)}>
-                  {venuesInCity.map(v => <option key={v.slug} value={v.slug}>{v.name}</option>)}
-                </select>
-              ) : (
-                <div className="text-sm font-medium px-1" style={{ color: 'var(--text-primary)' }}>
-                  {venuesInCity[0]?.name ?? ''}{citiesInCountry.length <= 1 ? ` — ${venuesInCity[0]?.region ?? ''}` : ''}
-                </div>
-              )}
-            </div>
+            venuesForTab.length > 1 ? (
+              <ClubPicker choices={venuesForTab.map(v => ({ slug: v.slug, name: v.name }))} current={activeVenue} className="w-full lg:w-auto"
+                onPick={slug => { const v = getVenue(slug); setSelectedCountry(COUNTRIES.find(c => c.regions.includes(v.region))?.name ?? ''); setSelectedCity(v.region); setSelectedVenueSlug(slug) }} />
+            ) : (
+              <div className="text-sm font-medium px-1" style={{ color: 'var(--text-primary)' }}>
+                {venuesInCity[0]?.name ?? ''}{venuesInCity[0]?.region ? ` — ${venuesInCity[0].region}` : ''}
+              </div>
+            )
           )}
         </div>
       ) : null}

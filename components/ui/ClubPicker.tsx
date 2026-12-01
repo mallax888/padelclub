@@ -32,9 +32,14 @@ function Row({ on, children, onClick, href, testId }: { on: boolean; children: R
     : <button type="button" onClick={onClick} className={cls} style={style} data-testid={testId} aria-pressed={on}>{children}</button>
 }
 
-export default function ClubPicker({ choices, current, hrefPrefix }: { choices: TreeClub[]; current: string; hrefPrefix: string }) {
+// Picking a club either opens a link (hrefPrefix + slug) or, inside a page that keeps its own state, calls onPick.
+// With no club chosen yet (current empty) the button asks to choose one.
+export default function ClubPicker({ choices, current, hrefPrefix, onPick, className = 'mb-4', testId = 'club-choices' }: {
+  choices: TreeClub[]; current: string; hrefPrefix?: string; onPick?: (slug: string) => void; className?: string; testId?: string
+}) {
   const tree = useMemo(() => clubTree(choices), [choices])
-  const here = placeOf(tree, current) ?? { country: tree[0]?.name ?? '', city: tree[0]?.cities[0]?.name ?? '' }
+  const placed = placeOf(tree, current)
+  const here = placed ?? { country: tree[0]?.name ?? '', city: tree[0]?.cities[0]?.name ?? '' }
   const currentName = choices.find(c => c.slug === current)?.name ?? ''
   const [open, setOpen] = useState(false)
   const [country, setCountry] = useState(here.country)
@@ -56,24 +61,24 @@ export default function ClubPicker({ choices, current, hrefPrefix }: { choices: 
   const sep = <span aria-hidden className="self-end pb-[3px] text-[18px] font-black" style={{ color: 'var(--text-subtle)' }}>›</span>
 
   return (
-    <div ref={box} className="relative mb-4" data-testid="club-choices">
+    <div ref={box} className={`relative ${className}`} data-testid={testId}>
       <button type="button" onClick={toggle} aria-expanded={open} data-testid="club-picker"
         className="flex items-center gap-4 w-full lg:w-auto max-w-full rounded-[18px] pl-5 pr-3 py-3 text-left"
         style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
         <span className="flex flex-wrap lg:flex-nowrap items-end gap-x-4 gap-y-3 min-w-0 flex-1">
           <span className="shrink-0">
             <span className="block text-[11px] font-black uppercase mb-1" style={LABEL}>Country</span>
-            <span className="flex items-center gap-2 text-[15px] font-black" style={{ color: 'var(--text-primary)' }} data-testid="picker-here-country"><Flag src={herePlace?.flag ?? ''} />{here.country}</span>
+            <span className="flex items-center gap-2 text-[15px] font-black" style={{ color: placed ? 'var(--text-primary)' : 'var(--text-subtle)' }} data-testid="picker-here-country">{placed ? <><Flag src={herePlace?.flag ?? ''} />{here.country}</> : 'Choose'}</span>
           </span>
           {sep}
           <span className="shrink-0">
             <span className="block text-[11px] font-black uppercase mb-1" style={LABEL}>City</span>
-            <span className="block text-[15px] font-black" style={{ color: 'var(--text-primary)' }} data-testid="picker-here-city">{here.city}</span>
+            <span className="block text-[15px] font-black" style={{ color: placed ? 'var(--text-primary)' : 'var(--text-subtle)' }} data-testid="picker-here-city">{placed ? here.city : 'Choose'}</span>
           </span>
           <span className="hidden lg:contents">{sep}</span>
           <span className="min-w-0 basis-full lg:basis-auto">
             <span className="block text-[11px] font-black uppercase mb-1" style={LABEL}>Club</span>
-            <span className="block text-[15px] font-black truncate" style={{ color: 'var(--text-primary)' }} data-testid="picker-here-club">{currentName}</span>
+            <span className="block text-[15px] font-black truncate" style={{ color: placed ? 'var(--text-primary)' : 'var(--text-subtle)' }} data-testid="picker-here-club">{placed ? currentName : 'Choose a club'}</span>
           </span>
         </span>
         <span aria-hidden className="shrink-0 inline-flex items-center justify-center rounded-full text-[13px] font-black"
@@ -110,7 +115,8 @@ export default function ClubPicker({ choices, current, hrefPrefix }: { choices: 
               <Step n={3} label="Club" />
               <div className="flex flex-col gap-1">
                 {(shownCity?.clubs ?? []).map(k => (
-                  <Row key={k.slug} on={k.slug === current} href={`${hrefPrefix}${encodeURIComponent(k.slug)}`} onClick={() => setOpen(false)} testId={`picker-club-${k.slug}`}>
+                  <Row key={k.slug} on={k.slug === current} href={onPick ? undefined : `${hrefPrefix ?? '?venue='}${encodeURIComponent(k.slug)}`}
+                    onClick={() => { setOpen(false); onPick?.(k.slug) }} testId={`picker-club-${k.slug}`}>
                     <span className="truncate">{k.name}</span>
                     {k.slug === current && <span aria-hidden>✓</span>}
                   </Row>
