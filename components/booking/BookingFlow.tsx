@@ -30,6 +30,7 @@ import { DEFAULT_RULE, bookingRuleLines, type CancellationRule } from '@/lib/can
 import LevelRangePicker from '@/components/booking/LevelRangePicker'
 import { forgetClub } from '@/lib/club-link'
 import { readBusy } from '@/lib/court-busy'
+import ComingSoonClubs from '@/components/clubs/ComingSoonClubs'
 
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
@@ -109,6 +110,8 @@ export default function BookingFlow({
     waits = [],
     waitlistOn = false,
     liveSlugs,
+    soonSlugs = [],
+    myClubWaits = [],
     waitPrefill = null,
     regularsOn = false,
     prepayOn = false,
@@ -134,6 +137,9 @@ export default function BookingFlow({
     waitlistOn?: boolean
     // The clubs players can book (switched on in Clubs and fees). Left out, every club in the app's list.
     liveSlugs?: string[]
+    // Coming soon clubs (shown, not bookable) and the ones this player already asked to hear about.
+    soonSlugs?: string[]
+    myClubWaits?: string[]
     waitPrefill?: { venueSlug: string; date: string; durationMinutes: number } | null
     // Each club's cancellation rule: shown on the confirm screen before anyone pays.
     rules?: Record<string, CancellationRule>
@@ -159,6 +165,8 @@ export default function BookingFlow({
   const REGIONS = LIVE_VENUES.map(v => v.region).filter((r, i, arr) => arr.indexOf(r) === i)
   const LIVE_COUNTRIES = COUNTRIES.filter(c => c.regions.some(r => REGIONS.includes(r)))
   const ONLY_COUNTRY = LIVE_COUNTRIES.length === 1 ? LIVE_COUNTRIES[0].name : null
+  const SOON_VENUES = VENUES.filter(v => soonSlugs.includes(v.slug) && !LIVE_VENUES.includes(v))
+  const soonFor = (region: string | null) => SOON_VENUES.filter(v => v.region === region).map(v => ({ slug: v.slug, name: v.name, area: v.address.split(',').map(x => x.trim()).find(x => x && x !== v.region && !/\d/.test(x)) ?? v.region }))
   const STEPS: Step[] = [...(ONLY_COUNTRY ? [] : (['country'] as Step[])), 'region', 'venue', 'date', 'duration', 'time', 'court', 'confirm']
   const supabase = createClient()
   const router = useRouter()
@@ -1140,7 +1148,12 @@ export default function BookingFlow({
       )}
       {step === 'region' && (
         <div className="grid gap-3 lg:grid-cols-2 animate-fade-in" data-testid="city-grid">
-          {countryFilteredRegions.map(r => {
+          {[...countryFilteredRegions, ...Array.from(new Set(SOON_VENUES.filter(v => !countryFilteredRegions.includes(v.region) && (!country || COUNTRIES.find(c => c.name === country)?.regions.includes(v.region))).map(v => v.region)))].map(r => {
+            if (!countryFilteredRegions.includes(r)) {
+              const soon = SOON_VENUES.filter(v => v.region === r).length
+              return <BookRow key={r} testid={`city-${r}`} label={soon === 1 ? 'CLUB' : 'CLUBS'} value={soon} eyebrow={country ?? undefined} title={r} sub="Coming soon" muted
+                onClick={() => { setRegion(r); setVenue(null); setDate(null); setDuration(null); setTime(null); setStep('venue'); playSelectionSound() }} />
+            }
             const venues = LIVE_VENUES.filter(v => v.region === r)
             const totalCourts = courts.filter(ct => venues.some(v => v.slug === (ct as any).venue_slug)).length
             return (
@@ -1173,6 +1186,7 @@ export default function BookingFlow({
           })}
         </div>
       )}
+      {step === 'venue' && <ComingSoonClubs clubs={soonFor(region)} waits={myClubWaits} />}
 
       {/* Find a club near me: once, at the bottom of the city screen. By then the country is known and it is only the area they are unsure of. Members with a home club skip these screens and get the Travelling card on the date step instead. */}
       {step === 'region' && (

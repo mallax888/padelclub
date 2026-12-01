@@ -17,10 +17,10 @@ const clubsOnBook = async () => {
 }
 const book = await clubsOnBook()
 ok('Book: offers Takapuna', /Pacific Padel Takapuna/.test(book))
-ok('Book: no clubs that are off', !/Pacific Padel Albany|Padel House NZ|Padel360|Tribe Padel|South Africa|Australia/.test(book))
+ok('Book: no clubs that are off', !/Indoor Padel Browns Bay|Padel House NZ|Padel360|Tribe Padel|South Africa|Australia/.test(book))
 ok('Club link: Takapuna works', (await visit(c.page, '/c/auckland-takapuna')).status === 200)
-ok('Club link: a club that is off is not found', (await visit(c.page, '/c/auckland-albany')).status === 404)
-ok('Poster: a club that is off has none', (await visit(c.page, '/c/auckland-albany/poster')).status === 404)
+ok('Club link: a club that is off is not found', (await visit(c.page, '/c/auckland-brownsbay')).status === 404)
+ok('Poster: a club that is off has none', (await visit(c.page, '/c/auckland-brownsbay/poster')).status === 404)
 
 // The database itself refuses a player's booking at a club that is off.
 const keys = Object.fromEntries(execFileSync('node', [new URL('../keys.mjs', import.meta.url).pathname]).toString().trim().split('\n').map(l => l.split('=')))
@@ -36,12 +36,12 @@ await visit(o.page, '/platform')
 const all = Number((await o.page.innerText('[data-testid=clubs-show-all]')).replace(/\D/g, ''))
 ok('Clubs and fees: 1 live, every club listed', /Live\s*1/.test(await o.page.innerText('[data-testid=clubs-show-live]')) && all >= 40, String(all))
 ok('Clubs and fees: Takapuna shows Live', (await o.page.innerText('[data-testid=club-live-state-auckland-takapuna]')).toLowerCase() === 'live')
-await o.page.click('[data-testid=club-live-switch-auckland-albany]'); await o.page.waitForTimeout(1200)
+await o.page.click('[data-testid=club-set-live-auckland-albany]'); await o.page.waitForTimeout(1200)
 ok('Switch on: Albany shows Live and is saved', (await o.page.innerText('[data-testid=club-live-state-auckland-albany]')).toLowerCase() === 'live' && live('auckland-albany'))
 ok('Switch on: Albany club link now works', (await visit(c.page, '/c/auckland-albany')).status === 200)
 ok('Switch on: Book now offers Albany', /Pacific Padel Albany/.test(await clubsOnBook()))
 await visit(o.page, '/platform')
-await o.page.click('[data-testid=club-live-switch-auckland-albany]'); await o.page.waitForTimeout(1200)
+await o.page.click('[data-testid=club-set-off-auckland-albany]'); await o.page.waitForTimeout(1200)
 ok('Switch off: Albany is off again', !live('auckland-albany') && (await visit(c.page, '/c/auckland-albany')).status === 404)
 
 // Search and the Live filter.

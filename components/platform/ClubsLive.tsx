@@ -5,47 +5,54 @@ import { useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import { clubTree } from '@/lib/club-tree'
 
-export type LiveClub = { slug: string; name: string; live: boolean; courts: number; stripe: string | null }
+export type ClubState = 'off' | 'soon' | 'live'
+export type LiveClub = { slug: string; name: string; state: ClubState; courts: number; stripe: string | null; waiting: number }
 
 const PICKED = { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)', border: '1px solid transparent' } as const
 const PILL = { background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' } as const
 const LABEL = { letterSpacing: '0.14em', color: 'var(--label-blue)' } as const
 
-function Switch({ on, busy, onClick, label, testId }: { on: boolean; busy: boolean; onClick: () => void; label: string; testId: string }) {
+// Off, Coming soon or Live for one club. The picked one is coloured: grey off, amber coming soon, green live.
+function Segment({ state, busy, onPick, name, slug, soonReady }: { state: ClubState; busy: boolean; onPick: (s: ClubState) => void; name: string; slug: string; soonReady: boolean }) {
+  const ON: Record<ClubState, React.CSSProperties> = { off: { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)' }, soon: { background: '#f59e0b', color: '#1b1300' }, live: { background: '#22b06c', color: '#fff' } }
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={busy} onClick={onClick} data-testid={testId}
-      className="relative shrink-0 rounded-full transition-colors disabled:opacity-60" style={{ width: 46, height: 26, background: on ? '#22b06c' : 'var(--bg-raised)', border: '1px solid var(--border)' }}>
-      <span className="absolute rounded-full transition-all" style={{ top: 2, left: on ? 22 : 2, width: 20, height: 20, background: on ? '#fff' : 'var(--text-subtle)' }} />
-    </button>
+    <div role="radiogroup" aria-label={`${name}: off, coming soon or live`} className="inline-flex shrink-0 p-[3px] rounded-full" style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }} data-testid={`club-state-${slug}`}>
+      {([['off', 'Off'], ['soon', 'Coming soon'], ['live', 'Live']] as const).filter(([k]) => k !== 'soon' || soonReady || state === 'soon').map(([k, t]) => (
+        <button key={k} type="button" role="radio" aria-checked={state === k} disabled={busy} onClick={() => state !== k && onPick(k)} data-testid={`club-set-${k}-${slug}`}
+          className="rounded-full px-3 py-1.5 text-[12px] font-extrabold whitespace-nowrap disabled:opacity-60" style={state === k ? ON[k] : { color: 'var(--text-muted)' }}>{t}</button>
+      ))}
+    </div>
   )
 }
 
-export default function ClubsLive({ clubs: initial, ready }: { clubs: LiveClub[]; ready: boolean }) {
+export default function ClubsLive({ clubs: initial, ready, soonReady = true }: { clubs: LiveClub[]; ready: boolean; soonReady?: boolean }) {
   const [clubs, setClubs] = useState(initial)
-  const [show, setShow] = useState<'all' | 'live' | 'off'>('all')
+  const [show, setShow] = useState<'all' | ClubState>('all')
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const byslug = useMemo(() => new Map(clubs.map(c => [c.slug, c])), [clubs])
   const tree = useMemo(() => clubTree(clubs.map(c => ({ slug: c.slug, name: c.name }))), [clubs])
-  const liveCount = clubs.filter(c => c.live).length
+  const count = (st: ClubState) => clubs.filter(c => c.state === st).length
   // A country starts open when it has a live club (or when it is the only one).
-  const [open, setOpen] = useState<Record<string, boolean>>(() => Object.fromEntries(tree.map(c => [c.name, tree.length === 1 || c.cities.some(t => t.clubs.some(k => initial.find(x => x.slug === k.slug)?.live))])))
+  const [open, setOpen] = useState<Record<string, boolean>>(() => Object.fromEntries(tree.map(c => [c.name, tree.length === 1 || c.cities.some(t => t.clubs.some(k => initial.find(x => x.slug === k.slug)?.state !== 'off'))])))
 
   const needle = q.trim().toLowerCase()
   const keep = (slug: string, city: string, country: string) => {
     const c = byslug.get(slug)!
-    if (show === 'live' && !c.live) return false
-    if (show === 'off' && c.live) return false
+    if (show !== 'all' && c.state !== show) return false
     return !needle || [c.name, city, country].some(x => x.toLowerCase().includes(needle))
   }
 
-  async function flip(c: LiveClub) {
-    const live = !c.live
-    setBusy(c.slug); setClubs(cs => cs.map(x => (x.slug === c.slug ? { ...x, live } : x)))
-    const res = await fetch('/api/platform/club-live', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ venueSlug: c.slug, live }) }).catch(() => null)
+  async function setState(c: LiveClub, state: ClubState) {
+    const before = c.state
+    setBusy(c.slug); setClubs(cs => cs.map(x => (x.slug === c.slug ? { ...x, state } : x)))
+    const res = await fetch('/api/platform/club-live', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ venueSlug: c.slug, state }) }).catch(() => null)
     const d = res ? await res.json().catch(() => ({})) : {}
-    if (!res?.ok) { setClubs(cs => cs.map(x => (x.slug === c.slug ? { ...x, live: !live } : x))); toast.error(d.error ?? 'Could not save that. Please try again.') }
-    else toast.success(live ? `${c.name} is live. Players can find and book it.` : `${c.name} is off. Players can no longer find it.`)
+    if (!res?.ok) { setClubs(cs => cs.map(x => (x.slug === c.slug ? { ...x, state: before } : x))); toast.error(d.error ?? 'Could not save that. Please try again.') }
+    else {
+      if (state === 'live') setClubs(cs => cs.map(x => (x.slug === c.slug ? { ...x, waiting: 0 } : x)))
+      toast.success(state === 'live' ? `${c.name} is live.${d.told ? ` ${d.told} waiting ${d.told === 1 ? 'person was' : 'people were'} told.` : ''}` : state === 'soon' ? `${c.name} shows as coming soon.` : `${c.name} is off. Players can no longer find it.`)
+    }
     setBusy(null)
   }
 
@@ -58,7 +65,7 @@ export default function ClubsLive({ clubs: initial, ready }: { clubs: LiveClub[]
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2.5 mb-3.5">
-        {([['all', 'All', clubs.length], ['live', 'Live', liveCount], ['off', 'Off', clubs.length - liveCount]] as const).map(([k, t, n]) => (
+        {([['all', 'All', clubs.length], ['live', 'Live', count('live')], ...(soonReady || count('soon') ? [['soon', 'Coming soon', count('soon')] as const] : []), ['off', 'Off', count('off')]] as const).map(([k, t, n]) => (
           <button key={k} type="button" onClick={() => setShow(k)} aria-pressed={show === k} data-testid={`clubs-show-${k}`}
             className="rounded-full px-4 py-2.5 text-[13px] font-extrabold" style={show === k ? PICKED : PILL}>
             {t} <b className="ml-1" style={{ color: show === k ? 'var(--today-block-fg)' : 'var(--label-blue)' }}>{n}</b>
@@ -75,7 +82,7 @@ export default function ClubsLive({ clubs: initial, ready }: { clubs: LiveClub[]
         {tree.map((country, ci) => {
           const cities = country.cities.map(t => ({ ...t, clubs: t.clubs.filter(k => keep(k.slug, t.name, country.name)) })).filter(t => t.clubs.length)
           if (!cities.length) return null
-          const live = country.cities.reduce((n, t) => n + t.clubs.filter(k => byslug.get(k.slug)?.live).length, 0)
+          const live = country.cities.reduce((n, t) => n + t.clubs.filter(k => byslug.get(k.slug)?.state === 'live').length, 0)
           const isOpen = open[country.name] || !!needle || show !== 'all'
           return (
             <div key={country.name} style={ci ? { borderTop: '1px solid var(--border)' } : undefined}>
@@ -90,13 +97,13 @@ export default function ClubsLive({ clubs: initial, ready }: { clubs: LiveClub[]
                   <div className="px-5 pt-2 pb-2 text-[11.5px] font-black uppercase" style={LABEL}>{city.name}</div>
                   {city.clubs.map(k => {
                     const c = byslug.get(k.slug)!
-                    const detail = [c.courts ? `${c.courts} court${c.courts === 1 ? '' : 's'}` : 'No courts yet', c.stripe].filter(Boolean).join(' · ')
+                    const detail = c.state === 'soon' ? `${c.waiting} waiting to hear` : [c.courts ? `${c.courts} court${c.courts === 1 ? '' : 's'}` : 'No courts yet', c.stripe].filter(Boolean).join(' · ')
                     return (
                       <div key={k.slug} className="flex items-center gap-3 px-5 min-h-[56px] py-2" style={{ borderTop: '1px solid var(--border)' }} data-testid={`club-live-row-${k.slug}`}>
                         <span className="flex-1 min-w-0 text-[14px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{c.name}</span>
                         <span className="hidden sm:inline text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{detail}</span>
-                        <span className="text-[11px] font-black uppercase rounded-full px-2.5 py-1" style={{ letterSpacing: '0.08em', ...(c.live ? { background: 'rgba(34,176,108,.18)', color: '#22b06c' } : { background: 'var(--bg-raised)', color: 'var(--text-muted)' }) }} data-testid={`club-live-state-${k.slug}`}>{c.live ? 'Live' : 'Off'}</span>
-                        <Switch on={c.live} busy={busy === k.slug || !ready} onClick={() => flip(c)} label={`${c.name}: ${c.live ? 'switch off' : 'switch on'}`} testId={`club-live-switch-${k.slug}`} />
+                        <span className="sr-only" data-testid={`club-live-state-${k.slug}`}>{c.state === 'live' ? 'Live' : c.state === 'soon' ? 'Coming soon' : 'Off'}</span>
+                        <Segment state={c.state} busy={busy === k.slug || !ready} onPick={st => setState(c, st)} name={c.name} slug={k.slug} soonReady={soonReady} />
                       </div>
                     )
                   })}

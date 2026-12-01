@@ -22,3 +22,6 @@ insert into public.booking_splits (booking_id, invited_by, user_id, amount_nzd, 
 insert into public.open_matches (booking_id, organizer_id, venue_slug, court_id, date, start_time, end_time, visibility, match_type, skill_min, skill_max, spots_total, status)
  values ('b0000000-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000003','auckland-takapuna',(select id from public.courts where venue_slug = 'auckland-takapuna' and name = 'Court 1' limit 1), current_date + 1,'18:00','19:30','public','casual',0,7,4,'open');
 insert into public.open_match_players (match_id, player_id, status) select id, 'a0000000-0000-0000-0000-000000000003','accepted' from public.open_matches;
+-- Albany and Merton Road are coming soon (049).
+insert into public.venue_settings (venue_slug, is_live, coming_soon) values ('auckland-albany', false, true), ('auckland-merton', false, true)
+  on conflict (venue_slug) do update set coming_soon = true, is_live = false;
