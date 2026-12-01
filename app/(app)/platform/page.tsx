@@ -6,6 +6,8 @@ import { VENUES } from '@/lib/venues'
 import ClubRequests, { type ClubRequest } from '@/components/platform/ClubRequests'
 import ClubFees, { type ClubFee } from '@/components/platform/ClubFees'
 import ClubsLive, { type LiveClub } from '@/components/platform/ClubsLive'
+import { clubStates } from '@/lib/live-clubs'
+import { waitingCounts } from '@/lib/club-waitlist'
 import { connectState } from '@/lib/connect-rules'
 import { getVenue } from '@/lib/venues'
 
@@ -33,31 +35,36 @@ export default async function PlatformPage() {
   const venues = VENUES.map(v => ({ slug: v.slug, name: v.name })).sort((a, b) => a.name.localeCompare(b.name))
   // Clubs on PadelMate: each club's switch, courts and card payments, for the on/off list.
   const admin = createAdminClient() as any
-  const [{ data: liveRows, error: liveError }, { data: courtRows }] = await Promise.all([
+  const [{ data: liveRows, error: liveError }, { data: courtRows }, states, waiting, soonProbe] = await Promise.all([
     admin.from('venue_settings').select('venue_slug, is_live'),
     admin.from('courts').select('venue_slug').eq('is_active', true),
+    clubStates(),
+    waitingCounts(admin),
+    admin.from('venue_settings').select('coming_soon').limit(1),
   ])
-  const liveSet = new Set(((liveRows ?? []) as any[]).filter(r => r.is_live).map(r => r.venue_slug as string))
   const courtCount = new Map<string, number>()
   for (const c of (courtRows ?? []) as any[]) courtCount.set(c.venue_slug, (courtCount.get(c.venue_slug) ?? 0) + 1)
   const STRIPE_WORDS: Record<string, string> = { ready: 'Stripe connected', checking: 'Stripe checking', needs_info: 'Stripe needs details' }
   const stripeOf = new Map(fees.map(f => [f.venueSlug, STRIPE_WORDS[f.state] ?? null]))
   const liveClubs: LiveClub[] = VENUES.map(v => ({
     slug: v.slug, name: v.name, courts: courtCount.get(v.slug) ?? 0, stripe: stripeOf.get(v.slug) ?? null,
-    live: liveError ? v.isLive : liveSet.has(v.slug),
+    state: states[v.slug] ?? 'off', waiting: waiting[v.slug] ?? 0,
   }))
+  void liveRows
 
   return (
     <div className="w-full">
       <h1 className="text-2xl font-semibold" style={{ color: 'var(--text-primary)' }}>Clubs and fees</h1>
-      <p className="text-sm mt-1 mb-6" style={{ color: 'var(--text-muted)' }}>Only clubs you switch on can be found and booked by players.</p>
+      <p className="text-sm mt-1 mb-6" style={{ color: 'var(--text-muted)' }}>Live clubs can be booked. Coming soon clubs show to players with &ldquo;Tell me when it opens&rdquo;. Off clubs are hidden.</p>
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
-        <ClubsLive clubs={liveClubs} ready={!liveError} />
+        <ClubsLive clubs={liveClubs} ready={!liveError} soonReady={!soonProbe.error} />
         <div className="flex flex-col gap-4">
           {error ? <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Club requests aren&apos;t switched on yet: the database change 033 has not been run.</p> : <ClubRequests requests={requests} venues={venues} />}
           <div className="rounded-[20px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
             <div className="text-[11.5px] font-extrabold uppercase mb-1.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>When you switch a club off</div>
             <p className="text-[13px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>Players can&apos;t find or book it and its club link stops working. Bookings already made stay as they are, and its own team can still use the club dashboard.</p>
+            <div className="text-[11.5px] font-extrabold uppercase mt-4 mb-1.5" style={{ letterSpacing: '0.14em', color: 'var(--busy-amber)' }}>When a coming-soon club goes live</div>
+            <p className="text-[13px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>Everyone waiting gets an email and an app alert that it&apos;s open. The number waiting is a good one to show a club you&apos;re signing up.</p>
           </div>
         </div>
       </div>

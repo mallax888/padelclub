@@ -2,7 +2,8 @@ import { VENUES } from '@/lib/venues'
 import { keepClubAccountsOut } from '@/lib/club-guard'
 import { createServerClient } from '@/lib/supabase-server'
 import BookingFlow from '@/components/booking/BookingFlow'
-import { liveClubSlugs } from '@/lib/live-clubs'
+import { liveClubSlugs, soonClubSlugs } from '@/lib/live-clubs'
+import { myClubWaits } from '@/lib/club-waitlist'
 import { loadVenueSettings } from '@/lib/venue-settings'
 import { loadRegularRules, prepayReady } from '@/lib/regulars'
 import { venueInstant, timezoneForVenueSlug } from '@/lib/timezone'
@@ -111,7 +112,7 @@ export default async function BookPage({ searchParams }: { searchParams?: { [key
     <div>
       <BookingFlow
         header={<div className="mb-6"><h1 className="text-2xl font-semibold">Book a court</h1><p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>Select a date, court and time to make your booking</p></div>}
-        liveSlugs={await liveClubSlugs()} courts={courts ?? []} profile={profile!} userId={userId} recentPlayers={recentPlayers} venueSettings={venueSettings} rules={await loadRules(createAdminClient())}
+        liveSlugs={await liveClubSlugs()} soonSlugs={await soonClubSlugs()} myClubWaits={await myClubWaits(createAdminClient(), userId)} courts={courts ?? []} profile={profile!} userId={userId} recentPlayers={recentPlayers} venueSettings={venueSettings} rules={await loadRules(createAdminClient())}
         waits={waits} waitlistOn={waitlistOn} waitPrefill={waitPrefill}
         regularsOn={regularsOn} prepayOn={prepayOn} regularRules={regularRules} offers={offers} offerPrefill={offerPrefill} plans={plans} todayStr={localDateStr()} />
     </div>

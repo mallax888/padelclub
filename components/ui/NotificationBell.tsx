@@ -150,7 +150,8 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
   // Where a notification takes you: a free court opens the booking flow, a regular
   // needing payment (or released) opens My bookings, everything else the game finder.
   const destinationFor = (type: string) =>
-    type === 'waitlist_open' ? '/book?wl=1'
+    type === 'club_open' ? '/book'
+    : type === 'waitlist_open' ? '/book?wl=1'
     : type === 'court_offer' ? '/book?offer=1'
     : type === 'club_announcement' ? '/home'
     : type === 'regular_created' || type === 'regular_payment' || type === 'booking_released' || type === 'share_cover_due' || type === 'share_covered' ? '/mybookings'
@@ -161,6 +162,7 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
     if (type === 'share_covered' || type === 'split_paid' || type === 'invite_joined' || type === 'join_accepted') return { tone: 'paid', mark: type === 'join_accepted' ? '✓' : '$', group: type === 'join_accepted' ? 'games' : 'money' }
     if (/split|share_cover_due|regular_payment|booking_released/.test(type)) return { tone: 'todo', mark: '!', group: 'money' }
     if (type === 'join_request') return { tone: 'todo', mark: '?', group: 'games' }
+    if (type === 'club_open') return { tone: 'paid', mark: '★', group: 'games' }
     if (/ladder|challenge/.test(type)) return { tone: 'game', mark: '↑', group: 'games' }
     if (/tournament|match_full|match/.test(type)) return { tone: 'game', mark: '★', group: 'games' }
     if (/court_offer|waitlist|reschedul|regular_created/.test(type)) return { tone: 'game', mark: '◷', group: 'other' }

@@ -11,14 +11,18 @@ import { bookAtPathFor, bookPathFor, loginPathFor, signupNextPath, signupPathFor
 import { clubNow, courtsLabel, freeStartsToday, openState, priceFrom, shortClock, type PageBooking, type PageCourt } from '@/lib/club-page'
 import { fmtClock } from '@/lib/clock'
 import RememberClub from '@/components/club/RememberClub'
-import { isClubLive } from '@/lib/live-clubs'
+import { clubStates, type ClubState } from '@/lib/live-clubs'
+import { VENUES, COUNTRIES } from '@/lib/venues'
+import { myClubWaits } from '@/lib/club-waitlist'
+import SoonSignup from '@/components/clubs/SoonSignup'
 import BrandMark from '@/components/ui/BrandMark'
 
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
-  const v = (await isClubLive(params.slug)) ? getVenue(params.slug) : null
-  return { title: v ? `${v.name} | Book a court` : 'Book a court | PadelMate' }
+  const st = (await clubStates())[params.slug]
+  const v = st && st !== 'off' ? getVenue(params.slug) : null
+  return { title: v ? `${v.name} | ${st === 'soon' ? 'Coming soon' : 'Book a court'}` : 'Book a court | PadelMate' }
 }
 
 const byName = (a: PageCourt, b: PageCourt) => a.name.localeCompare(b.name, undefined, { numeric: true })
@@ -27,7 +31,9 @@ const LABEL = 'text-[11.5px] font-extrabold uppercase'
 
 // A club's own booking page, the one behind its link and QR code. Open to anyone, no account needed to look.
 export default async function ClubLinkPage({ params }: { params: { slug: string } }) {
-  if (!(await isClubLive(params.slug))) notFound()
+  const states = await clubStates()
+  if (states[params.slug] === 'soon') return <ComingSoonPage slug={params.slug} states={states} />
+  if (states[params.slug] !== 'live') notFound()
   const venue = getVenue(params.slug)!
   const admin = createAdminClient() as any
   const [{ data: courtRows }, settings, { data: { session } }] = await Promise.all([
@@ -189,6 +195,48 @@ export default async function ClubLinkPage({ params }: { params: { slug: string 
           </div>
         ) : (
           <div className="md:max-w-[560px]">{hero}{closed}</div>
+        )}
+      </div>
+    </main>
+  )
+}
+
+
+// A coming-soon club's page: it can't be booked yet. "Be first to know", and the live clubs nearest it (same city,
+// then same country) so a player can still book today.
+async function ComingSoonPage({ slug, states }: { slug: string; states: Record<string, ClubState> }) {
+  const venue = getVenue(slug)
+  const { data: { session } } = await createServerClient().auth.getSession()
+  const admin = createAdminClient() as any
+  const waiting = session ? (await myClubWaits(admin, session.user.id)).includes(slug) : false
+  const country = COUNTRIES.find(c => c.regions.includes(venue.region))
+  const live = VENUES.filter(v => states[v.slug] === 'live')
+  const nearby = [...live.filter(v => v.region === venue.region), ...live.filter(v => v.region !== venue.region && country?.regions.includes(v.region))].slice(0, 3)
+  return (
+    <main className="min-h-screen px-4 pt-5 pb-10 md:px-10 md:pt-7" style={{ background: 'radial-gradient(90% 50% at 50% 0%, var(--brand-primary-muted), var(--bg-base) 65%)', color: 'var(--text-primary)' }}>
+      <div className="mx-auto w-full max-w-[460px]" data-testid="club-soon-page">
+        <div className="flex items-center justify-between mb-4"><BrandMark size={13} /></div>
+        <div className="rounded-[26px] p-6" style={{ background: 'radial-gradient(120% 120% at 100% 0%, rgba(127,176,255,.35), transparent 55%), linear-gradient(160deg, #2f6fd6, #1d3f8d)', color: '#fff', boxShadow: '0 14px 30px rgba(29,63,141,.30)' }}>
+          <span className="inline-block rounded-full px-3 py-1 text-[11px] font-black uppercase" style={{ background: '#fff', color: '#0f151c', letterSpacing: '0.08em' }}>{venue.name}</span>
+          <div className="flex items-center gap-2 mt-4 text-[11.5px] font-black uppercase" style={{ letterSpacing: '0.08em', color: '#fde68a' }}>
+            <span className="rounded-full" style={{ width: 8, height: 8, background: '#f59e0b' }} />Coming soon to PadelMate
+          </div>
+          <h1 className="text-[30px] leading-[1.08] font-black mt-2" style={{ border: 0, padding: 0, letterSpacing: '-0.02em', color: '#fff' }}>Booking here<br />opens soon.</h1>
+          <p className="text-[14px] mt-2" style={{ color: '#dbe7ff' }}>{venue.region}{country ? `, ${country.name}` : ''}</p>
+        </div>
+        <SoonSignup slug={slug} name={venue.name} signedIn={!!session} waiting={waiting} />
+        {nearby.length > 0 && (
+          <>
+            <div className={`${LABEL} mt-6 mb-2.5 ml-0.5`} style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Book now, nearby</div>
+            <div className="flex flex-col gap-2.5">
+              {nearby.map(v => (
+                <Link key={v.slug} href={`/c/${v.slug}`} className="flex items-center gap-3.5 rounded-[20px] p-4" style={card} data-testid="soon-nearby">
+                  <span className="flex-1 min-w-0"><span className="block text-[15px] font-black truncate">{v.name}</span><span className="block text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{v.region}</span></span>
+                  <span className="text-[18px] font-black" style={{ color: 'var(--label-blue)' }}>›</span>
+                </Link>
+              ))}
+            </div>
+          </>
         )}
       </div>
     </main>
