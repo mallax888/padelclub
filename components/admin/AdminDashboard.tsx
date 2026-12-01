@@ -1237,7 +1237,7 @@ function BoardView({
   // rows don't need Month's height. Sixteen of them at 76px made a 1200px
   // table; this keeps the whole trading day on one screen while giving each
   // cell several times the width it had when the hours were columns.
-  const DAY_ROW_HEIGHT = 50
+  const DAY_ROW_HEIGHT = 56
   // A booking's block is exactly as long as the booking: an hour of Day view is one row plus the 8px gap between rows.
   // A 3:00 to 4:30 booking ends halfway down the 4 pm row, and one that starts at :30 starts halfway down its row.
   const HOUR_PX = DAY_ROW_HEIGHT + 8
@@ -1705,6 +1705,12 @@ function BoardView({
                         {fmtHour(t)}
                       </div>
                     ))}
+                    {TIME_ROWS.map((t, i) => (
+                      <div key={`${t}-30`} className="px-2 whitespace-nowrap" data-testid="day-half" aria-hidden
+                        style={{ position: 'absolute', top: i * HOUR_PX + 4 + HOUR_PX / 2, left: 2, right: 6, paddingTop: 4, fontSize: 10, fontWeight: 600, color: 'var(--text-subtle)' }}>
+                        {t.slice(0, 2).replace(/^0/, '') === '12' ? '12' : String(((parseInt(t.slice(0, 2), 10) + 11) % 12) + 1)}:30
+                      </div>
+                    ))}
                   </div>
                   {venueCourts.map((court: any) => (
                     <div key={court.id} style={{ position: 'relative', height: TIME_ROWS.length * HOUR_PX }} data-testid="day-col">
@@ -1717,8 +1723,8 @@ function BoardView({
                             onDragOver={e => { if (!isPastDay) { e.preventDefault(); setDragOverCell(cellKey) } }}
                             onDragLeave={() => setDragOverCell(prev => (prev === cellKey ? null : prev))}
                             onDrop={dropOn(court.id, time)}
-                            style={{ position: 'absolute', left: 4, right: 4, top: i * HOUR_PX + 4 + (half ? DAY_ROW_HEIGHT / 2 : 0), height: DAY_ROW_HEIGHT / 2,
-                              background: over ? 'var(--brand-primary-muted)' : 'var(--bg-surface)', borderRadius: half ? '0 0 14px 14px' : '14px 14px 0 0' }} />
+                            style={{ position: 'absolute', left: 4, right: 4, top: i * HOUR_PX + 4 + (half ? HOUR_PX / 2 : 0), height: HOUR_PX / 2 - 6,
+                              background: over ? 'var(--brand-primary-muted)' : 'var(--bg-surface)', borderRadius: 10 }} />
                         )
                       }))}
                       {dayBookings.filter((b: any) => b.court_id === court.id).map((b: any) => {
