@@ -26,7 +26,8 @@ ok('Link page: coming soon, not 404', page.status === 200 && await v.page.isVisi
 ok('Link page: offers Takapuna nearby', /Pacific Padel Takapuna/.test(await v.page.innerText('[data-testid=club-soon-page]')))
 await v.page.fill('[data-testid=soon-email]', 'Visitor@Example.nz'); await v.page.click('[data-testid=soon-submit]'); await v.page.waitForTimeout(800)
 ok('Link page: email saved (lower case)', await v.page.isVisible('[data-testid=soon-signup-done]') && sql(`select count(*) from club_waitlist where venue_slug = 'auckland-merton' and email = 'visitor@example.nz'`) === '1')
-ok('Link page: an off club is still not found', (await visit(v.page, '/c/auckland-brownsbay')).status === 404)
+await visit(v.page, '/c/auckland-brownsbay')
+ok('Link page: an off club is not bookable, and says so', await v.page.isVisible('[data-testid=club-off-page]'))
 ok('Poster: none for a coming-soon club', (await visit(v.page, '/c/auckland-merton/poster')).status === 404)
 
 // The database still refuses bookings at a coming-soon club.
@@ -43,6 +44,6 @@ ok('Go live: Cara gets an app alert', sql(`select count(*) from notifications wh
 ok('Go live: the list is marked told', sql(`select count(*) from club_waitlist where venue_slug = 'auckland-albany' and notified_at is null`) === '0')
 await o.page.click('[data-testid=club-set-soon-auckland-merton]').catch(() => {})
 await o.page.click('[data-testid=club-set-off-auckland-merton]'); await o.page.waitForTimeout(1200)
-ok('Switch off: Merton Road is off and hidden', sql(`select is_live::text || coming_soon::text from venue_settings where venue_slug = 'auckland-merton'`) === 'falsefalse' && (await visit(v.page, '/c/auckland-merton')).status === 404)
+ok('Switch off: Merton Road is off and hidden', sql(`select is_live::text || coming_soon::text from venue_settings where venue_slug = 'auckland-merton'`) === 'falsefalse' && !!(await visit(v.page, '/c/auckland-merton')) && await v.page.isVisible('[data-testid=club-off-page]'))
 ok('No page errors', c.errors.length === 0 && v.errors.length === 0 && o.errors.length === 0, [...c.errors, ...v.errors, ...o.errors].join(' | '))
 await done(b)

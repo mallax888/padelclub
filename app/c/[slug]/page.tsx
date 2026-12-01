@@ -16,13 +16,15 @@ import { VENUES, COUNTRIES } from '@/lib/venues'
 import { myClubWaits } from '@/lib/club-waitlist'
 import SoonSignup from '@/components/clubs/SoonSignup'
 import BrandMark from '@/components/ui/BrandMark'
+import NotFoundCard from '@/components/ui/NotFoundCard'
 
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
   const st = (await clubStates())[params.slug]
   const v = st && st !== 'off' ? getVenue(params.slug) : null
-  return { title: v ? `${v.name} | ${st === 'soon' ? 'Coming soon' : 'Book a court'}` : 'Book a court | PadelMate' }
+  const known = VENUES.find(x => x.slug === params.slug)
+  return { title: v ? `${v.name} | ${st === 'soon' ? 'Coming soon' : 'Book a court'}` : known ? `${known.name} | PadelMate` : 'Page not found | PadelMate' }
 }
 
 const byName = (a: PageCourt, b: PageCourt) => a.name.localeCompare(b.name, undefined, { numeric: true })
@@ -33,7 +35,11 @@ const LABEL = 'text-[11.5px] font-extrabold uppercase'
 export default async function ClubLinkPage({ params }: { params: { slug: string } }) {
   const states = await clubStates()
   if (states[params.slug] === 'soon') return <ComingSoonPage slug={params.slug} states={states} />
-  if (states[params.slug] !== 'live') notFound()
+  // A club in the app's list that isn't on PadelMate right now says so by name, and points to the live clubs nearby.
+  if (states[params.slug] !== 'live') {
+    if (!VENUES.some(v => v.slug === params.slug)) notFound()
+    return <ClubOffPage slug={params.slug} states={states} />
+  }
   const venue = getVenue(params.slug)!
   const admin = createAdminClient() as any
   const [{ data: courtRows }, settings, { data: { session } }] = await Promise.all([
@@ -240,5 +246,23 @@ async function ComingSoonPage({ slug, states }: { slug: string; states: Record<s
         )}
       </div>
     </main>
+  )
+}
+
+// A club that is in the app's list but switched off: not a dead end. Its name, and where to book instead.
+function ClubOffPage({ slug, states }: { slug: string; states: Record<string, ClubState> }) {
+  const venue = getVenue(slug)
+  const country = COUNTRIES.find(c => c.regions.includes(venue.region))
+  const live = VENUES.filter(v => states[v.slug] === 'live')
+  const sameCity = live.filter(v => v.region === venue.region)
+  const nearby = (sameCity.length ? sameCity : live.filter(v => country?.regions.includes(v.region))).slice(0, 4)
+  const where = sameCity.length ? venue.region : country?.name ?? ''
+  const action = nearby.length === 1 ? { label: `Book ${nearby[0].name}`, href: `/c/${nearby[0].slug}` }
+    : nearby.length > 1 ? { label: `Find a club in ${where}`, href: '#nearby' }
+    : { label: 'Find a club', href: '/book' }
+  return (
+    <NotFoundCard testId="club-off-page" icon="🎾" kicker="Not taking bookings here" title={`${venue.name} isn't on PadelMate right now`}
+      text={nearby.length ? `You can still book other clubs near you${where ? ` in ${where}` : ''}.` : 'You can still book other clubs on PadelMate.'}
+      action={action} nearby={nearby.map(v => ({ slug: v.slug, name: v.name, region: v.region }))} />
   )
 }
