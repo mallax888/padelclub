@@ -16,7 +16,8 @@ import { loadRule, rulesAvailable } from '@/lib/cancellation-server'
 import { NO_COSTS } from '@/lib/running-costs'
 import { loadCostsFor } from '@/lib/running-costs-server'
 import { headers } from 'next/headers'
-import { isLiveClub, linkSummary } from '@/lib/club-link'
+import { linkSummary } from '@/lib/club-link'
+import { isClubLive } from '@/lib/live-clubs'
 import { loadClubPlayers } from '@/lib/club-players-server'
 
 export const metadata = { title: 'Club settings' }
@@ -80,7 +81,7 @@ export default async function SetupPage({ searchParams }: { searchParams?: { ven
   // This club's booking link, and what it has brought in. The numbers are left out if they cannot be read,
   // the card still works without them.
   let bookingLink: { origin: string; summary: ReturnType<typeof linkSummary> | null } | null = null
-  if (isLiveClub(slug)) {
+  if (await isClubLive(slug)) {
     const host = headers().get('host')
     const origin = process.env.NEXT_PUBLIC_APP_URL || (host ? `https://${host}` : '')
     let summary: ReturnType<typeof linkSummary> | null = null

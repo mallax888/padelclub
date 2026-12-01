@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation'
 import { headers } from 'next/headers'
 import QRCode from 'qrcode'
 import { getVenue } from '@/lib/venues'
-import { clubLinkUrl, isLiveClub, shortLink } from '@/lib/club-link'
+import { clubLinkUrl, shortLink } from '@/lib/club-link'
+import { isClubLive } from '@/lib/live-clubs'
 import PrintButton from '@/components/club/PrintButton'
 
 export const dynamic = 'force-dynamic'
@@ -11,7 +12,7 @@ export const metadata = { title: 'Door poster | PadelMate' }
 // A4 door poster for a club's booking link: club name, a big QR code, the address underneath.
 // Only the public link goes on it, so anyone can open this page; the owner prints it from Club settings.
 export default async function Poster({ params, searchParams }: { params: { slug: string }; searchParams?: { look?: string } }) {
-  if (!isLiveClub(params.slug)) notFound()
+  if (!(await isClubLive(params.slug))) notFound()
   const venue = getVenue(params.slug)!
   const host = headers().get('host')
   const origin = process.env.NEXT_PUBLIC_APP_URL || (host ? `https://${host}` : '')

@@ -15,9 +15,11 @@ const STEPS: Step[] = ['nickname', 'skill', 'venue']
 export default function OnboardingFlow({
   userId,
   defaultName,
+  liveSlugs,
 }: {
   userId: string
   defaultName: string
+  liveSlugs?: string[]
 }) {
   const supabase = createClient()
   const router = useRouter()
@@ -27,19 +29,19 @@ export default function OnboardingFlow({
   const [homeVenueSlug, setHomeVenueSlug] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   // Came in through a club's booking link: that club is the suggested home club.
-  useEffect(() => { const c = readClubCookie(); if (c) setHomeVenueSlug(cur => cur ?? c) }, [])
+  useEffect(() => { const c = readClubCookie(); if (c && (!liveSlugs || liveSlugs.includes(c))) setHomeVenueSlug(cur => cur ?? c) }, [liveSlugs])
 
   // Live venues only. A new member picking a home club they can never book at
   // would land on a booking flow that doesn't offer it, and their home venue
   // is what the flow skips three steps to reach.
   const venuesByRegion = useMemo(() => {
     const byRegion: Record<string, typeof VENUES> = {}
-    VENUES.filter(v => v.isLive).forEach(v => {
+    VENUES.filter(v => (liveSlugs ? liveSlugs.includes(v.slug) : v.isLive)).forEach(v => {
       byRegion[v.region] = byRegion[v.region] ?? []
       byRegion[v.region].push(v)
     })
     return byRegion
-  }, [])
+  }, [liveSlugs])
 
   const stepIndex = STEPS.indexOf(step)
 

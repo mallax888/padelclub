@@ -7,16 +7,17 @@ import { loadVenueSettings, isOpenForBooking, weekFor } from '@/lib/venue-settin
 import { dayHours } from '@/lib/venue-hours'
 import { timezoneForVenueSlug } from '@/lib/timezone'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
-import { bookAtPathFor, bookPathFor, isLiveClub, loginPathFor, signupNextPath, signupPathFor } from '@/lib/club-link'
+import { bookAtPathFor, bookPathFor, loginPathFor, signupNextPath, signupPathFor } from '@/lib/club-link'
 import { clubNow, courtsLabel, freeStartsToday, openState, priceFrom, shortClock, type PageBooking, type PageCourt } from '@/lib/club-page'
 import { fmtClock } from '@/lib/clock'
 import RememberClub from '@/components/club/RememberClub'
+import { isClubLive } from '@/lib/live-clubs'
 import BrandMark from '@/components/ui/BrandMark'
 
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
-  const v = isLiveClub(params.slug) ? getVenue(params.slug) : null
+  const v = (await isClubLive(params.slug)) ? getVenue(params.slug) : null
   return { title: v ? `${v.name} | Book a court` : 'Book a court | PadelMate' }
 }
 
@@ -26,7 +27,7 @@ const LABEL = 'text-[11.5px] font-extrabold uppercase'
 
 // A club's own booking page, the one behind its link and QR code. Open to anyone, no account needed to look.
 export default async function ClubLinkPage({ params }: { params: { slug: string } }) {
-  if (!isLiveClub(params.slug)) notFound()
+  if (!(await isClubLive(params.slug))) notFound()
   const venue = getVenue(params.slug)!
   const admin = createAdminClient() as any
   const [{ data: courtRows }, settings, { data: { session } }] = await Promise.all([

@@ -14,16 +14,16 @@ export default function ClubRequests({ requests, venues }: { requests: ClubReque
   const decided = requests.filter(r => r.status !== 'pending')
   return (
     <div data-testid="club-requests">
-      <div className="flex items-center gap-3 mb-6">
-        <h1 className="text-2xl font-semibold" style={{ color: 'var(--text-primary)' }}>Club requests</h1>
-        {waiting.length > 0 && <span className="text-xs font-bold px-2.5 py-1 rounded-full" style={{ background: 'rgba(255,212,0,.15)', color: 'var(--brand-yellow)' }} data-testid="waiting-count">{waiting.length} waiting</span>}
+      <div className="flex items-center gap-2 mb-2.5 ml-0.5">
+        <span className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Club sign-up requests</span>
+        {waiting.length > 0 && <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full" style={{ background: 'rgba(245,158,11,.18)', color: 'var(--busy-amber)' }} data-testid="waiting-count">{waiting.length} waiting</span>}
       </div>
-      {waiting.length === 0 && <p className="text-sm mb-6" style={{ color: 'var(--text-muted)' }} data-testid="none-waiting">No requests waiting.</p>}
+      {waiting.length === 0 && <p className="text-sm rounded-[20px] px-5 py-4" style={{ ...card, color: 'var(--text-muted)' }} data-testid="none-waiting">No requests waiting. Clubs ask to join from the Start a club page.</p>}
       <div className="space-y-3">{waiting.map(r => <Row key={r.id} r={r} venues={venues} onDone={() => router.refresh()} />)}</div>
       {decided.length > 0 && (
         <>
-          <h2 className="text-sm font-semibold mt-8 mb-2" style={{ color: 'var(--text-muted)' }}>Decided</h2>
-          <div className="rounded-2xl overflow-hidden" style={card}>
+          <div className="text-[11.5px] font-extrabold uppercase mt-5 mb-2.5 ml-0.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Decided</div>
+          <div className="rounded-[20px] overflow-hidden" style={card}>
             {decided.map(r => (
               <div key={r.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm" style={{ borderBottom: '1px solid var(--border)' }} data-testid="decided-row">
                 <div className="min-w-0"><div className="font-medium truncate" style={{ color: 'var(--text-primary)' }}>{r.clubName}</div><div className="text-xs" style={{ color: 'var(--text-muted)' }}>{r.contactName} · {r.email}</div></div>
@@ -53,8 +53,9 @@ function Row({ r, venues, onDone }: { r: ClubRequest; venues: { slug: string; na
     } catch { setError('Something went wrong. Check your connection.') } finally { setBusy(null) }
   }
   return (
-    <div className="rounded-2xl p-4" style={card} data-testid="request-row">
-      <div className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{r.clubName} <span className="font-normal" style={{ color: 'var(--text-muted)' }}>· {r.city}, {r.country}</span></div>
+    <div className="rounded-[20px] p-5" style={card} data-testid="request-row">
+      <div className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{r.clubName}</div>
+      <div className="text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{r.city}, {r.country}</div>
       <div className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>{r.contactName} · {r.email}{r.phone ? ` · ${r.phone}` : ''}{r.courts ? ` · ${r.courts} courts` : ''} · asked {new Date(r.createdAt).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</div>
       {r.address && <div className="text-xs mt-0.5" style={{ color: 'var(--text-subtle)' }}>{r.address}</div>}
       {link ? (
@@ -63,14 +64,15 @@ function Row({ r, venues, onDone }: { r: ClubRequest; venues: { slug: string; na
           <div className="mt-2 break-all text-xs select-all" style={{ color: 'var(--brand-primary-text)' }}>{link}</div>
         </div>
       ) : (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-col gap-2.5">
           <label className="sr-only" htmlFor={`club-${r.id}`}>Which club is this</label>
-          <select id={`club-${r.id}`} className="input" style={{ maxWidth: 260 }} value={slug} onChange={e => setSlug(e.target.value)} data-testid="pick-club">
+          <select id={`club-${r.id}`} className="input w-full" value={slug} onChange={e => setSlug(e.target.value)} data-testid="pick-club">
             <option value="">Which club is this?</option>
             {venues.map(v => <option key={v.slug} value={v.slug}>{v.name}</option>)}
           </select>
-          <button type="button" disabled={busy !== null || !slug} onClick={() => act('approve')} className="px-3 py-2 rounded-lg text-xs font-bold disabled:opacity-50" style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on, #fff)' }} data-testid="approve">{busy === 'approve' ? 'Approving…' : 'Approve and email'}</button>
-          <button type="button" disabled={busy !== null} onClick={() => act('decline')} className="px-3 py-2 rounded-lg text-xs font-bold disabled:opacity-50" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }} data-testid="decline">Decline</button>
+          <button type="button" disabled={busy !== null || !slug} onClick={() => act('approve')} className="btn-main btn-main-lime disabled:opacity-50" style={{ borderRadius: 16 }} data-testid="approve">{busy === 'approve' ? 'Approving…' : 'Approve and switch on →'}</button>
+          <p className="text-[12px] leading-snug" style={{ color: 'var(--text-muted)' }}>Approving emails their owner a team invite and makes the club live, so players can find it.</p>
+          <button type="button" disabled={busy !== null} onClick={() => act('decline')} className="self-start text-[13px] font-extrabold px-1 disabled:opacity-50" style={{ color: 'var(--text-muted)' }} data-testid="decline">Decline</button>
         </div>
       )}
       {error && <p role="alert" className="text-xs mt-2" style={{ color: 'var(--brand-crimson)' }} data-testid="request-action-error">{error}</p>}

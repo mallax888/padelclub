@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
-import { CLUB_COOKIE, isLiveClub } from '@/lib/club-link'
+import { CLUB_COOKIE } from '@/lib/club-link'
+import { isClubLive } from '@/lib/live-clubs'
 import { linkContactsByEmail } from '@/lib/contacts-server'
 
 // A new player finished sign-up after opening a club's booking link: remember which club brought them.
@@ -14,7 +15,7 @@ export async function POST() {
   const email = session.user.email
   if (email) { try { await linkContactsByEmail(createAdminClient() as any, session.user.id, email) } catch { /* never blocks sign-up */ } }
   const slug = cookies().get(CLUB_COOKIE)?.value
-  if (!isLiveClub(slug)) return NextResponse.json({ ok: true, tagged: false })
+  if (!(await isClubLive(slug)) || !slug) return NextResponse.json({ ok: true, tagged: false })
   const admin = createAdminClient() as any
   const { data, error } = await admin.from('profiles').update({ joined_via_venue: slug }).eq('id', session.user.id).is('joined_via_venue', null).select('id')
   // Until the database change is run the column does not exist; that must never get in the way of signing up.

@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import BrandMark from '@/components/ui/BrandMark'
 import { getVenue } from '@/lib/venues'
-import { isLiveClub, readClubCookie } from '@/lib/club-link'
+import { isKnownClub, readClubCookie } from '@/lib/club-link'
 import { safeNext } from '@/lib/return-to'
 
 // The club someone is joining or returning to: from ?next=/book?club=<club> first, then the club-link cookie.
@@ -16,8 +16,8 @@ export function useArrivingClub(): string | null {
     let slug: string | null = null
     const next = safeNext(new URLSearchParams(window.location.search).get('next'))
     if (next) { try { slug = new URL(next, window.location.origin).searchParams.get('club') } catch { slug = null } }
-    if (!isLiveClub(slug)) slug = readClubCookie()
-    setName(isLiveClub(slug) ? getVenue(slug).name : null)
+    if (!isKnownClub(slug)) slug = readClubCookie()
+    setName(isKnownClub(slug) ? getVenue(slug).name : null)
   }, [])
   return name
 }

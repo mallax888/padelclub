@@ -6,9 +6,9 @@ import { VENUES } from '@/lib/venues'
 export const CLUB_COOKIE = 'pm_club'
 const THIRTY_DAYS = 30 * 24 * 60 * 60
 
-// Only clubs people can really book at have a link.
-export const liveClubSlugs = (): string[] => VENUES.filter(v => v.isLive).map(v => v.slug)
-export const isLiveClub = (slug: string | null | undefined): slug is string => !!slug && liveClubSlugs().includes(slug)
+// A club in the app's list. Whether players can book there right now (switched on in Clubs and fees) is a server
+// question: isClubLive in lib/live-clubs.ts. The club page, its poster and the "joined via" tag check that.
+export const isKnownClub = (slug: string | null | undefined): slug is string => !!slug && VENUES.some(v => v.slug === slug)
 
 export const clubPath = (slug: string) => `/c/${slug}`
 export const clubLinkUrl = (origin: string, slug: string) => `${origin.replace(/\/$/, '')}${clubPath(slug)}`
@@ -24,10 +24,10 @@ export const signupNextPath = (next: string) => `/auth/signup?next=${encodeURICo
 export const shortLink = (origin: string, slug: string) => clubLinkUrl(origin, slug).replace(/^https?:\/\//, '')
 
 // Where someone who opened a club's link should land after signing in: straight to that club's booking.
-export const bookPathForCookie = (value: string | null | undefined): string | null => (isLiveClub(value) ? bookPathFor(value) : null)
+export const bookPathForCookie = (value: string | null | undefined): string | null => (isKnownClub(value) ? bookPathFor(value) : null)
 
 export function rememberClub(slug: string) {
-  if (typeof document === 'undefined' || !isLiveClub(slug)) return
+  if (typeof document === 'undefined' || !isKnownClub(slug)) return
   const secure = window.location.protocol === 'https:' ? '; Secure' : ''
   document.cookie = `${CLUB_COOKIE}=${slug}; Max-Age=${THIRTY_DAYS}; Path=/; SameSite=Lax${secure}`
 }
@@ -39,7 +39,7 @@ export function readClubCookie(): string | null {
   if (typeof document === 'undefined') return null
   const m = document.cookie.split('; ').find(c => c.startsWith(`${CLUB_COOKIE}=`))
   const v = m ? decodeURIComponent(m.slice(CLUB_COOKIE.length + 1)) : null
-  return isLiveClub(v) ? v : null
+  return isKnownClub(v) ? v : null
 }
 
 // The three numbers on the owner's card, from the club's own player list. "Games" are games already played, so this

@@ -9,8 +9,8 @@ import { skillLabelForRating } from '@/lib/skill-levels'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { getVenue } from '@/lib/venues'
 import { timezoneForVenueSlug } from '@/lib/timezone'
-import { isLiveClub } from '@/lib/club-link'
 import { lastResults, usualPattern, winRate as rateOf, wonMatch } from '@/lib/player-page'
+import { isClubLive } from '@/lib/live-clubs'
 import { Hero, SectionLabel, cardStyle } from '@/components/ui/BoardBits'
 
 export const metadata = { title: 'Player' }
@@ -65,7 +65,7 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
   const { data: ladderNames } = ladderIds.length ? await admin.from('ladders').select('id, name, status').in('id', ladderIds) : { data: [] }
   const ladders = ((ladderRows ?? []) as any[]).flatMap(l => { const x = ((ladderNames ?? []) as any[]).find(n => n.id === l.ladder_id && n.status !== 'archived'); return x ? [{ id: x.id, name: x.name, position: l.position }] : [] })
   const home = player.home_venue_slug ? getVenue(player.home_venue_slug) : null
-  const inviteHref = `/book?with=${encodeURIComponent(params.id)}${isLiveClub(player.home_venue_slug) ? `&club=${encodeURIComponent(player.home_venue_slug)}` : ''}`
+  const inviteHref = `/book?with=${encodeURIComponent(params.id)}${(await isClubLive(player.home_venue_slug)) ? `&club=${encodeURIComponent(player.home_venue_slug)}` : ''}`
   const tierName = String(player.membership_tier ?? 'casual').replace(/^./, (c: string) => c.toUpperCase())
   const since2 = player.created_at ? new Date(player.created_at).toLocaleString('en-NZ', { month: 'short', year: 'numeric', timeZone: timezoneForVenueSlug(player.home_venue_slug) }) : null
 
