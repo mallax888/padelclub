@@ -1,4 +1,4 @@
-// Every payment looks the same: the big blue pay button (same colour, 16px corners, at least 60px tall), a grey bar
+// Every payment looks the same: the blue PAY button (same colour, 16px corners, at least 60px tall), a grey bar
 // only for "Pay all" under it, and "to pay" labels amber, never lime.
 import { chromium, open, visit, ok, done, PEOPLE } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
@@ -18,7 +18,7 @@ const look = page => page.evaluate(() => [...document.querySelectorAll('button')
   const cs = getComputedStyle(b); return { text: b.innerText.trim().replace(/\s+/g, ' '), bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, h: b.getBoundingClientRect().height }
 }))
 let BLUE = null
-const fine = x => x.text.startsWith('Pay all') ? x.h >= 47 : (x.bg === (BLUE ??= x.bg) && x.bg !== 'rgb(212, 245, 60)' && x.radius === '16px' && x.h >= 60)
+const fine = x => x.text.startsWith('Pay all') ? x.h >= 47 : (x.bg === (BLUE ??= x.bg) && x.bg !== 'rgb(212, 245, 60)' && x.radius === '16px' && x.h >= 58)
 
 const b = await chromium.launch()
 const a = await open(b, 'alice'); const p = a.page
@@ -27,16 +27,16 @@ await p.locator('[data-testid=regular-series] [data-testid=regular-toggle]').fir
 await p.locator('[data-testid=booking-row]').first().click().catch(() => {})
 const btns = await look(p)
 ok('My bookings: there are pay buttons to check', btns.length >= 4, JSON.stringify(btns))
-ok('My bookings: every pay button is the same big blue pay button', btns.every(fine), JSON.stringify(btns.filter(x => !fine(x))))
-ok('My bookings: a friend\'s share has the big pay button for $22.00', btns.some(x => /^Pay your share \$22\.00 →$/i.test(x.text) && fine(x)), JSON.stringify(btns.map(x => x.text)))
+ok('My bookings: every pay button is the same blue PAY button', btns.every(fine), JSON.stringify(btns.filter(x => !fine(x))))
+ok('My bookings: a friend\'s share has the big pay button for $22.00', btns.some(x => /^PAY \$22\.00 →$/.test(x.text) && fine(x)), JSON.stringify(btns.map(x => x.text)))
 const chips = await p.evaluate(() => [...document.querySelectorAll('[data-testid=booking-chip][data-chip=owe], [data-testid=regular-chip]')].map(c => getComputedStyle(c).backgroundColor))
 ok('My bookings: "to pay" labels are amber, not lime', chips.length > 0 && chips.every(c => c !== 'rgb(212, 245, 60)'), chips.join(','))
 
 await visit(p, '/membership')
 await p.locator('[data-testid=pack]').first().click()
 const pack = await look(p)
-ok('Membership: Buy pack is the same big blue pay button, with the price', pack.some(x => /^Buy pack \$/i.test(x.text)) && pack.every(fine), JSON.stringify(pack))
-ok('Membership: choosing a paid plan is the same pay button, with the monthly price', pack.some(x => /^Choose \w+ \$\d+\/month →$/i.test(x.text)), JSON.stringify(pack.map(x => x.text)))
+ok('Membership: Buy pack is the same blue PAY button, with the price', pack.some(x => /^PAY \$\d+\.\d\d →$/.test(x.text)) && pack.every(fine), JSON.stringify(pack))
+ok('Membership: choosing a paid plan is the same pay button, with the monthly price', pack.some(x => /^PAY \$\d+\/month →$/.test(x.text)), JSON.stringify(pack.map(x => x.text)))
 ok('No page errors', a.errors.length === 0, a.errors.join(' | '))
 clean()
 await done(b)

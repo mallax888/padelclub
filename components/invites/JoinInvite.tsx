@@ -151,7 +151,7 @@ export default function JoinInvite({ token, state, preview, signedIn, isOwnBooki
               <div className="text-xl font-extrabold mb-1.5" style={{ ...display, color: 'var(--text-primary)' }}>{message.title}</div>
               <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>{message.text}</p>
               {unpaidSplitId && preview && (
-                <PayButton className="mt-5" label="Pay your share" amount={formatPrice(preview.share, preview.currency)} onClick={pay} busy={paying} testId="invite-pay" />
+                <PayButton className="mt-5" amount={formatPrice(preview.share, preview.currency)} onClick={pay} busy={paying} testId="invite-pay" />
               )}
               <Link href={signedIn ? '/mybookings' : '/'}
                 className={`${unpaidSplitId ? 'mt-2' : 'mt-5'} flex items-center justify-center rounded-xl py-3 text-sm font-bold`}
@@ -187,7 +187,7 @@ export default function JoinInvite({ token, state, preview, signedIn, isOwnBooki
               </div>
 
               {signedIn ? (
-                <PayButton className="mt-5" label="Join and pay" amount={formatPrice(preview.share, preview.currency)} onClick={join} busy={joining} busyText="Joining…" testId="invite-join" />
+                <PayButton className="mt-5" amount={formatPrice(preview.share, preview.currency)} onClick={join} busy={joining} busyText="Joining…" testId="invite-join" />
               ) : (
                 <div className="mt-5 space-y-2">
                   <Link href={`/auth/signup?next=${next}`}

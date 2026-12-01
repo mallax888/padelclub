@@ -365,7 +365,7 @@ function ShareDeadlineBox({ booking, shares }: { booking: BookingWithCourt; shar
           ? <>Friends pay by <b style={{ color: 'var(--text-primary)' }}>{fmtWhen(sched.deadline, tz)}</b>. After that you can cover what is left ({amount}), or the court is released.</>
           : <><span className="block text-[17px] sm:text-[18px] font-extrabold" style={{ color: 'var(--open-text)' }}>{pending.length === 1 ? 'A share is' : `${pending.length} shares are`} still unpaid</span><span className="block text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>You can cover {pending.length === 1 ? 'it' : 'them'} for <b style={{ color: 'var(--text-primary)' }}>{amount}</b></span></>}
       </div>
-      <div className="w-full"><PayButton label="Cover the rest" amount={amount} onClick={cover} busy={busy} testId="share-cover" /></div>
+      <div className="w-full"><PayButton amount={amount} onClick={cover} busy={busy} testId="share-cover" /></div>
     </div>
   )
 }
@@ -508,7 +508,7 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
 
       {nextDue && (
         <div className="flex flex-col gap-2 mt-3">
-          <PayButton label={`Pay ${fmtShort(nextDue.date).replace(/^(\w+),? /, '$1 ')}`} amount={weekPrice > 0 ? formatPrice(weekPrice, currency) : null} onClick={() => payWeek(nextDue.bookingId)} busy={paying === nextDue.bookingId} disabled={paying !== null || payingAll} testId="regular-pay-next" />
+          <PayButton ariaLabel={`Pay for ${fmtShort(nextDue.date)}`} amount={weekPrice > 0 ? formatPrice(weekPrice, currency) : null} onClick={() => payWeek(nextDue.bookingId)} busy={paying === nextDue.bookingId} disabled={paying !== null || payingAll} testId="regular-pay-next" />
           {prepayOn && dueWeeks.length > 1 && (
             <PayButton variant="other" label={`Pay all ${dueWeeks.length} weeks`} amount={weekPrice > 0 ? formatPrice(weekPrice * dueWeeks.length, currency) : null} onClick={payAll} busy={payingAll} disabled={paying !== null} testId="pay-all-due" />
           )}
@@ -796,7 +796,7 @@ function MyBookingsListInner({
                     <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{court} · {date} · {time}</div>
                     {sharesOn && !s.bookings?.share_deadline_exempt && s.bookings?.date && s.bookings.start_time && <ShareDeadlineHint date={s.bookings.date} startTime={s.bookings.start_time} createdAt={s.bookings.created_at} venueSlug={s.bookings.courts?.venue_slug} />}
                   </div>
-                  <PayButton label="Pay your share" testId="share-pay" amount={formatPrice(s.amount_nzd, splitCurrency)} busy={payingSplit === s.id}
+                  <PayButton testId="share-pay" amount={formatPrice(s.amount_nzd, splitCurrency)} busy={payingSplit === s.id}
                     onClick={async () => {
                       setPayingSplit(s.id)
                       const court = s.bookings?.courts?.name ?? 'Court'
