@@ -22,6 +22,9 @@ const g = await grid()
 const gaps = g.hours.slice(1).map((h, i) => Math.round(h.top - g.hours[i].top))
 const HOUR = gaps[0]
 ok('Every hour is the same height', gaps.length > 5 && gaps.every(x => x === HOUR), gaps.join(','))
+const halves = await p.evaluate(() => { const col = document.querySelector('[data-testid=day-col]'); return [...col.querySelectorAll('[data-testid=day-slot]')].map(x => x.getBoundingClientRect()).map(r => ({ top: r.top, bottom: r.bottom })) })
+ok('Half-hour slots: two separate boxes in every hour', halves.length === g.hours.length * 2 && halves.slice(1).every((h, i) => h.top > halves[i].bottom), String(halves.length))
+ok('Half-hour labels shown under every hour', await p.locator('[data-testid=day-half]').count() === g.hours.length && await p.locator('[data-testid=day-half]', { hasText: '10:30' }).count() >= 1)
 const at = (label) => g.hours.find(h => h.label === label)?.top
 const blk = (s) => g.blocks.find(x => x.start === s)
 ok('11:30 booking starts half way down the 11 am hour', !!blk('11:30') && Math.abs(blk('11:30').top - (at('11 am') + HOUR / 2)) <= 2, `${blk('11:30')?.top} vs ${at('11 am') + HOUR / 2}`)
