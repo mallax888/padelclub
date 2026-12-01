@@ -3,6 +3,8 @@
 import { fmtClock, fmtClockRange, fmtHour } from '@/lib/clock'
 import CardHeading from '@/components/ui/CardHeading'
 import { useState, useEffect, useRef, Fragment } from 'react'
+import { NumTile } from '@/components/ui/BoardBits'
+import Sheet, { Choice, SheetLabel } from '@/components/ui/Sheet'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import toast from 'react-hot-toast'
@@ -247,6 +249,7 @@ export default function AdminDashboard({
   const [viewMode, setViewMode] = useState<'day' | 'week' | 'month'>('week')
   const [boardDate, setBoardDate] = useState(todayStr ?? localDateStr())
   const [showBlock, setShowBlock] = useState(false)
+  const [courtFilter, setCourtFilter] = useState<'all' | 'on' | 'off'>('all')
   // Upcoming, Past or Cancelled: one switch instead of the old "Show past bookings" tick box.
   const [bookingsView, setBookingsView] = useState<'upcoming' | 'past' | 'cancelled'>('upcoming')
   const [memberSearch, setMemberSearch] = useState('')
@@ -256,7 +259,8 @@ export default function AdminDashboard({
     courtId: courts[0]?.id ?? '',
     date: getNextNDates(1)[0],
     time: '09:00',
-    notes: '',
+    minutes: 60,
+    notes: 'Maintenance',
   })
   const [editingCourt, setEditingCourt] = useState<Court | 'new' | null>(null)
   const [courtForm, setCourtForm] = useState({
@@ -553,21 +557,22 @@ export default function AdminDashboard({
     const { createClient } = await import('@/lib/supabase-browser')
     const supabase = createClient()
     const user = await supabase.auth.getUser()
-    const endHour = String(parseInt(blockForm.time.split(':')[0]) + 1).padStart(2, '0')
+    const [sh, sm] = blockForm.time.split(':').map(Number)
+    const endMin = Math.min(sh * 60 + sm + blockForm.minutes, 24 * 60 - 1)
     const { error } = await supabase.from('bookings').insert({
       user_id: user.data.user?.id,
       court_id: blockForm.courtId,
       date: blockForm.date,
       start_time: blockForm.time + ':00',
-      end_time: endHour + ':00:00',
-      duration_minutes: 60,
+      end_time: `${String(Math.floor(endMin / 60)).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}:00`,
+      duration_minutes: endMin - (sh * 60 + sm),
       status: 'blocked',
       price_nzd: 0,
       payment_method: 'staff_block',
       notes: blockForm.notes || 'Blocked by staff',
     })
-    if (error?.code === '23505') {
-      toast.error('That slot is already taken.')
+    if (error?.code === '23505' || error?.code === '23P01') {
+      toast.error('Something is already booked on that court then. Pick another time or court.')
     } else if (error) {
       toast.error(error.message)
     } else {
@@ -578,7 +583,7 @@ export default function AdminDashboard({
   }
 
   const openAddCourt = () => {
-    setCourtForm({ name: '', type: '', price_per_hour: '', price_per_hour_peak: '', is_active: true, is_indoor: true, description: '' })
+    setCourtForm({ name: '', type: 'Glass-backed', price_per_hour: '', price_per_hour_peak: '', is_active: true, is_indoor: true, description: '' })
     setEditingCourt('new')
   }
 
@@ -935,17 +940,42 @@ export default function AdminDashboard({
       )}
 
       {/* Courts tab */}
-      {tab === 'courts' && (<>
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <CardHeading as="h2" size="section" className="">Courts</CardHeading>
+      {tab === 'courts' && (() => {
+        // This week (Monday to Sunday) per court, in hours, from the club's confirmed bookings.
+        const now = new Date(); const dow = (now.getDay() + 6) % 7
+        const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow)
+        const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+        const weekFrom = iso(monday), weekTo = iso(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6))
+        const hoursOf = (id: string) => Math.round(bookings.filter((b: any) => b.court_id === id && b.status === 'confirmed' && b.date >= weekFrom && b.date <= weekTo)
+          .reduce((m: number, b: any) => m + (b.duration_minutes ?? 60), 0) / 6) / 10
+        const shown = venueCourts.filter((c: any) => courtFilter === 'all' || (courtFilter === 'on' ? c.is_active : !c.is_active))
+        const cur = currencyForVenueSlug(activeVenue)
+        const tile = { background: 'var(--bg-raised)', border: '1px solid var(--border)' } as const
+        return (<>
+        <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
+          <div>
+            <CardHeading as="h2" size="section" className="">Courts</CardHeading>
+            {venueCourts.length > 0 && <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>What players can book, and what it costs</p>}
+          </div>
           {venueCourts.length > 0 && (
-            <button className="btn btn-primary btn-sm shrink-0" onClick={openAddCourt}>+ Add court</button>
+            <button className="btn-main btn-main-lime shrink-0" style={{ width: 'auto', padding: '0 22px', borderRadius: 16 }} onClick={openAddCourt} data-testid="add-court">+ Add a court</button>
           )}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {venueCourts.length > 0 && (
+          <div className="flex flex-wrap gap-2.5 mb-4">
+            {([['all', 'All', venueCourts.length], ['on', 'Bookable', venueCourts.filter((c: any) => c.is_active).length], ['off', 'Hidden', venueCourts.filter((c: any) => !c.is_active).length]] as const).map(([k, t, n]) => (
+              <button key={k} type="button" onClick={() => setCourtFilter(k)} aria-pressed={courtFilter === k} data-testid={`courts-show-${k}`}
+                className="rounded-full px-4 py-2.5 text-[13px] font-extrabold"
+                style={courtFilter === k ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+                {t} <b className="ml-1" style={{ color: courtFilter === k ? 'var(--today-block-fg)' : 'var(--label-blue)' }}>{n}</b>
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {venueCourts.length === 0 ? (
-            <div className="rounded-xl text-center py-12 text-sm sm:col-span-2" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-              <div className="font-semibold" style={{ color: 'var(--text-primary)' }}>No courts yet for this venue.</div>
+            <div className="rounded-[20px] text-center py-12 px-5 text-sm lg:col-span-2" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
+              <div className="font-semibold" style={{ color: 'var(--text-primary)' }}>No courts yet for this club.</div>
               {canSeeMoney && activeVenue ? (
                 <>
                   <p className="mt-1 text-xs">Club settings sets up your hours, courts and prices together, so players can start booking.</p>
@@ -955,153 +985,130 @@ export default function AdminDashboard({
                   <button type="button" className="mt-3 text-xs font-bold" style={{ color: 'var(--label-blue)' }} onClick={openAddCourt}>or add a single court here</button>
                 </>
               ) : (
-                <div className="mt-3 mx-auto max-w-xs"><button className="btn-main" onClick={openAddCourt}>+ Add the first court</button></div>
+                <div className="mt-3 mx-auto max-w-xs"><button className="btn-main btn-main-lime" onClick={openAddCourt}>+ Add the first court</button></div>
               )}
             </div>
-          ) : venueCourts.map(c => (
-            <button key={c.id} onClick={() => openEditCourt(c)} className="text-left rounded-2xl p-5 transition-colors"
-              style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}
-              onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-raised)')}
-              onMouseLeave={e => (e.currentTarget.style.background = 'var(--bg-surface)')}
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="font-medium" style={{ color: 'var(--text-primary)' }}>{c.name}</div>
-                  <div className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                    {c.is_indoor ? '🏢' : '☀️'} {c.type} · {(c as any).sport}
+          ) : shown.map((c: any) => {
+            const num = (String(c.name).match(/\d+/) ?? [])[0] ?? String(c.name).slice(0, 2).toUpperCase()
+            const chips = [c.type ? String(c.type).charAt(0).toUpperCase() + String(c.type).slice(1) : null, c.is_indoor ? 'Indoor' : 'Outdoor', c.surface ?? null].filter(Boolean) as string[]
+            return (
+              <div key={c.id} className="rounded-[20px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }} data-testid="court-card">
+                <div className="flex items-center gap-4">
+                  <NumTile top="COURT" big={num} size={52} />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[17px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{c.name}</div>
+                    <div className="flex flex-wrap gap-1.5 mt-1.5">{chips.map(t => <span key={t} className="rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>{t}</span>)}</div>
                   </div>
+                  <span className="text-[11px] font-black uppercase rounded-full px-2.5 py-1 shrink-0" style={{ letterSpacing: '0.08em', ...(c.is_active ? { background: 'rgba(34,176,108,.18)', color: '#22b06c' } : { background: 'var(--bg-raised)', color: 'var(--text-muted)' }) }} data-testid="court-state">{c.is_active ? 'Bookable' : 'Hidden'}</span>
                 </div>
-                <span className={cn('badge', c.is_active ? 'badge-member' : 'status-cancelled')}>
-                  {c.is_active ? 'Active' : 'Inactive'}
-                </span>
+                <div className="grid grid-cols-3 gap-2.5 mt-4">
+                  <div className="rounded-[14px] px-3 py-2.5" style={tile}><div className="text-[11.5px] font-bold" style={{ color: 'var(--text-muted)' }}>Off-peak / hr</div><div className="text-[20px] font-black" style={{ color: 'var(--label-blue)' }}>{formatPrice(c.price_per_hour, cur)}</div></div>
+                  <div className="rounded-[14px] px-3 py-2.5" style={tile}><div className="text-[11.5px] font-bold" style={{ color: 'var(--text-muted)' }}>Peak / hr</div><div className="text-[20px] font-black" style={{ color: 'var(--label-blue)' }}>{c.price_per_hour_peak != null ? formatPrice(c.price_per_hour_peak, cur) : 'Same'}</div></div>
+                  <div className="rounded-[14px] px-3 py-2.5" style={tile}><div className="text-[11.5px] font-bold" style={{ color: 'var(--text-muted)' }}>This week</div><div className="text-[20px] font-black" style={{ color: 'var(--text-primary)' }} data-testid="court-week-hours">{hoursOf(c.id)} h</div></div>
+                </div>
+                {c.description && <div className="text-xs mt-3" style={{ color: 'var(--text-subtle)' }}>{c.description}</div>}
+                <div className="flex justify-between mt-3.5 text-[13px] font-extrabold">
+                  <button type="button" onClick={() => openEditCourt(c)} style={{ color: 'var(--label-blue)' }} data-testid="edit-court">Edit court ›</button>
+                  <button type="button" onClick={() => { setBlockForm(f => ({ ...f, courtId: c.id })); setShowBlock(true) }} style={{ color: 'var(--text-muted)' }} data-testid="court-block">Block time</button>
+                </div>
               </div>
-              <div className="mt-3 text-sm" style={{ color: 'var(--text-muted)' }}>
-                {formatPrice(c.price_per_hour, currencyForVenueSlug((c as any).venue_slug))}/hr{(c as any).price_per_hour_peak != null ? ` · ${formatPrice((c as any).price_per_hour_peak, currencyForVenueSlug((c as any).venue_slug))}/hr peak` : ''} · {(c as any).surface}
-              </div>
-              {(c as any).description && (
-                <div className="text-xs mt-1" style={{ color: 'var(--text-subtle)' }}>{(c as any).description}</div>
-              )}
-            </button>
-          ))}
+            )
+          })}
         </div>
-      </>)}
+      </>) })()}
 
       {tab === 'xero' && (<>
-        <CardHeading as="h2" size="section" className="mb-4">Xero</CardHeading>
+        <CardHeading as="h2" size="section" className="">Xero</CardHeading>
+        <p className="text-sm mt-1 mb-4" style={{ color: 'var(--text-muted)' }}>Every card payment goes into your books automatically</p>
         <XeroSettingsPanel />
       </>)}
 
-      {/* Block court modal */}
-      {showBlock && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center"
-          style={{ background: 'rgba(0,0,0,0.6)' }}
-          onClick={e => e.target === e.currentTarget && setShowBlock(false)}>
-          <div className="rounded-2xl p-6 w-full max-w-sm"
-            style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-            <div className="font-semibold text-base mb-4" style={{ color: 'var(--text-primary)' }}>
-              Block court time
+      {/* Block a court */}
+      {showBlock && (() => {
+        const today = getNextNDates(2)
+        const court = venueCourts.find(c => c.id === blockForm.courtId) ?? null
+        const endMin = (() => { const [h, m] = blockForm.time.split(':').map(Number); return h * 60 + m + blockForm.minutes })()
+        const fmtEnd = fmtClock(`${String(Math.floor(endMin / 60) % 24).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}`)
+        // "9–10 am", "11 am–1:30 pm": short enough for the button on a phone.
+        const short = (t: string) => t.replace(':00', '')
+        const [fromT, toT] = [short(fmtClock(blockForm.time)), short(fmtEnd)]
+        const range = fromT.slice(-2) === toT.slice(-2) ? `${fromT.slice(0, -3)}–${toT}` : `${fromT}–${toT}`
+        const allDay = blockForm.minutes === (blockBounds.lastHour - blockBounds.firstHour) * 60 && blockForm.time === blockSlots[0]
+        return (
+          <Sheet label="Block a court" title="Close a court for a while" onClose={() => setShowBlock(false)} testId="block-sheet"
+            action={court ? `Block ${court.name} · ${allDay ? 'all day' : range}` : 'Pick a court'} onAction={blockCourt} disabled={!court}>
+            <SheetLabel>Court</SheetLabel>
+            <div className="flex flex-wrap gap-2.5">
+              {venueCourts.map(c => {
+                const on = c.id === blockForm.courtId, num = (String(c.name).match(/\d+/) ?? [])[0] ?? String(c.name).slice(0, 2)
+                return (
+                  <button key={c.id} type="button" onClick={() => setBlockForm(f => ({ ...f, courtId: c.id }))} aria-pressed={on} aria-label={c.name} data-testid="block-court"
+                    className="inline-flex flex-col items-center justify-center font-black rounded-[16px]"
+                    style={{ width: 54, height: 54, ...(on ? { background: '#fff', color: '#0f151c', boxShadow: '0 4px 14px rgba(0,0,0,.25)' } : { background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', color: '#fff' }) }}>
+                    <span className="text-[8.5px]" style={{ letterSpacing: '0.1em', color: on ? '#2f6fd6' : '#cfe0ff' }}>COURT</span>
+                    <span className="text-[22px] leading-none">{num}</span>
+                  </button>
+                )
+              })}
             </div>
-            <div className="space-y-3">
-              <div>
-                <label className="label">Court</label>
-                <select className="input" value={blockForm.courtId}
-                  onChange={e => setBlockForm(f => ({...f, courtId: e.target.value}))}>
-                  {courts.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="label">Date</label>
-                  <input type="date" className="input" value={blockForm.date}
-                    onChange={e => setBlockForm(f => ({...f, date: e.target.value}))} />
-                </div>
-                <div>
-                  <label className="label">Time</label>
-                  <select className="input" value={blockForm.time}
-                    onChange={e => setBlockForm(f => ({...f, time: e.target.value}))}>
-                    {blockSlots.map(t => <option key={t} value={t}>{fmtClock(t)}</option>)}
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label className="label">Reason (optional)</label>
-                <input type="text" className="input" placeholder="Maintenance, private event…"
-                  value={blockForm.notes}
-                  onChange={e => setBlockForm(f => ({...f, notes: e.target.value}))} />
-              </div>
+            <SheetLabel>When</SheetLabel>
+            <div className="flex flex-wrap gap-2">
+              <Choice on={blockForm.date === today[0]} onClick={() => setBlockForm(f => ({ ...f, date: today[0] }))} testId="block-today">Today</Choice>
+              <Choice on={blockForm.date === today[1]} onClick={() => setBlockForm(f => ({ ...f, date: today[1] }))} testId="block-tomorrow">Tomorrow</Choice>
+              <label className="rounded-full px-4 min-h-[40px] inline-flex items-center gap-2 text-[13.5px] font-extrabold"
+                style={!today.includes(blockForm.date) ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+                Pick a day
+                <input type="date" value={blockForm.date} onChange={e => e.target.value && setBlockForm(f => ({ ...f, date: e.target.value }))} className="bg-transparent border-0 outline-none text-[13px]" style={{ color: 'inherit' }} data-testid="block-date" />
+              </label>
             </div>
-            <div className="flex gap-3 mt-5">
-              <button className="btn flex-1 justify-center" onClick={() => setShowBlock(false)}>Cancel</button>
-              <button className="btn btn-primary flex-1 justify-center" onClick={blockCourt}>Block court</button>
+            <div className="flex flex-wrap gap-2 mt-2.5">
+              {blockSlots.map(t => <Choice key={t} on={blockForm.time === t} onClick={() => setBlockForm(f => ({ ...f, time: t }))} testId="block-time">{fmtClock(t)}</Choice>)}
             </div>
-          </div>
-        </div>
-      )}
+            <SheetLabel>How long</SheetLabel>
+            <div className="flex flex-wrap gap-2">
+              {([[30, '30 min'], [60, '1 h'], [120, '2 h']] as const).map(([m, t]) => <Choice key={m} on={!allDay && blockForm.minutes === m} onClick={() => setBlockForm(f => ({ ...f, minutes: m }))} testId={`block-len-${m}`}>{t}</Choice>)}
+              <Choice on={allDay} onClick={() => setBlockForm(f => ({ ...f, time: blockSlots[0], minutes: (blockBounds.lastHour - blockBounds.firstHour) * 60 }))} testId="block-len-day">All day</Choice>
+            </div>
+            <SheetLabel hint='(players see "Unavailable")'>Why</SheetLabel>
+            <div className="flex flex-wrap gap-2">
+              {['Maintenance', 'Coaching', 'Private event'].map(r => <Choice key={r} on={blockForm.notes === r} onClick={() => setBlockForm(f => ({ ...f, notes: r }))} testId="block-why">{r}</Choice>)}
+              <Choice on={!['Maintenance', 'Coaching', 'Private event'].includes(blockForm.notes)} onClick={() => setBlockForm(f => ({ ...f, notes: '' }))} testId="block-why-other">Other</Choice>
+            </div>
+            {!['Maintenance', 'Coaching', 'Private event'].includes(blockForm.notes) && (
+              <input type="text" className="input mt-2.5" placeholder="Say why (optional)" value={blockForm.notes} onChange={e => setBlockForm(f => ({ ...f, notes: e.target.value }))} data-testid="block-why-text" />
+            )}
+          </Sheet>
+        )
+      })()}
 
-      {/* Add/edit court modal */}
+      {/* Add or edit a court */}
       {editingCourt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(0,0,0,0.6)' }}
-          onClick={e => e.target === e.currentTarget && setEditingCourt(null)}>
-          <div className="rounded-2xl p-6 w-full max-w-sm"
-            style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-            <div className="font-semibold text-base mb-4" style={{ color: 'var(--text-primary)' }}>
-              {editingCourt === 'new' ? 'Add court' : 'Edit court'}
-            </div>
-            <div className="space-y-3">
-              <div>
-                <label className="label">Name</label>
-                <input type="text" className="input" placeholder="Court 5"
-                  value={courtForm.name}
-                  onChange={e => setCourtForm(f => ({...f, name: e.target.value}))} />
-              </div>
-              <div>
-                <label className="label">Type</label>
-                <input type="text" className="input" placeholder="Glass-backed"
-                  value={courtForm.type}
-                  onChange={e => setCourtForm(f => ({...f, type: e.target.value}))} />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="label">Price / hr</label>
-                  <input type="number" step="0.01" min="0" className="input" placeholder="70.00"
-                    value={courtForm.price_per_hour}
-                    onChange={e => setCourtForm(f => ({...f, price_per_hour: e.target.value}))} />
-                </div>
-                <div>
-                  <label className="label">Peak price (optional)</label>
-                  <input type="number" step="0.01" min="0" className="input" placeholder="80.00"
-                    value={courtForm.price_per_hour_peak}
-                    onChange={e => setCourtForm(f => ({...f, price_per_hour_peak: e.target.value}))} />
-                </div>
-              </div>
-              <div>
-                <label className="label">Description (optional)</label>
-                <input type="text" className="input" placeholder="Premium indoor glass court"
-                  value={courtForm.description}
-                  onChange={e => setCourtForm(f => ({...f, description: e.target.value}))} />
-              </div>
-              <div className="flex items-center gap-4">
-                <label className="flex items-center gap-2 text-sm cursor-pointer" style={{ color: 'var(--text-primary)' }}>
-                  <input type="checkbox" checked={courtForm.is_indoor}
-                    onChange={e => setCourtForm(f => ({...f, is_indoor: e.target.checked}))} />
-                  Indoor
-                </label>
-                <label className="flex items-center gap-2 text-sm cursor-pointer" style={{ color: 'var(--text-primary)' }}>
-                  <input type="checkbox" checked={courtForm.is_active}
-                    onChange={e => setCourtForm(f => ({...f, is_active: e.target.checked}))} />
-                  Active
-                </label>
-              </div>
-            </div>
-            <div className="flex gap-3 mt-5">
-              <button className="btn flex-1 justify-center" onClick={() => setEditingCourt(null)}>Cancel</button>
-              <button className="btn btn-primary flex-1 justify-center" disabled={savingCourt} onClick={saveCourt}>
-                {savingCourt ? 'Saving…' : editingCourt === 'new' ? 'Add court' : 'Save changes'}
-              </button>
-            </div>
+        <Sheet label={editingCourt === 'new' ? 'Add a court' : 'Edit court'} title={editingCourt === 'new' ? 'A new court players can book' : courtForm.name || 'Court'}
+          onClose={() => setEditingCourt(null)} onAction={saveCourt} busy={savingCourt} disabled={!courtForm.name.trim() || !courtForm.type.trim() || !courtForm.price_per_hour}
+          action={editingCourt === 'new' ? `Add ${courtForm.name.trim() || 'court'}` : 'Save changes'} testId="court-sheet">
+          <SheetLabel>Name</SheetLabel>
+          <input type="text" className="input" placeholder="Court 5" value={courtForm.name} onChange={e => setCourtForm(f => ({ ...f, name: e.target.value }))} data-testid="court-name" />
+          <SheetLabel>Kind of court</SheetLabel>
+          <div className="flex flex-wrap gap-2">
+            {['Glass-backed', 'Open-sided', 'Doubles', 'Singles'].map(t => <Choice key={t} on={courtForm.type === t} onClick={() => setCourtForm(f => ({ ...f, type: t }))}>{t}</Choice>)}
+            <Choice on={courtForm.is_indoor} onClick={() => setCourtForm(f => ({ ...f, is_indoor: true }))} testId="court-indoor">Indoor</Choice>
+            <Choice on={!courtForm.is_indoor} onClick={() => setCourtForm(f => ({ ...f, is_indoor: false }))} testId="court-outdoor">Outdoor</Choice>
           </div>
-        </div>
+          <SheetLabel>Price an hour</SheetLabel>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block"><span className="text-[12px] font-bold" style={{ color: 'var(--text-muted)' }}>Off-peak</span>
+              <input type="number" step="0.01" min="0" className="input mt-1" placeholder="70.00" value={courtForm.price_per_hour} onChange={e => setCourtForm(f => ({ ...f, price_per_hour: e.target.value }))} data-testid="court-price" /></label>
+            <label className="block"><span className="text-[12px] font-bold" style={{ color: 'var(--text-muted)' }}>Peak (optional)</span>
+              <input type="number" step="0.01" min="0" className="input mt-1" placeholder="80.00" value={courtForm.price_per_hour_peak} onChange={e => setCourtForm(f => ({ ...f, price_per_hour_peak: e.target.value }))} data-testid="court-peak" /></label>
+          </div>
+          <SheetLabel hint="(optional)">Description</SheetLabel>
+          <input type="text" className="input" placeholder="Premium indoor glass court" value={courtForm.description} onChange={e => setCourtForm(f => ({ ...f, description: e.target.value }))} />
+          <SheetLabel>Can players book it?</SheetLabel>
+          <div className="flex flex-wrap gap-2">
+            <Choice on={courtForm.is_active} onClick={() => setCourtForm(f => ({ ...f, is_active: true }))} testId="court-bookable">Bookable</Choice>
+            <Choice on={!courtForm.is_active} onClick={() => setCourtForm(f => ({ ...f, is_active: false }))} testId="court-hidden">Hidden</Choice>
+          </div>
+        </Sheet>
       )}
       </div>
     </div>
@@ -1813,10 +1820,10 @@ function BoardView({
             .sort((a: any, b: any) => a.start_time.localeCompare(b.start_time))
           const detailDate = new Date(dayDetail + 'T00:00:00')
           return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
-              style={{ background: 'rgba(0,0,0,0.6)' }}
+            <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
+              style={{ background: 'rgba(5,10,18,0.6)' }}
               onClick={e => e.target === e.currentTarget && setDayDetail(null)}>
-              <div className="rounded-2xl w-full max-w-md max-h-[80vh] flex flex-col"
+              <div className="sheet-panel rounded-t-[22px] sm:rounded-[22px] w-full max-w-md max-h-[80vh] flex flex-col"
                 style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
                 <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--border)' }}>
                   <div>

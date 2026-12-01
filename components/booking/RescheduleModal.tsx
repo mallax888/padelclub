@@ -101,12 +101,12 @@ export default function RescheduleModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: 'rgba(0,0,0,0.6)' }}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
+      style={{ background: 'rgba(5,10,18,0.6)' }}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-2xl p-5"
+        className="w-full max-w-sm sheet-panel rounded-t-[22px] sm:rounded-[22px] p-5"
         style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}
         onClick={e => e.stopPropagation()}
       >

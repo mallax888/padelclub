@@ -20,6 +20,9 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
   const channelId = useId()
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [open, setOpen] = useState(false)
+  const [filter, setFilter] = useState<'all' | 'money' | 'games'>('all')
+  // Opening the panel marks everything read; the ones that were new keep their blue dot while it stays open.
+  const [freshIds, setFreshIds] = useState<Set<string>>(new Set())
   const [flyoutCoords, setFlyoutCoords] = useState<{ left: number; bottom?: number; top?: number } | null>(null)
   const ref = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -153,86 +156,83 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
     : type === 'regular_created' || type === 'regular_payment' || type === 'booking_released' || type === 'share_cover_due' || type === 'share_covered' ? '/mybookings'
     : '/find-a-game'
 
-  const iconForType = (type: string) => {
-    if (type === 'join_request') return '🎾'
-    if (type === 'join_accepted') return '✅'
-    if (type === 'join_declined') return '❌'
-    if (type === 'match_full') return '🔥'
-    if (type === 'booking_rescheduled') return '📅'
-    if (type === 'booking_released') return '💳'
-    if (type === 'invite_joined') return '🤝'
-    if (type === 'regular_created' || type === 'regular_payment') return '🔁'
-    if (type === 'share_cover_due') return '💳'
-    if (type === 'share_covered') return '🤝'
-    if (type === 'court_offer') return '🏷️'
-    if (type === 'club_announcement') return '📣'
-    return '🔔'
+  // What kind of thing it is: the tile's colour and mark, and which filter it falls under.
+  const kindOf = (type: string): { tone: 'paid' | 'todo' | 'game' | 'news'; mark: string; group: 'money' | 'games' | 'other' } => {
+    if (type === 'share_covered' || type === 'split_paid' || type === 'invite_joined' || type === 'join_accepted') return { tone: 'paid', mark: type === 'join_accepted' ? '✓' : '$', group: type === 'join_accepted' ? 'games' : 'money' }
+    if (/split|share_cover_due|regular_payment|booking_released/.test(type)) return { tone: 'todo', mark: '!', group: 'money' }
+    if (type === 'join_request') return { tone: 'todo', mark: '?', group: 'games' }
+    if (/ladder|challenge/.test(type)) return { tone: 'game', mark: '↑', group: 'games' }
+    if (/tournament|match_full|match/.test(type)) return { tone: 'game', mark: '★', group: 'games' }
+    if (/court_offer|waitlist|reschedul|regular_created/.test(type)) return { tone: 'game', mark: '◷', group: 'other' }
+    return { tone: 'news', mark: 'i', group: 'other' }
   }
+  const TONE = {
+    paid: { background: 'rgba(34,176,108,.18)', color: '#22b06c' },
+    todo: { background: 'rgba(245,158,11,.18)', color: 'var(--busy-amber)' },
+    game: { background: 'rgba(59,130,246,.18)', color: 'var(--label-blue)' },
+    news: { background: 'var(--bg-raised)', color: 'var(--text-muted)' },
+  } as const
+  const shown = notifications.filter(n => filter === 'all' || kindOf(n.type).group === filter)
+  const dayKey = (d: string) => new Date(d).toDateString()
+  const todayKey = new Date().toDateString()
+  const groups = [['Today', shown.filter(n => dayKey(n.created_at) === todayKey)], ['Earlier', shown.filter(n => dayKey(n.created_at) !== todayKey)]] as const
+  const count = (g: 'money' | 'games') => notifications.filter(n => kindOf(n.type).group === g).length
+  const PICKED = { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)', border: '1px solid transparent' } as const
+  const PILL = { background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' } as const
 
   const panelContent = (
     <>
-      <div className="flex items-center justify-between px-4 py-3"
-        style={{ borderBottom: '1px solid var(--border)', background: 'var(--bg-raised)' }}>
-        <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-          Notifications
+      <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2.5">
+        <span className="text-[18px] font-black" style={{ color: 'var(--text-primary)' }}>
+          Notifications{freshIds.size > 0 && <span className="text-[13.5px] font-black ml-1.5" style={{ color: 'var(--label-blue)' }} data-testid="notif-new-count">{freshIds.size} new</span>}
         </span>
-        <div className="flex items-center gap-3">
-          {unread > 0 && (
-            <button onClick={markAllRead} className="text-xs" style={{ color: 'var(--brand-primary-text)' }}>
-              Mark all read
-            </button>
-          )}
-          {hasRead && (
-            <button onClick={clearRead} className="text-xs font-medium" style={{ color: 'var(--brand-crimson)' }}>
-              Clear read
-            </button>
-          )}
-        </div>
+        {hasRead && (
+          <button onClick={clearRead} className="text-[12.5px] font-extrabold" style={{ color: 'var(--text-muted)' }} data-testid="notif-clear">Clear read</button>
+        )}
       </div>
+      {notifications.length > 0 && (
+        <div className="flex gap-2 px-4 pb-3">
+          {([['all', 'All', notifications.length], ['money', 'Money', count('money')], ['games', 'Games', count('games')]] as const).map(([k, t, n]) => (
+            <button key={k} type="button" onClick={() => setFilter(k)} aria-pressed={filter === k} data-testid={`notif-filter-${k}`}
+              className="rounded-full px-3.5 py-1.5 text-[12.5px] font-extrabold" style={filter === k ? PICKED : PILL}>
+              {t}{k !== 'all' && <b className="ml-1" style={{ color: filter === k ? 'var(--today-block-fg)' : 'var(--label-blue)' }}>{n}</b>}
+            </button>
+          ))}
+        </div>
+      )}
 
       {notifications.length === 0 ? (
-        <div className="px-4 py-8 text-center text-sm" style={{ color: 'var(--text-subtle)' }}>
-          No notifications yet
+        <div className="px-6 pt-4 pb-8 text-center" data-testid="notif-empty">
+          <div className="text-[28px]" aria-hidden>🎾</div>
+          <div className="text-[15px] font-black mt-1" style={{ color: 'var(--text-primary)' }}>You&apos;re all caught up</div>
+          <div className="text-[12.5px] mt-1" style={{ color: 'var(--text-muted)' }}>Payments, games and club news show up here.</div>
         </div>
       ) : (
-        <div style={{ maxHeight: 360, overflowY: 'auto' }}>
-          {notifications.map(n => (
-            <div key={n.id}
-              onClick={() => { markRead(n.id); router.push(destinationFor(n.type)) }}
-              className="flex items-start gap-3 px-4 py-3 cursor-pointer transition-colors"
-              style={{
-                borderBottom: '1px solid var(--border)',
-                background: n.read ? 'transparent' : 'var(--brand-primary-muted)',
-              }}
-              onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-raised)')}
-              onMouseLeave={e => (e.currentTarget.style.background = n.read ? 'transparent' : 'var(--brand-primary-muted)')}
-            >
-              <span className="text-lg shrink-0">{iconForType(n.type)}</span>
-              <div className="flex-1 min-w-0">
-                <div className="text-xs" style={{ color: 'var(--text-primary)' }}>{n.message}</div>
-                <div className="text-[10px] mt-1" style={{ color: 'var(--text-subtle)' }}>
-                  {timeAgo(n.created_at)}
-                </div>
-              </div>
-              {!n.read && (
-                <div className="w-2 h-2 rounded-full shrink-0 mt-1.5"
-                  style={{ background: 'var(--brand-primary)' }} />
-              )}
-              <button
-                onClick={e => { e.stopPropagation(); deleteNotification(n.id) }}
-                aria-label="Delete notification"
-                className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition-colors"
-                style={{ color: 'var(--text-muted)', background: 'var(--bg-base)' }}
-                onMouseEnter={e => { e.currentTarget.style.background = 'var(--brand-crimson-muted)'; e.currentTarget.style.color = 'var(--brand-crimson)' }}
-                onMouseLeave={e => { e.currentTarget.style.background = 'var(--bg-base)'; e.currentTarget.style.color = 'var(--text-muted)' }}
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                  <line x1="18" y1="6" x2="6" y2="18"/>
-                  <line x1="6" y1="6" x2="18" y2="18"/>
-                </svg>
-              </button>
+        <div style={{ maxHeight: 420, overflowY: 'auto' }}>
+          {groups.map(([label, rows]) => rows.length > 0 && (
+            <div key={label}>
+              <div className="px-4 pt-2.5 pb-1.5 text-[11.5px] font-black uppercase" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>{label}</div>
+              {rows.map(n => {
+                const k = kindOf(n.type), isNew = freshIds.has(n.id)
+                return (
+                  <div key={n.id} onClick={() => { markRead(n.id); setOpen(false); router.push(destinationFor(n.type)) }} data-testid="notif-row"
+                    className="group flex items-start gap-3 px-4 py-3 cursor-pointer" style={{ borderTop: '1px solid var(--border)', opacity: label === 'Earlier' && !isNew ? 0.8 : 1 }}>
+                    <span aria-hidden className="shrink-0 inline-flex items-center justify-center rounded-[12px] text-[15px] font-black" style={{ width: 38, height: 38, ...TONE[k.tone] }}>{k.mark}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className={`text-[13.5px] leading-snug ${isNew ? 'font-extrabold' : 'font-semibold'}`} style={{ color: 'var(--text-primary)' }}>{n.message}</div>
+                      <div className="text-[12px] mt-1" style={{ color: 'var(--text-muted)' }}>{timeAgo(n.created_at)}</div>
+                    </div>
+                    {isNew && <span className="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5" style={{ background: '#3b82f6' }} data-testid="notif-dot" />}
+                    <button onClick={e => { e.stopPropagation(); deleteNotification(n.id) }} aria-label="Delete notification"
+                      className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center opacity-60 hover:opacity-100" style={{ color: 'var(--text-muted)', background: 'var(--bg-raised)' }}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                  </div>
+                )
+              })}
             </div>
           ))}
+          {shown.length === 0 && <div className="px-4 py-6 text-center text-[13px]" style={{ color: 'var(--text-muted)' }}>Nothing here.</div>}
         </div>
       )}
     </>
@@ -242,7 +242,7 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
     <div className="relative" ref={ref}>
       <button
         aria-label="Notifications"
-        onClick={() => { setOpen(!open); if (!open && unread > 0) markAllRead() }}
+        onClick={() => { if (!open) { setFreshIds(new Set(notifications.filter(n => !n.read).map(n => n.id))); setFilter('all') } setOpen(!open); if (!open && unread > 0) markAllRead() }}
         className="relative w-9 h-9 rounded-full flex items-center justify-center transition-all"
         style={{
           background: open ? 'var(--bg-raised)' : 'transparent',
@@ -262,15 +262,15 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
       </button>
 
       {open && panelPosition === 'top-right' && (
-        <div ref={panelRef} className="absolute z-50 w-80 rounded-xl shadow-xl overflow-hidden right-0 top-11"
-          style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+        <div ref={panelRef} data-testid="notif-panel" className="absolute z-50 w-[min(380px,calc(100vw-24px))] rounded-[20px] overflow-hidden right-0 top-11"
+          style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: '0 18px 40px rgba(0,0,0,.3)' }}>
           {panelContent}
         </div>
       )}
 
       {open && panelPosition === 'flyout' && flyoutCoords && createPortal(
-        <div ref={panelRef} className="fixed z-50 w-80 rounded-xl shadow-xl overflow-hidden"
-          style={{ left: flyoutCoords.left, top: flyoutCoords.top, bottom: flyoutCoords.bottom, background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+        <div ref={panelRef} data-testid="notif-panel" className="fixed z-50 w-[380px] rounded-[20px] overflow-hidden"
+          style={{ left: flyoutCoords.left, top: flyoutCoords.top, bottom: flyoutCoords.bottom, background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: '0 18px 40px rgba(0,0,0,.3)' }}>
           {panelContent}
         </div>,
         document.body,

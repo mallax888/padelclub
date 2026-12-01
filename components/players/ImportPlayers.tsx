@@ -116,8 +116,17 @@ export default function ImportPlayers({ venueSlug, club, pending, startAtInvite,
     setBusy(false)
   }
 
+  // The three steps as tiles: done (green tick), this one (white), still to come.
   const bar = (on: number) => (
-    <div className="flex gap-2 my-4" aria-hidden>{[0, 1, 2].map(i => <i key={i} className="flex-1 h-1.5 rounded-full" style={{ background: i <= on ? 'var(--brand-primary)' : 'var(--bg-raised)' }} />)}</div>
+    <div className="grid grid-cols-3 gap-2.5 my-4" data-testid="import-steps">
+      {['Your list', 'Check it', 'Invite'].map((t, i) => (
+        <div key={t} className="flex items-center gap-2.5 rounded-[16px] px-3 py-2.5 text-[13.5px] font-extrabold" aria-current={i === on ? 'step' : undefined}
+          style={i === on ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+          <span className="inline-flex items-center justify-center rounded-[9px] text-white text-[12.5px] font-black shrink-0" style={{ width: 26, height: 26, background: i < on ? '#22b06c' : 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}>{i < on ? '✓' : i + 1}</span>
+          <span className="truncate">{t}</span>
+        </div>
+      ))}
+    </div>
   )
   const copy = emailCopy('invite', club, intro)
   const sel = (key: keyof Mapping, title: string, optional: boolean) => (
@@ -150,12 +159,12 @@ export default function ImportPlayers({ venueSlug, club, pending, startAtInvite,
         <div className="rounded-[22px] p-5 sm:p-6" style={card} data-testid="import-step-file">
           <h2 className="text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>Import your players</h2>
           <p className="text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{club}</p>
-          {bar(0)}<div className="text-[12px] font-bold -mt-2 mb-4" style={{ color: 'var(--text-subtle)' }}>1 of 3 · Your list</div>
+          {bar(0)}
           <div onDragOver={e => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)} onDrop={e => { e.preventDefault(); setDrag(false); void take(e.dataTransfer.files?.[0]) }}
             className="rounded-[20px] text-center px-5 py-9" style={{ border: '2px dashed rgba(134,187,247,0.5)', background: drag ? 'rgba(47,112,204,0.18)' : 'rgba(47,112,204,0.08)' }}>
             <div className="text-[17px] font-extrabold" style={{ color: 'var(--text-primary)' }}>Drop your spreadsheet here</div>
             <div className="text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>Excel or CSV, up to {MAX_ROWS.toLocaleString()} people</div>
-            <button type="button" onClick={() => inputRef.current?.click()} className="btn btn-primary btn-sm mt-4" data-testid="import-choose">Choose a file</button>
+            <button type="button" onClick={() => inputRef.current?.click()} className="btn-main btn-main-lime mt-4 mx-auto" style={{ width: 'auto', padding: '0 22px', borderRadius: 16 }} data-testid="import-choose">Choose a file</button>
             <input ref={inputRef} type="file" accept=".xlsx,.csv,.txt" className="hidden" data-testid="import-file" onChange={e => { void take(e.target.files?.[0]); e.target.value = '' }} />
           </div>
           {error && <p role="alert" data-testid="import-error" className="text-[13px] mt-3" style={{ color: 'var(--brand-crimson)' }}>{error}</p>}
@@ -175,15 +184,15 @@ export default function ImportPlayers({ venueSlug, club, pending, startAtInvite,
         <div className="rounded-[22px] p-5 sm:p-6" style={card} data-testid="import-step-check">
           <h2 className="text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>Check your list</h2>
           <p className="text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{fileName} · {mapped.rows.length.toLocaleString()} rows</p>
-          {bar(1)}<div className="text-[12px] font-bold -mt-2 mb-4" style={{ color: 'var(--text-subtle)' }}>2 of 3 · Match your columns</div>
+          {bar(1)}
           {sel('name', 'Name', false)}{mapping.name != null && raw.headers.length > 0 && mapping.nameLast != null && <div className="text-[12px] -mt-1 mb-2" style={{ color: 'var(--text-muted)' }}>First and last name columns are joined for you.</div>}
           {sel('email', 'Email', false)}{sel('phone', 'Phone', true)}{sel('lastPlayed', 'Last played', true)}
           {mapping.email == null && <p role="alert" className="text-[13px] mb-2" style={{ color: 'var(--brand-crimson)' }} data-testid="import-need-email">Pick the column that has email addresses. We can only invite people by email.</p>}
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 my-4">
             {([['sum-ready', cls.ready.length, 'ready to invite', 'go'], ['sum-onpm', cls.onPadelmate.length, 'already on PadelMate. We link them, no invite', ''], ['sum-dupes', cls.duplicates, 'duplicates in your file, counted once', 'warn'], ['sum-invalid', cls.invalid.length, 'emails that don\'t look right', 'warn']] as [string, number, string, string][]).map(([id, n, l, tone]) => (
-              <div key={id} className="rounded-2xl p-3.5" style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }} data-testid={id}>
-                <b className="block text-[26px] leading-none" style={{ color: tone === 'go' ? '#d4f53c' : tone === 'warn' && n > 0 ? '#F5B84B' : 'var(--text-primary)' }}>{checking && tone !== 'warn' ? '…' : n}</b>
+              <div key={id} className="rounded-[16px] p-3.5" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }} data-testid={id}>
+                <b className="block text-[28px] leading-none font-black" style={{ color: tone === 'go' ? '#22b06c' : tone === 'warn' && n > 0 ? 'var(--busy-amber)' : id === 'sum-onpm' ? 'var(--label-blue)' : 'var(--text-primary)' }}>{checking && tone !== 'warn' ? '…' : n}</b>
                 <span className="block text-[11.5px] mt-1.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{l}</span>
               </div>
             ))}
@@ -213,8 +222,8 @@ export default function ImportPlayers({ venueSlug, club, pending, startAtInvite,
           )}
           {error && <p role="alert" data-testid="import-error" className="text-[13px] mt-3" style={{ color: 'var(--brand-crimson)' }}>{error}</p>}
           <div className="flex items-center justify-between gap-3 mt-5">
-            <button type="button" onClick={() => { setStep('file'); setRaw(null); setError(null) }} className="btn btn-secondary btn-sm">Choose a different file</button>
-            <button type="button" onClick={save} disabled={busy || checking || mapping.email == null || (cls.ready.length + cls.onPadelmate.length === 0 && pendingAtStart === 0)} data-testid="import-continue" className="btn btn-primary">{busy ? 'Saving…' : 'Continue →'}</button>
+            <button type="button" onClick={() => { setStep('file'); setRaw(null); setError(null) }} className="btn-main" style={{ width: 'auto', padding: '0 18px', borderRadius: 16, background: 'var(--bg-raised)', color: 'var(--text-primary)', borderColor: 'var(--border)', boxShadow: 'none' }}>‹ Choose another file</button>
+            <button type="button" onClick={save} disabled={busy || checking || mapping.email == null || (cls.ready.length + cls.onPadelmate.length === 0 && pendingAtStart === 0)} data-testid="import-continue" className="btn-main btn-main-lime disabled:opacity-50" style={{ width: 'auto', padding: '0 24px', borderRadius: 16 }}>{busy ? 'Saving…' : 'Continue →'}</button>
           </div>
         </div>
       )}
@@ -223,7 +232,7 @@ export default function ImportPlayers({ venueSlug, club, pending, startAtInvite,
         <div className="rounded-[22px] p-5 sm:p-6" style={card} data-testid="import-step-invite">
           <h2 className="text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>Invite your players</h2>
           <p className="text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }} data-testid="invite-count">{inviteCount} {inviteCount === 1 ? 'person' : 'people'}{result?.linked ? ` · ${result.linked} already on PadelMate were linked` : ''}</p>
-          {bar(2)}<div className="text-[12px] font-bold -mt-2 mb-4" style={{ color: 'var(--text-subtle)' }}>3 of 3 · Send the invite</div>
+          {bar(2)}
           <div className="text-[10.5px] font-extrabold uppercase mb-2" style={label}>What they&apos;ll get</div>
           <div className="rounded-2xl p-5" style={{ background: '#fff', color: '#1a1f24' }} data-testid="invite-preview">
             <h3 className="text-[18px] font-extrabold mb-1.5" style={{ border: 0, padding: 0, color: '#1a1f24' }} data-testid="invite-heading">{copy.heading}</h3>
@@ -242,8 +251,8 @@ export default function ImportPlayers({ venueSlug, club, pending, startAtInvite,
           {error && <p role="alert" data-testid="import-error" className="text-[13px] mt-3" style={{ color: 'var(--brand-crimson)' }}>{error}</p>}
           {progress && <p className="text-[13px] mt-3 font-bold" style={{ color: 'var(--text-primary)' }} data-testid="invite-progress">Sent {progress.sent} of {progress.total}…</p>}
           <div className="flex flex-wrap gap-2.5 mt-5">
-            <button type="button" onClick={sendAll} disabled={!confirmed || busy || !emailReady || inviteCount === 0} data-testid="invite-send" className="btn btn-primary" style={{ opacity: !confirmed || !emailReady ? 0.55 : 1 }}>{busy ? 'Sending…' : `Send ${inviteCount} ${inviteCount === 1 ? 'invite' : 'invites'} now`}</button>
-            <button type="button" disabled={busy} onClick={() => { toast.success('Saved. You can send the invites any time from Players.'); router.push(`/players?venue=${venueSlug}`); router.refresh() }} data-testid="invite-later" className="btn btn-secondary">Save them, send later</button>
+            <button type="button" onClick={sendAll} disabled={!confirmed || busy || !emailReady || inviteCount === 0} data-testid="invite-send" className="btn-main btn-main-lime disabled:opacity-50" style={{ width: 'auto', padding: '0 24px', borderRadius: 16, opacity: !confirmed || !emailReady ? 0.55 : 1 }}>{busy ? 'Sending…' : `Send ${inviteCount} ${inviteCount === 1 ? 'invite' : 'invites'} now`}</button>
+            <button type="button" disabled={busy} onClick={() => { toast.success('Saved. You can send the invites any time from Players.'); router.push(`/players?venue=${venueSlug}`); router.refresh() }} data-testid="invite-later" className="btn-main" style={{ width: 'auto', padding: '0 18px', borderRadius: 16, background: 'var(--bg-raised)', color: 'var(--text-primary)', borderColor: 'var(--border)', boxShadow: 'none' }}>Save them, send later</button>
           </div>
         </div>
       )}
@@ -255,7 +264,7 @@ export default function ImportPlayers({ venueSlug, club, pending, startAtInvite,
           <p className="text-[13.5px] mt-2 mx-auto" style={{ color: 'var(--text-muted)', maxWidth: 440 }}>
             {sentTotal > 0 ? 'They will show in Players as invited. In 7 days you can send one reminder to anyone who has not joined. Nobody gets more than one.' : 'Nothing new to invite.'}
           </p>
-          <Link href={`/players?venue=${venueSlug}`} className="btn btn-primary mt-5" data-testid="import-to-players">See your players</Link>
+          <Link href={`/players?venue=${venueSlug}`} className="btn-main btn-main-lime mt-5" style={{ borderRadius: 16 }} data-testid="import-to-players">See your players</Link>
         </div>
       )}
     </div>
