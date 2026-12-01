@@ -128,6 +128,8 @@ export type InvitePreview = {
   share: number
   currency: CurrencyCode
   seatCount: number
+  // The whole court's price, for "half of the $88 court".
+  price: number
 }
 
 export function invitePreview(r: InviteRecord): InvitePreview {
@@ -142,6 +144,7 @@ export function invitePreview(r: InviteRecord): InvitePreview {
     share: inviteShare(r),
     currency: currencyForRegion(venue?.region),
     seatCount: r.seatCount,
+    price: r.booking.price_nzd,
   }
 }
 

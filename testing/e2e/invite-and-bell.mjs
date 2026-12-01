@@ -17,12 +17,16 @@ const v = await visit(p, `/join/${TOKEN}`)
 const text = await p.innerText('body')
 ok('Invite: says who saved the spot, where and when', /saved you a spot/.test(text) && /Court 3/.test(text), text.slice(0, 200))
 const btn = p.locator('[data-testid=invite-join]')
-const share = (text.match(/Your share\s*(\$[\d.]+)/) ?? [])[1]
-ok('Invite: the blue PAY button with the share', !!share && (await btn.innerText()).replace(/\s+/g, ' ').trim() === `PAY ${share} →`, (await btn.innerText()).replace(/\s+/g, ' ') + ' vs ' + share)
+ok('Invite: the split sits under the details', ((await p.locator('[data-testid=invite-split]').innerText()) ?? '').replace(/\s+/g, ' ').trim() === 'Split 2 ways · half of the $88 court')
+ok('Invite: the blue PAY button with the share, and the amount shown once', (await btn.innerText()).replace(/\s+/g, ' ').trim() === 'PAY $44.00 →' && (text.match(/\$44\.00/g) ?? []).length === 1 && await p.locator('[data-testid=invite-share]').count() === 0, (await btn.innerText()).replace(/\s+/g, ' '))
 const look = await btn.evaluate(e => { const c = getComputedStyle(e); return { bg: c.backgroundColor, r: c.borderTopLeftRadius, h: e.getBoundingClientRect().height } })
 ok('Invite: same colour, corners and size as the other pay buttons', look.bg !== 'rgb(212, 245, 60)' && look.r === '16px' && look.h >= 58, JSON.stringify(look))
 ok('Invite: fits the phone screen', !v.wide)
 await p.screenshot({ path: process.env.SHOT ?? '/tmp/invite.png', fullPage: true })
+// Signed out there is no PAY button yet (sign up first), so the share is shown as a number.
+const g = await open(b, null, { ...devices['iPhone 13'], colorScheme: 'dark' })
+await visit(g.page, `/join/${TOKEN}`)
+ok('Invite, signed out: the share is shown, since there is no PAY button yet', await g.page.locator('[data-testid=invite-share]').count() === 1 && /\$44\.00/.test(await g.page.locator('[data-testid=invite-share]').innerText()))
 ok('No page errors', a.errors.length === 0, a.errors.join(' | '))
 
 sql(`insert into notifications (user_id, type, message) values ('${PEOPLE.owner.id}', 'briefing', 'Test briefing. Yesterday at the club.')`)

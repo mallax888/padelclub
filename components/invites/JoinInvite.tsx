@@ -9,6 +9,8 @@ import { forgetInvite, rememberInvite } from '@/lib/return-to'
 import type { InvitePreview } from '@/lib/invites'
 import PayButton from '@/components/ui/PayButton'
 
+const SPLIT_WORD: Record<number, string> = { 2: 'half', 3: 'a third', 4: 'a quarter' }
+
 export type JoinState = 'open' | 'claimed' | 'expired' | 'cancelled' | 'invalid' | 'unavailable'
 
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
@@ -171,20 +173,23 @@ export default function JoinInvite({ token, state, preview, signedIn, isOwnBooki
                   ['Where', `${preview.venueName}${preview.region ? `, ${preview.region}` : ''}`],
                   ['Court', preview.courtName],
                   ['When', `${preview.dateLabel} · ${preview.timeLabel}`],
+                  ...(preview.seatCount > 1 ? [['Split', `${preview.seatCount} ways · ${SPLIT_WORD[preview.seatCount] ?? `1/${preview.seatCount}`} of the ${formatPrice(preview.price, preview.currency).replace(/\.00$/, '')} court`]] : []),
                 ].map(([label, value]) => (
-                  <div key={label} className="flex items-start justify-between gap-4 text-sm">
+                  // The split sits on its own line under the game's details: why the share is what it is. The amount
+                  // itself is on the PAY button, once.
+                  <div key={label} className={`flex items-start justify-between gap-4 text-sm${label === 'Split' ? ' pt-2' : ''}`} style={label === 'Split' ? { borderTop: '1px solid var(--border)' } : undefined} data-testid={label === 'Split' ? 'invite-split' : undefined}>
                     <span style={{ color: 'var(--text-subtle)' }}>{label}</span>
                     <span className="text-right font-semibold" style={{ color: 'var(--text-primary)' }}>{value}</span>
                   </div>
                 ))}
               </div>
 
-              <div className="flex items-end justify-between mt-4">
+              {!signedIn && <div className="flex items-end justify-between mt-4" data-testid="invite-share">
                 <span className="text-sm" style={{ color: 'var(--text-muted)' }}>Your share</span>
                 <span className="text-[34px] leading-none font-extrabold" style={{ ...display, color: 'var(--text-primary)', letterSpacing: '-0.03em' }}>
                   {formatPrice(preview.share, preview.currency)}
                 </span>
-              </div>
+              </div>}
 
               {signedIn ? (
                 <PayButton className="mt-5" amount={formatPrice(preview.share, preview.currency)} onClick={join} busy={joining} busyText="Joining…" testId="invite-join" />
