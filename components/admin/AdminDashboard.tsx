@@ -1233,14 +1233,12 @@ function BoardView({
   // growing just because one of its slots filled up, which would shift every
   // row below it as you page through dates.
   const MONTH_CELL_HEIGHT = 76
-  // Day view runs the other way round -- courts across, hours down -- so its
-  // rows don't need Month's height. Sixteen of them at 76px made a 1200px
-  // table; this keeps the whole trading day on one screen while giving each
-  // cell several times the width it had when the hours were columns.
-  const DAY_ROW_HEIGHT = 56
-  // A booking's block is exactly as long as the booking: an hour of Day view is one row plus the 8px gap between rows.
-  // A 3:00 to 4:30 booking ends halfway down the 4 pm row, and one that starts at :30 starts halfway down its row.
-  const HOUR_PX = DAY_ROW_HEIGHT + 8
+  // Day view runs the other way round -- courts across, hours down -- and scrolls down the day inside its card.
+  // Every half hour is its own bordered box, SLOT_PX tall with an 8px gap below it, so an hour is two of them.
+  // A booking's block is exactly as long as the booking: a 3:00 to 4:30 booking ends at the bottom of the 4 pm box,
+  // and one that starts at :30 starts on the :30 box.
+  const SLOT_PX = 44
+  const HOUR_PX = (SLOT_PX + 8) * 2
   // The day timeline's now line: header height plus the minutes since the first hour shown.
   const dayNowTop = viewMode === 'day' && boardDate === today && nowHour != null && nowHour >= rowFrom && nowHour < rowFrom + TIME_ROWS.length
     ? 56 + (((nowHour * 60 + nowMin) - rowFrom * 60) / 60) * HOUR_PX + 4 : null
@@ -1694,20 +1692,20 @@ function BoardView({
               }
               return (
                 <div data-testid="day-timeline" style={{ display: 'grid', gridTemplateColumns: `68px repeat(${venueCourts.length}, minmax(150px, 1fr))`, minWidth: 68 + venueCourts.length * 150 }}>
-                  <div className="bd-th bd-sticky px-2 flex items-center" style={{ position: 'sticky', top: 0, zIndex: 3, height: HEAD, fontSize: 11, fontWeight: 700, letterSpacing: 0.3, background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>Time</div>
+                  <div className="bd-th bd-sticky bd-daytop px-2 flex items-center" style={{ position: 'sticky', top: 0, zIndex: 3, height: HEAD, fontSize: 11, fontWeight: 700, letterSpacing: 0.3, background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>Time</div>
                   {venueCourts.map((court: any) => (
-                    <div key={court.id} className="bd-th bd-sticky flex items-center justify-center" style={{ position: 'sticky', top: 0, zIndex: 3, height: HEAD, background: 'var(--bg-raised)' }}><CourtTile name={court.name} /></div>
+                    <div key={court.id} className="bd-th bd-sticky bd-daytop flex items-center justify-center" style={{ position: 'sticky', top: 0, zIndex: 3, height: HEAD, background: 'var(--bg-raised)' }}><CourtTile name={court.name} /></div>
                   ))}
                   <div style={{ position: 'relative', height: TIME_ROWS.length * HOUR_PX }}>
                     {TIME_ROWS.map((t, i) => (
                       <div key={t} className="bd-time px-2 font-medium whitespace-nowrap" data-now={boardDate === today && nowHour === parseInt(t) ? 'true' : undefined} data-testid="day-hour"
-                        style={{ position: 'absolute', top: i * HOUR_PX + 4, left: 2, right: 6, height: DAY_ROW_HEIGHT, paddingTop: 6, fontSize: 11, color: 'var(--text-muted)' }}>
+                        style={{ position: 'absolute', top: i * HOUR_PX + 4, left: 2, right: 6, height: SLOT_PX, display: 'flex', alignItems: 'center', fontSize: 12, fontWeight: 800, color: 'var(--text-muted)' }}>
                         {fmtHour(t)}
                       </div>
                     ))}
                     {TIME_ROWS.map((t, i) => (
                       <div key={`${t}-30`} className="px-2 whitespace-nowrap" data-testid="day-half" aria-hidden
-                        style={{ position: 'absolute', top: i * HOUR_PX + 4 + HOUR_PX / 2, left: 2, right: 6, paddingTop: 4, fontSize: 10, fontWeight: 600, color: 'var(--text-subtle)' }}>
+                        style={{ position: 'absolute', top: i * HOUR_PX + 4 + HOUR_PX / 2, left: 2, right: 6, height: SLOT_PX, display: 'flex', alignItems: 'center', fontSize: 11, fontWeight: 600, color: 'var(--text-subtle)' }}>
                         {t.slice(0, 2).replace(/^0/, '') === '12' ? '12' : String(((parseInt(t.slice(0, 2), 10) + 11) % 12) + 1)}:30
                       </div>
                     ))}
@@ -1719,19 +1717,21 @@ function BoardView({
                         const cellKey = `${court.id}-${time}`
                         const over = dragOverCell === cellKey && !isPastDay
                         return (
-                          <div key={cellKey} className="bd-td" data-over={over ? 'true' : undefined} data-testid="day-slot" data-slot={`${court.name}@${time}`}
+                          <div key={cellKey} className="bd-td bd-half" data-over={over ? 'true' : undefined} data-testid="day-slot" data-slot={`${court.name}@${time}`}
                             onDragOver={e => { if (!isPastDay) { e.preventDefault(); setDragOverCell(cellKey) } }}
                             onDragLeave={() => setDragOverCell(prev => (prev === cellKey ? null : prev))}
                             onDrop={dropOn(court.id, time)}
-                            style={{ position: 'absolute', left: 4, right: 4, top: i * HOUR_PX + 4 + (half ? HOUR_PX / 2 : 0), height: HOUR_PX / 2 - 6,
-                              background: over ? 'var(--brand-primary-muted)' : 'var(--bg-surface)', borderRadius: 10 }} />
+                            style={{ position: 'absolute', left: 4, right: 4, top: i * HOUR_PX + 4 + (half ? HOUR_PX / 2 : 0), height: SLOT_PX,
+                              background: over ? 'var(--brand-primary-muted)' : 'var(--bg-surface)', border: '1.5px solid var(--border)', borderRadius: 12 }} />
                         )
                       }))}
                       {dayBookings.filter((b: any) => b.court_id === court.id).map((b: any) => {
                         const appearance = cellAppearance(b)
                         const mins = (toMin(b.end_time) - toMin(b.start_time)) > 0 ? toMin(b.end_time) - toMin(b.start_time) : Number(b.duration_minutes) || 60
                         const blockTop = ((toMin(b.start_time) - fromMin) / 60) * HOUR_PX + 4
-                        const blockHeight = Math.max(26, (mins / 60) * HOUR_PX - 8)
+                        const blockHeight = Math.max(SLOT_PX, (mins / 60) * HOUR_PX - 8)
+                        // A half-hour booking has room for one line: the name and the time side by side.
+                        const oneLine = mins <= 30
                         return (
                           <Fragment key={b.id}>
                             <div
@@ -1751,16 +1751,16 @@ function BoardView({
                                 })
                               }}
                               title={b.status === 'blocked' ? undefined : 'Click to view players and payment status; drag to reschedule'}
-                              className="bd-block flex flex-col items-center justify-center gap-0.5 px-2"
+                              className={`bd-block bd-dayblock flex items-center justify-center px-2 ${oneLine ? 'flex-row gap-2' : 'flex-col gap-0.5'}`}
                               // The block owns its slot outright, so it fills
                               // the cell with the name centred. There is room
                               // for the times underneath now, which saves
                               // opening the panel to answer "when does this
                               // one finish?".
                               data-testid="day-block" data-start={b.start_time.slice(0, 5)} data-end={b.end_time.slice(0, 5)}
-                              style={{ ...moneyVars(boardKind(b)), position: 'absolute', left: 4, right: 4, top: blockTop, height: blockHeight, zIndex: 1, fontSize: 12, fontWeight: 600, borderRadius: 6, background: appearance.background, color: appearance.color, cursor: isPastDay ? 'default' : 'grab', opacity: draggedId === b.id ? 0.4 : 1 }}>
-                              <span className="truncate max-w-full">{appearance.label}</span>
-                              <span style={{ fontSize: 10, fontWeight: 600, opacity: 0.72 }}>
+                              style={{ ...moneyVars(boardKind(b)), position: 'absolute', left: 4, right: 4, top: blockTop, height: blockHeight, zIndex: 1, fontSize: 13, fontWeight: 600, borderRadius: 6, background: appearance.background, color: appearance.color, cursor: isPastDay ? 'default' : 'grab', opacity: draggedId === b.id ? 0.4 : 1 }}>
+                              <span className="truncate min-w-0 max-w-full">{appearance.label}</span>
+                              <span className="whitespace-nowrap" style={{ fontSize: 11, fontWeight: 600, opacity: 0.72 }}>
                                 {fmtClockRange(b.start_time, b.end_time)}
                               </span>
                             </div>
