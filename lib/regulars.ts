@@ -7,6 +7,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { VENUES } from '@/lib/venues'
 import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { computeCourtPrice } from '@/lib/pricing'
+import { loadPriceTests } from '@/lib/price-tests-server'
 import { memberDiscount } from '@/lib/plan-rules'
 import { loadPlanRows } from '@/lib/club-plans'
 import { dayHours } from '@/lib/venue-hours'
@@ -129,6 +130,7 @@ export async function createRegularWeeks(admin: Admin, input: { userId: string; 
   }
   const splitWeeks: string[] = []
 
+  const tests = await loadPriceTests(db, [slug])
   const booked: string[] = []
   const clashes: { date: string; reason: WeekReason }[] = []
   // Weeks the player chose to skip are simply not booked (and not "taken").
@@ -136,7 +138,7 @@ export async function createRegularWeeks(admin: Admin, input: { userId: string; 
   for (const p of plan) {
     if (skip.has(p.date)) continue
     if (!p.court) { clashes.push({ date: p.date, reason: p.reason as WeekReason }); continue }
-    const price = parseFloat(computeCourtPrice(p.court as any, p.date, startTime, durationMin / 60, discount).toFixed(2))
+    const price = parseFloat(computeCourtPrice(p.court as any, p.date, startTime, durationMin / 60, discount, tests).toFixed(2))
     const { data: inserted, error } = await db.from('bookings').insert({
       user_id: input.userId, court_id: p.court.id, date: p.date, start_time: `${startTime}:00`, end_time: endOf(startTime, durationMin),
       duration_minutes: durationMin, status: 'confirmed', payment_method: 'card', discount_applied: discount,

@@ -154,6 +154,7 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
     : type === 'waitlist_open' ? '/book?wl=1'
     : type === 'court_offer' ? '/book?offer=1'
     : type === 'club_announcement' ? '/home'
+    : type === 'monthly_report' ? '/admin/report'
     : type === 'regular_created' || type === 'regular_payment' || type === 'booking_released' || type === 'share_cover_due' || type === 'share_covered' ? '/mybookings'
     : '/find-a-game'
 

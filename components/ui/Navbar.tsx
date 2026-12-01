@@ -50,6 +50,12 @@ const ICONS: Record<string, JSX.Element> = {
   '/admin/setup': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
   ),
+  '/admin/report': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 17v-3M12 17v-6M16 17V9"/></svg>
+  ),
+  '/admin/suggestions': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>
+  ),
   '/admin/team': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
   ),
@@ -115,6 +121,8 @@ const OWNER_MORE_ITEMS = [
 ]
 // Owners only: the settings an owner changes now and then, kept apart from the daily pages.
 const OWNER_MANAGE_ITEMS: { href: string; label: string; tab: string | null }[] = [
+  { href: '/admin/report',       label: 'Monthly report', tab: null },
+  { href: '/admin/suggestions',  label: 'Suggestions',   tab: null },
   { href: '/admin/team',         label: 'Team',          tab: null },
   { href: '/admin/setup',        label: 'Club settings', tab: null },
 ]
