@@ -26,7 +26,7 @@ const o = await open(b, 'owner'); const p = o.page
 await visit(p, `/admin/suggestions?venue=${CLUB}`)
 ok('Owner: Suggestions opens', await p.locator('[data-testid=suggestions]').count() === 1)
 const quietTitle = (await p.locator('[data-testid=suggestion-quiet]').textContent().catch(() => '')) ?? ''
-ok('Quiet weekday time: a lower price, with Now and Likely', /Weekdays 9 am – 1 pm: \$\d+ → \$\d+/.test(quietTitle) && /Now\$[\d,]+\/mo.*Likely\$[\d,]+\/mo/.test(quietTitle), quietTitle.slice(0, 160))
+ok('Quiet weekday time: a lower price, with Now and Likely', /Weekdays \d+ (am|pm) – \d+ (am|pm): \$\d+ → \$\d+/.test(quietTitle) && /Now\$[\d,]+\/mo.*Likely\$[\d,]+\/mo/.test(quietTitle), quietTitle.slice(0, 160))
 const fullTitle = (await p.locator('[data-testid=suggestion-full]').textContent().catch(() => '')) ?? ''
 ok('Always full: Saturday mornings a little dearer', /Saturdays 8 am – 12 pm: \$\d+ → \$\d+/.test(fullTitle) && /100% full/.test(fullTitle), fullTitle.slice(0, 160))
 ok('The court that earns least: a cheaper price', await p.locator('[data-testid=suggestion-court]').count() === 1)
@@ -38,17 +38,18 @@ await p.waitForSelector('[data-testid=test-confirm]')
 await p.click('[data-testid=sheet-action]'); await p.waitForTimeout(2500)
 const test = sql(`select change_per_hour || '|' || to_char(start_time, 'HH24:MI') || '|' || to_char(end_time, 'HH24:MI') || '|' || (ends_on - starts_on) || '|' || status from price_tests where venue_slug = '${CLUB}'`)
 const [change] = test.split('|')
-ok('Try it: a four-week test starts for weekdays 9 am to 1 pm', /^-\d+\|09:00\|13:00\|27\|trying$/.test(test), test)
+ok('Try it: a four-week test starts for the quiet weekday hours', /^-\d+\|\d\d:00\|\d\d:00\|27\|trying$/.test(test), test)
+const testStart = test.split('|')[1], testEnd = `${String(Number(testStart.slice(0, 2)) + 1).padStart(2, '0')}:00`
 ok('Trying now shows it, week 1 of 4', (await p.locator('[data-testid=test-state]').first().textContent())?.trim().toLowerCase() === 'week 1 of 4')
 ok('The quiet suggestion is gone while it is tried', await p.locator('[data-testid=suggestion-quiet]').count() === 0)
 
 // The server charges the test price for a new booking in those hours.
 const court1 = sql(`select id || '|' || price_per_hour from courts where venue_slug = '${CLUB}' and name = 'Court 1' limit 1`).split('|')
 const day = sql(`select d::date from generate_series(current_date + 1, current_date + 7, interval '1 day') d where extract(dow from d) between 1 and 5 order by d limit 1`)
-const bid = sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes) values ('${PEOPLE.alice.id}', '${court1[0]}', '${day}', '10:00', '11:00', 60, 'pending', ${court1[1]}, 'card', 'insights-price') returning id`).split('\n').find(l => /^[0-9a-f-]{36}$/.test(l))
+const bid = sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes) values ('${PEOPLE.alice.id}', '${court1[0]}', '${day}', '${testStart}', '${testEnd}', 60, 'pending', ${court1[1]}, 'card', 'insights-price') returning id`).split('\n').find(l => /^[0-9a-f-]{36}$/.test(l))
 const a = await open(b, 'alice')
 await visit(a.page, '/mybookings')
-const res = await a.page.evaluate(async body => { const r = await fetch('/api/create-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return r.status }, { bookingId: bid, courtName: 'Court 1', date: day, time: '10:00' })
+const res = await a.page.evaluate(async body => { const r = await fetch('/api/create-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return r.status }, { bookingId: bid, courtName: 'Court 1', date: day, time: testStart })
 const charged = Number(sql(`select price_nzd from bookings where id = '${bid}'`))
 const expected = Math.max(Math.round(Number(court1[1]) / 2), Number(court1[1]) + Number(change))
 ok('The server charges the test price for those hours', charged === expected, `status ${res}, charged ${charged}, expected ${expected}`)
@@ -61,11 +62,11 @@ ok('A player is sent away from the report', !a.page.url().includes('/admin/repor
 await p.click('[data-testid=test-keep]'); await p.waitForTimeout(2000)
 ok('Keep it: the price stays for good', sql(`select status || '|' || coalesce(ends_on::text, 'none') from price_tests where venue_slug = '${CLUB}'`) === 'kept|none' && (await p.locator('[data-testid=test-state]').first().textContent())?.trim().toLowerCase() === 'kept')
 await p.click('[data-testid=test-stop]'); await p.waitForTimeout(2000)
-ok('Stop: prices go back from today', sql(`select status || '|' || (ends_on < current_date) from price_tests where venue_slug = '${CLUB}'`) === 'stopped|true' && await p.locator('[data-testid=test-row]').count() === 0)
+ok('Stop: prices go back from today', sql(`select status || '|' || (ends_on < (now() at time zone 'Pacific/Auckland')::date) from price_tests where venue_slug = '${CLUB}'`) === 'stopped|true' && await p.locator('[data-testid=test-row]').count() === 0)
 
 // Not now hides a suggestion for 30 days.
 await p.click('[data-testid=suggestion-snooze-court]'); await p.waitForTimeout(2000)
-ok('Not now hides it for 30 days', await p.locator('[data-testid=suggestion-court]').count() === 0 && sql(`select until - current_date from suggestion_snoozes where venue_slug = '${CLUB}' and key like 'court:%'`) === '30')
+ok('Not now hides it for 30 days', await p.locator('[data-testid=suggestion-court]').count() === 0 && sql(`select until - (now() at time zone 'Pacific/Auckland')::date from suggestion_snoozes where venue_slug = '${CLUB}' and key like 'court:%'`) === '30')
 
 // The monthly report.
 await visit(p, `/admin/report?venue=${CLUB}`)

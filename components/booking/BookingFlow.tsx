@@ -1767,7 +1767,7 @@ export default function BookingFlow({
           </div>
 
 
-          <PayButton label="Pay now" amount={formatPrice(payNowCents / 100, currency)} onClick={handleConfirm} busy={submitting} busyText="Confirming…" testId="booking-pay-now" ariaLabel={`Pay ${formatPrice(payNowCents / 100, currency)}`} />
+          <PayButton amount={formatPrice(payNowCents / 100, currency)} onClick={handleConfirm} busy={submitting} busyText="Confirming…" testId="booking-pay-now" ariaLabel={`Pay ${formatPrice(payNowCents / 100, currency)}`} />
           {regular && regularBookable.length > 0 && date && (() => {
             const day = weekdayPlural(date).slice(0, -1), days = weekdayPlural(date), n = regularBookable.length
             return (
