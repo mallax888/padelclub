@@ -50,6 +50,7 @@ STRIPE_API_HOST=localhost
 STRIPE_API_PORT=12111
 STRIPE_WEBHOOK_SECRET=whsec_test_padelmate
 RESEND_API_KEY=re_dummy
+CRON_SECRET=cron_test_padelmate
 ENV
 fuser -k 3000/tcp >/dev/null 2>&1 || true
 cd "$ROOT"

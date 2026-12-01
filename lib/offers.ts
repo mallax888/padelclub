@@ -10,6 +10,7 @@ import { timezoneForVenueSlug } from '@/lib/timezone'
 import { dayHours } from '@/lib/venue-hours'
 import { isOpenForBooking, loadVenueSettings, weekFor } from '@/lib/venue-settings'
 import { computeCourtPrice } from '@/lib/pricing'
+import { loadPriceTests } from '@/lib/price-tests-server'
 import { formatDate } from '@/lib/utils'
 import { sendPushToUser } from '@/lib/push'
 import { overlaps, toMin, hhmm } from '@/lib/waitlist-rules'
@@ -67,8 +68,9 @@ export async function previewOffer(admin: Admin, w: OfferWindow, nowMs: number =
   const courts = await venueCourts(db, w.venueSlug)
   const { data: busy } = await db.from('bookings').select('court_id, start_time, duration_minutes, status').in('court_id', courts.map(c => c.id)).eq('date', w.date).in('status', ['confirmed', 'blocked'])
   const s = toMin(w.startTime), dur = toMin(w.endTime) - toMin(w.startTime)
+  const tests = await loadPriceTests(db, [w.venueSlug])
   const free = courts.filter(c => !((busy ?? []) as any[]).some(b => b.court_id === c.id && overlaps(toMin(b.start_time), b.duration_minutes ?? 60, s, dur)))
-  const { listTotal, offerTotal } = estimateOffer(free.map(c => computeCourtPrice(c, w.date, hhmm(w.startTime), dur / 60, 0)), w.percent)
+  const { listTotal, offerTotal } = estimateOffer(free.map(c => computeCourtPrice(c, w.date, hhmm(w.startTime), dur / 60, 0, tests)), w.percent)
   const [past, home] = await Promise.all([pastPlayerIds(db, courts.map(c => c.id), nowMs), homeClubIds(db, w.venueSlug)])
   return { courtsFree: free.length, listTotal, offerTotal, recipients: { past_players: past.length, home_club: home.length } }
 }

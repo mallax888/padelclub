@@ -5,6 +5,7 @@ import { offerValidForBooking, priceWithOffer } from '@/lib/offer-rules'
 import { toMin } from '@/lib/waitlist-rules'
 import { memberDiscount } from '@/lib/plan-rules'
 import { loadPlanRows } from '@/lib/club-plans'
+import { loadPriceTests } from '@/lib/price-tests-server'
 
 // Bookings are inserted directly by the browser client, so price_nzd on the
 // row can't be trusted -- this recomputes the authoritative price from the
@@ -30,7 +31,7 @@ export async function verifyAndCorrectBookingPrice(
 
   const { data: court } = await admin
     .from('courts')
-    .select('price_per_hour, price_per_hour_peak, venue_slug')
+    .select('id, price_per_hour, price_per_hour_peak, venue_slug')
     .eq('id', booking.court_id)
     .single()
   if (!court) return null
@@ -66,8 +67,12 @@ export async function verifyAndCorrectBookingPrice(
     })) offerPercent = offer.discount_percent
   }
 
+  // Any price test the owner is trying at this club (Suggestions) applies here exactly as on the booking screen.
+  // A booking made before a test started keeps the price it was made at.
+  const madeAt = !claimError && claim?.created_at ? Date.parse(claim.created_at) : null
+  const tests = (await loadPriceTests(admin, [(court as any).venue_slug])).filter(t => madeAt == null || !t.created_at || Date.parse(t.created_at) <= madeAt)
   const { price: verifiedPrice, offerApplied } = priceWithOffer(
-    basePricePerHour(court, booking.date, booking.start_time.slice(0, 5)), durationHours, discount, offerPercent,
+    basePricePerHour(court as any, booking.date, booking.start_time.slice(0, 5), tests), durationHours, discount, offerPercent,
   )
 
   if (verifiedPrice !== booking.price_nzd) {

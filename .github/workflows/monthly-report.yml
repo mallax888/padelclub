@@ -1,0 +1,17 @@
+name: Monthly owner report
+
+# Runs every hour around the turn of each month (the 1st falls on different UTC days across time zones). The
+# endpoint decides which clubs are due, in their own time zone, and never sends a club's report twice.
+on:
+  schedule:
+    - cron: '23 * 28-31,1-3 * *'
+  workflow_dispatch: {}
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call monthly-report endpoint
+        run: |
+          curl -sS -f -X GET "${{ vars.APP_URL }}/api/cron/monthly-report" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"

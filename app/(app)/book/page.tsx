@@ -12,6 +12,7 @@ import { loadOpenOffers } from '@/lib/offers'
 import { loadPlanRows } from '@/lib/club-plans'
 import { loadRules } from '@/lib/cancellation-server'
 import { createAdminClient } from '@/lib/supabase-admin'
+import { loadPriceTests } from '@/lib/price-tests-server'
 
 export const metadata = { title: 'Book a court' }
 
@@ -114,7 +115,7 @@ export default async function BookPage({ searchParams }: { searchParams?: { [key
         header={<div className="mb-6"><h1 className="text-2xl font-semibold">Book a court</h1><p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>Select a date, court and time to make your booking</p></div>}
         liveSlugs={await liveClubSlugs()} soonSlugs={await soonClubSlugs()} myClubWaits={await myClubWaits(createAdminClient(), userId)} courts={courts ?? []} profile={profile!} userId={userId} recentPlayers={recentPlayers} venueSettings={venueSettings} rules={await loadRules(createAdminClient())}
         waits={waits} waitlistOn={waitlistOn} waitPrefill={waitPrefill}
-        regularsOn={regularsOn} prepayOn={prepayOn} regularRules={regularRules} offers={offers} offerPrefill={offerPrefill} plans={plans} todayStr={localDateStr()} />
+        regularsOn={regularsOn} prepayOn={prepayOn} regularRules={regularRules} offers={offers} offerPrefill={offerPrefill} plans={plans} priceTests={await loadPriceTests(createAdminClient())} todayStr={localDateStr()} />
     </div>
   )
 }

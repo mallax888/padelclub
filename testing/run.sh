@@ -3,5 +3,6 @@
 cd "$(dirname "$0")/.."; fails=0
 run() { out=$("$@" 2>&1); code=$?; echo "$out" > "/tmp/padelmate-$(basename "${@: -1}" | cut -d. -f1).out"; echo "$(echo "$out" | tail -1)  ·  ${@: -1}"; [ $code -ne 0 ] && { echo "$out" | grep FAIL; fails=1; }; }
 run npx -y tsx@4.19.2 testing/unit/logic.test.ts
-for t in walk-all privacy picker fixes tournaments ladders book-and-pay clubs-live batch3 coming-soon board-timeline; do run node testing/e2e/$t.mjs; done
+run npx -y tsx@4.19.2 testing/unit/insights.test.ts
+for t in walk-all privacy picker fixes tournaments ladders book-and-pay clubs-live batch3 coming-soon board-timeline owner-insights; do run node testing/e2e/$t.mjs; done
 exit $fails

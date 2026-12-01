@@ -18,6 +18,7 @@ import { planWeeks, seriesDates, weekdayPlural, WEEK_OPTIONS, type DatedBusy } f
 import { CLOSED_SHORT, closedLine, isOpenForBooking, weekFor, type VenueSettingsMap } from '@/lib/venue-settings'
 import { currencyForRegion, formatPrice } from '@/lib/currency'
 import { isPeakTime, computeCourtPrice, basePricePerHour } from '@/lib/pricing'
+import type { PriceTest } from '@/lib/price-tests'
 import { bestOfferFor, priceWithOffer, type OfferLite } from '@/lib/offer-rules'
 import { BookRow } from '@/components/booking/BookCards'
 import { memberDiscount, memberWindowDays, effectivePlans, planOf, type PlanRow } from '@/lib/plan-rules'
@@ -121,6 +122,7 @@ export default function BookingFlow({
     offers = [],
     offerPrefill = null,
     plans = [],
+    priceTests = [],
     todayStr,
   }: {
     courts: Court[]
@@ -156,6 +158,8 @@ export default function BookingFlow({
     // Every club's membership plans (empty until clubs have set their own). A member's
     // discount and how far ahead they can book come from their plan at their home club.
     plans?: PlanRow[]
+    // Price tests owners are trying at their clubs (Suggestions): they change the price shown, as the server's check does.
+    priceTests?: PriceTest[]
     // Positions clubs' owners have set for themselves (otherwise the built-in ones are used).
     // "Today" as the server saw it, so the first render matches the server's HTML; replaced by the viewer's own date after load.
     todayStr?: string
@@ -622,11 +626,11 @@ export default function BookingFlow({
     if (!venue || !date || !t || !duration || !court) return null
     const o = bestOfferFor(offers, venue.slug, date, toMinutes(t), Math.round(duration * 60), Date.now())
     if (!o) return null
-    const r = priceWithOffer(basePricePerHour(court as any, date, t), duration, discount, o.discount_percent)
+    const r = priceWithOffer(basePricePerHour(court as any, date, t, priceTests), duration, discount, o.discount_percent)
     return r.offerApplied ? { offer: o, price: r.price } : null
   }
   const confirmOffer = offerAt(assignedCourt, time)
-  const courtPrice = assignedCourt && date && time && duration ? (confirmOffer ? confirmOffer.price : computeCourtPrice(assignedCourt, date, time, duration, discount)) : 0
+  const courtPrice = assignedCourt && date && time && duration ? (confirmOffer ? confirmOffer.price : computeCourtPrice(assignedCourt, date, time, duration, discount, priceTests)) : 0
 
   // Everyone the court is split with besides the booker: people picked from the
   // member list plus seats held open by link. Every price on this screen, and
@@ -637,7 +641,7 @@ export default function BookingFlow({
   // when "every week" is chosen; the booker's slice of each week is their share of it.
   const everyWeekSplit = splitEnabled && splitPlayers.length > 0 && splitAllWeeks
   const laterPeople = everyWeekSplit ? splitPlayers.length + 1 : 1
-  const laterCents = regularBookable.reduce((sum, p) => sum + bookerShareCents(computeCourtPrice(p.court as any, p.date, time, duration!, discount), laterPeople), 0)
+  const laterCents = regularBookable.reduce((sum, p) => sum + bookerShareCents(computeCourtPrice(p.court as any, p.date, time, duration!, discount, priceTests), laterPeople), 0)
   const firstCents = seatCount > 0 ? bookerShareCents(courtPrice, seatCount + 1) : Math.round(courtPrice * 100)
   const prepayActive = prepay && prepayOn && regular && regularAllowed && regularBookable.length > 0
   const payNowCents = prepayActive ? firstCents + laterCents : firstCents
@@ -735,7 +739,7 @@ export default function BookingFlow({
         end_time: endTime + ':00',
         duration_minutes: duration * 60,
         status: 'confirmed',
-        price_nzd: parseFloat((offerHere ? offerHere.price : computeCourtPrice(candidate, date, time, duration, discount)).toFixed(2)),
+        price_nzd: parseFloat((offerHere ? offerHere.price : computeCourtPrice(candidate, date, time, duration, discount, priceTests)).toFixed(2)),
         discount_applied: offerHere ? 0 : discount,
         payment_method: 'card',
         // Only sent when an offer applies, so booking works the same before offers are switched on.
@@ -1331,7 +1335,7 @@ export default function BookingFlow({
               const waitable = !available && (waiting || canWaitFor(t))
               const beyondClose = !available && !waitable && !!openingDay && !!duration && toMinutes(t) + duration * 60 > toMinutes(openingDay.close)
               const deal = available ? offerAt(freeCourtsAt(t)[0], t) : null
-              const dealList = deal ? computeCourtPrice(freeCourtsAt(t)[0] as any, date!, t, duration!, 0) : 0
+              const dealList = deal ? computeCourtPrice(freeCourtsAt(t)[0] as any, date!, t, duration!, 0, priceTests) : 0
               if (waitable) {
                 return (
                   <button key={t} onClick={() => { setWaitSheet(t); playSelectionSound() }}
@@ -1435,7 +1439,7 @@ export default function BookingFlow({
       {step === 'court' && venue && date && time && duration && (
         <CourtPicker courts={selectableCourts} listed={VENUES.find(v => v.slug === venue.slug)?.courts ?? null}
           freeIds={new Set(freeAtTime.map(c => c.id))} timeLabel={fmtClock(time)} pickedId={pickedCourt?.id ?? null}
-          priceLabel={id => { const c = selectableCourts.find(x => x.id === id); if (!c) return ''; const o = offerAt(c, time); return formatPrice(o ? o.price : computeCourtPrice(c, date, time, duration, discount), currency) }}
+          priceLabel={id => { const c = selectableCourts.find(x => x.id === id); if (!c) return ''; const o = offerAt(c, time); return formatPrice(o ? o.price : computeCourtPrice(c, date, time, duration, discount, priceTests), currency) }}
           onPick={id => { setPickedCourtId(id); playSelectionSound() }}
           onContinue={() => { setStep('confirm'); playSelectionSound() }} />
       )}
@@ -1670,7 +1674,7 @@ export default function BookingFlow({
                               className="rounded-xl py-2 text-center text-xs font-bold"
                               style={{ background: 'var(--bg-raised)', border: `1px ${skipped ? 'dashed' : 'solid'} var(--border)`, opacity: skipped ? 0.55 : 1, color: 'var(--text-primary)' }}>
                               {lab.num} {lab.month}
-                              <div className="text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>{skipped ? 'Skipped' : formatPrice(computeCourtPrice(p.court as any, p.date, time, duration!, discount), currency)}</div>
+                              <div className="text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>{skipped ? 'Skipped' : formatPrice(computeCourtPrice(p.court as any, p.date, time, duration!, discount, priceTests), currency)}</div>
                             </button>
                           )
                         })}
@@ -1709,7 +1713,7 @@ export default function BookingFlow({
 
           {splitEnabled && regular && regularAllowed && regularBookable.length > 0 && splitPlayers.length > 0 && (
                   <div role="radiogroup" aria-label="Which weeks to split" data-testid="split-weeks" className="pt-3 flex flex-col gap-2.5">
-                    {([[true, 'Everyone, every week', `${splitNames.length > 0 && splitNames.length === splitPlayers.length ? `${joinNames(splitNames)} ${splitNames.length === 1 ? 'is' : 'are'}` : 'They are'} asked to pay their share of each week. You pay ${formatPrice(bookerShareCents(computeCourtPrice(assignedCourt as any, date!, time!, duration!, discount), splitPlayers.length + 1) / 100, currency)} a week.`], [false, 'Just this week', 'The later weeks stay with you.']] as const).map(([val, title, sub]) => (
+                    {([[true, 'Everyone, every week', `${splitNames.length > 0 && splitNames.length === splitPlayers.length ? `${joinNames(splitNames)} ${splitNames.length === 1 ? 'is' : 'are'}` : 'They are'} asked to pay their share of each week. You pay ${formatPrice(bookerShareCents(computeCourtPrice(assignedCourt as any, date!, time!, duration!, discount, priceTests), splitPlayers.length + 1) / 100, currency)} a week.`], [false, 'Just this week', 'The later weeks stay with you.']] as const).map(([val, title, sub]) => (
                       <button key={String(val)} type="button" role="radio" aria-checked={splitAllWeeks === val} onClick={() => setSplitAllWeeks(val)} data-testid={val ? 'split-all-weeks' : 'split-this-week'}
                         className="flex items-start gap-3 rounded-2xl px-3.5 py-3 text-left"
                         style={{ background: splitAllWeeks === val ? 'var(--brand-primary-muted)' : 'var(--bg-raised)', border: `1px solid ${splitAllWeeks === val ? 'var(--brand-primary)' : 'var(--border)'}` }}>

@@ -2,6 +2,7 @@
 // live preview (client) and for verifying/correcting what actually gets
 // charged (server) -- the two must never drift or the server-verified price
 // stops matching what the customer was shown.
+import { applyTestChange, testChangePerHour, type PriceTest } from '@/lib/price-tests'
 
 export function isPeakTime(dateStr: string | null, timeStr: string | null): boolean {
   if (!dateStr || !timeStr) return false
@@ -14,21 +15,21 @@ export function isPeakTime(dateStr: string | null, timeStr: string | null): bool
 }
 
 // The court's list price per hour at that start time (the peak rate in the evening
-// and at weekends where the court has one).
-export function basePricePerHour(
-  court: { price_per_hour: number; price_per_hour_peak: number | null },
-  dateStr: string,
-  timeStr: string,
-): number {
-  return isPeakTime(dateStr, timeStr) && court.price_per_hour_peak ? court.price_per_hour_peak : court.price_per_hour
+// and at weekends where the court has one), with any price test the owner is trying
+// from Suggestions (lib/insights.ts) applied.
+type PricedCourt = { id?: string; price_per_hour: number; price_per_hour_peak: number | null }
+export function basePricePerHour(court: PricedCourt, dateStr: string, timeStr: string, tests?: PriceTest[] | null): number {
+  const base = isPeakTime(dateStr, timeStr) && court.price_per_hour_peak ? court.price_per_hour_peak : court.price_per_hour
+  return court.id && tests?.length ? applyTestChange(base, testChangePerHour(tests, court.id, dateStr, timeStr)) : base
 }
 
 export function computeCourtPrice(
-  court: { price_per_hour: number; price_per_hour_peak: number | null },
+  court: PricedCourt,
   dateStr: string,
   timeStr: string,
   durationHours: number,
   discount: number,
+  tests?: PriceTest[] | null,
 ): number {
-  return Math.round(basePricePerHour(court, dateStr, timeStr) * (1 - discount) * durationHours)
+  return Math.round(basePricePerHour(court, dateStr, timeStr, tests) * (1 - discount) * durationHours)
 }
