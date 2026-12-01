@@ -43,7 +43,7 @@ export async function POST(request: Request) {
 
   const { data: accepted } = await admin
     .from('open_match_players')
-    .select('profiles(email, full_name, nickname)')
+    .select('profiles!player_id(email, full_name, nickname)')
     .eq('match_id', matchId)
     .eq('status', 'accepted')
   const recipients = (accepted ?? [])

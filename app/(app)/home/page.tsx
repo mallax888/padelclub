@@ -60,7 +60,7 @@ export default async function HomePage() {
   const cutoff = new Date(nowMs - 24 * 3600 * 1000).toISOString().slice(0, 10)
   const { data: matchRows } = await supabase
     .from('open_matches')
-    .select('*, courts(name, type), open_match_players(id, player_id, status, profiles(id, skill_rating))')
+    .select('*, courts(name, type), open_match_players(id, player_id, status, profiles!player_id(id, skill_rating))')
     .eq('visibility', 'public').in('status', ['open', 'full']).gte('date', cutoff)
     .order('date', { ascending: true }).order('start_time', { ascending: true })
   const games = rankForYou(((matchRows ?? []) as any[]).map(m => {

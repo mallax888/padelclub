@@ -35,11 +35,12 @@ export default function AuthProvider({
 
   useEffect(() => {
     const fetchProfile = async (userId: string) => {
-      const { data } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .single()
+      // Their own profile through my_profile(): other players' contact details are hidden, so a plain read of
+      // every column is refused. Before that function is on the database, the plain read still works.
+      const own = await (supabase as any).rpc('my_profile').maybeSingle()
+      const data = own.error
+        ? (await supabase.from('profiles').select('*').eq('id', userId).single()).data
+        : own.data
       setProfile(data)
       setIsLoading(false)
     }
