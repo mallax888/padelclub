@@ -33,3 +33,7 @@ drop policy if exists "Organizers can update their own open matches" on public.o
 create policy "Organizers can update their own open matches" on public.open_matches for update using (organizer_id = auth.uid());
 drop policy if exists "Users can create their own open matches" on public.open_matches;
 create policy "Users can create their own open matches" on public.open_matches for insert with check (organizer_id = auth.uid());
+
+-- 001 created "Staff can view all profiles", which looks up profiles from inside a profiles rule (it loops). It is
+-- not on the live database (it was removed by hand); with "Members can view all profiles" it was never needed.
+drop policy if exists "Staff can view all profiles" on public.profiles;

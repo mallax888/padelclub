@@ -9,6 +9,7 @@ import {
   FORMATS, GROUP_LABEL, estimate, formatInfo, hm, isPairFormat, isRotationFormat, joinReasons, normalizeSettings, recommend,
   type FormatId, type Goal,
 } from '@/lib/tournament-formats'
+import ClubPicker from '@/components/ui/ClubPicker'
 import { AnsweredRow, AskCard, FlowButton, FlowProgress, FLOW_FRAME } from '@/components/ui/PromptFlow'
 
 type Player = { id: string; full_name: string | null; nickname: string | null }
@@ -193,12 +194,10 @@ export default function NewTournamentForm({
         {step === 'where' && (
           <AskCard {...open('where')} subtitle="The club, the day, and the courts you will use.">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {field('Club', (
-                <select className="input text-sm" value={venueSlug} onChange={e => { setVenueSlug(e.target.value); setCourts([]) }} data-testid="venue">
-                  <option value="">Select</option>
-                  {venues.map(v => <option key={v.slug} value={v.slug}>{v.name}</option>)}
-                </select>
-              ))}
+              <div className="sm:col-span-2">
+                <ClubPicker choices={venues} current={venueSlug} className="" testId="venue"
+                  onPick={slug => { if (slug !== venueSlug) { setVenueSlug(slug); setCourts([]) } }} />
+              </div>
               {field('Date', <>
                 <input type="date" className="input text-sm" value={date} onChange={e => setDate(e.target.value)} />
                 {/^\d{4}-\d{2}-\d{2}$/.test(date) && <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }} data-testid="date-words">{new Intl.DateTimeFormat('en-NZ', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(date + 'T12:00:00Z'))}</p>}

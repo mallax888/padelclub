@@ -18,6 +18,7 @@ import type { CancellationRule } from '@/lib/cancellation-rules'
 import type { BriefingSettings as BriefingSettingsValue } from '@/lib/briefing'
 import type { Plan } from '@/lib/plan-rules'
 import type { PlanStats } from '@/lib/club-plans'
+import ClubPicker from '@/components/ui/ClubPicker'
 import { DAY_KEYS, DAY_NAMES, TIME_CHOICES, defaultWeek, describeWeek, fromMinutes, toMinutes, type DayKey, type WeekHours } from '@/lib/venue-hours'
 
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
@@ -142,19 +143,13 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
 
   const Header = ({ back }: { back?: boolean }) => (
     <>
-      <div className="flex items-center justify-between gap-3 mt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 mt-4">
         {back
           ? <button type="button" onClick={() => setStep('home')} className="inline-flex items-center text-[13px] font-bold" style={{ minHeight: 40, color: 'var(--brand-primary-text)' }}>‹ Setup</button>
           : <span aria-hidden />}
-        <label className="relative inline-flex items-center min-w-0">
-          <span className="sr-only">Club</span>
-          <select value={venue.slug} onChange={e => router.push(`/admin/setup?venue=${encodeURIComponent(e.target.value)}`)}
-            className="rounded-full pl-3.5 pr-8 text-[12.5px] font-bold min-w-0 max-w-[320px] appearance-none"
-            style={{ minHeight: 40, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
-            {clubs.map(c => <option key={c.slug} value={c.slug}>{c.name} · {STATUS_TEXT[c.status]}</option>)}
-          </select>
-          <span aria-hidden className="pointer-events-none absolute right-3 text-xs" style={{ color: 'var(--text-subtle)' }}>▾</span>
-        </label>
+        {clubs.length > 1
+          ? <ClubPicker choices={clubs.map(c => ({ slug: c.slug, name: `${c.name} · ${STATUS_TEXT[c.status]}` }))} current={venue.slug} hrefPrefix="/admin/setup?venue=" className="w-full lg:w-auto lg:ml-auto order-first lg:order-none" />
+          : <span className="inline-flex items-center rounded-full px-3.5 text-[12.5px] font-bold" style={{ minHeight: 40, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>{venue.name}</span>}
       </div>
       <Progress done={doneCount - 1} />
     </>

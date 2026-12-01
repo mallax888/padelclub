@@ -526,3 +526,6 @@ html { overscroll-behavior-y: none; }
   .len-tile { background: linear-gradient(160deg, #2c5fc4, #1d3f8d); color: #ffffff; box-shadow: 0 6px 14px rgba(11,30,74,0.35); }
   .len-tile .len-lbl { color: #cfe0ff; }
 }
+
+/* Pages with the sidebar have chat in it; the floating chat button is only for pages without one. */
+body.has-sidebar .support-chat-float { display: none !important; }
