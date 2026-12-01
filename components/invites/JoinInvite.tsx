@@ -7,6 +7,7 @@ import toast from 'react-hot-toast'
 import { formatPrice } from '@/lib/currency'
 import { forgetInvite, rememberInvite } from '@/lib/return-to'
 import type { InvitePreview } from '@/lib/invites'
+import PayButton from '@/components/ui/PayButton'
 
 export type JoinState = 'open' | 'claimed' | 'expired' | 'cancelled' | 'invalid' | 'unavailable'
 
@@ -150,11 +151,7 @@ export default function JoinInvite({ token, state, preview, signedIn, isOwnBooki
               <div className="text-xl font-extrabold mb-1.5" style={{ ...display, color: 'var(--text-primary)' }}>{message.title}</div>
               <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>{message.text}</p>
               {unpaidSplitId && preview && (
-                <button type="button" onClick={pay} disabled={paying}
-                  className="mt-5 w-full rounded-xl py-3.5 text-base font-extrabold disabled:opacity-60"
-                  style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)', boxShadow: 'var(--glow-primary)' }}>
-                  {paying ? 'Opening payment…' : `Pay ${formatPrice(preview.share, preview.currency)} to lock in your spot`}
-                </button>
+                <PayButton className="mt-5" label="Pay to lock in your spot" amount={formatPrice(preview.share, preview.currency)} onClick={pay} busy={paying} testId="invite-pay" />
               )}
               <Link href={signedIn ? '/mybookings' : '/'}
                 className={`${unpaidSplitId ? 'mt-2' : 'mt-5'} flex items-center justify-center rounded-xl py-3 text-sm font-bold`}
@@ -190,11 +187,7 @@ export default function JoinInvite({ token, state, preview, signedIn, isOwnBooki
               </div>
 
               {signedIn ? (
-                <button type="button" onClick={join} disabled={joining}
-                  className="mt-5 w-full rounded-xl py-3.5 text-base font-extrabold disabled:opacity-60"
-                  style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)', boxShadow: 'var(--glow-primary)' }}>
-                  {joining ? 'Joining…' : `Join and pay ${formatPrice(preview.share, preview.currency)}`}
-                </button>
+                <PayButton className="mt-5" label="Join and pay" amount={formatPrice(preview.share, preview.currency)} onClick={join} busy={joining} busyText="Joining…" testId="invite-join" />
               ) : (
                 <div className="mt-5 space-y-2">
                   <Link href={`/auth/signup?next=${next}`}
