@@ -76,7 +76,7 @@ export default function PushRemindersPrompt({ highlight = false }: {
         <span className="min-w-0 flex-1 text-[12.5px]" style={{ color: 'var(--text-muted)' }}>Get a nudge before you play</span>
         <button type="button" onClick={turnOn} disabled={loading}
           className="text-[12px] font-black px-3.5 py-2 rounded-full whitespace-nowrap disabled:opacity-60"
-          style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>
+          style={{ background: '#d4f53c', color: '#17240a' }}>
           {loading ? 'Turning on…' : 'Turn on'}
         </button>
         <button type="button" onClick={close} aria-label="Dismiss" className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs" style={{ color: 'var(--text-subtle)' }}>✕</button>
@@ -117,7 +117,7 @@ export default function PushRemindersPrompt({ highlight = false }: {
               onClick={turnOn}
               disabled={loading}
               className="text-xs font-bold px-3.5 py-2 rounded-xl whitespace-nowrap disabled:opacity-60"
-              style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}
+              style={{ background: '#d4f53c', color: '#17240a' }}
             >
               {loading ? 'Turning on…' : 'Turn on reminders'}
             </button>

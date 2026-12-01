@@ -68,7 +68,7 @@ export default function MemberPlanDialog({ member, plans, onClose }: {
 
         <div className="flex gap-2 mt-4">
           <button type="button" onClick={onClose} className="flex-1 rounded-xl py-2.5 text-sm font-bold" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>Cancel</button>
-          <button type="button" onClick={save} disabled={busy || (!casual && !endsOn) || planKey === member.tier && casual} className="flex-[2] rounded-xl py-2.5 text-sm font-extrabold disabled:opacity-50" style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>
+          <button type="button" onClick={save} disabled={busy || (!casual && !endsOn) || planKey === member.tier && casual} className="flex-[2] rounded-xl py-2.5 text-sm font-extrabold disabled:opacity-50" style={{ background: '#d4f53c', color: '#17240a' }}>
             {busy ? 'Saving…' : casual ? 'Move to Casual' : 'Give this plan'}
           </button>
         </div>

@@ -22,7 +22,7 @@ export default function Landing() {
           <div className={styles.brandword} aria-label="PadelMate">PADEL<span className={styles.brandclub}>MATE</span></div>
         </div>
         <div className={styles.navActions}>
-          <Link href="/auth/login" className={`${styles.btn} ${styles.btnLime} ${styles.btnNav}`} data-testid="landing-signin">Sign in</Link>
+          <Link href="/auth/login" className={`${styles.btn} ${styles.btnLime} ${styles.btnNav}`} data-testid="landing-signin">Log in</Link>
         </div>
       </nav>
 

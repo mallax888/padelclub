@@ -58,7 +58,7 @@ export default function ClubPayouts({ venueSlug, returning }: { venueSlug: strin
   const Btn = ({ children, onClick }: { children: React.ReactNode; onClick: () => void }) => (
     <button type="button" disabled={busy} onClick={onClick} data-testid="connect-stripe"
       className="flex items-center justify-center w-full rounded-2xl mt-3 text-[15px] font-extrabold disabled:opacity-50"
-      style={{ minHeight: 48, background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>{busy ? 'Opening Stripe…' : children}</button>
+      style={{ minHeight: 48, background: '#d4f53c', color: '#17240a' }}>{busy ? 'Opening Stripe…' : children}</button>
   )
 
   if (failed && !s) return shell(<p className="text-xs mt-2" style={muted}>We couldn&apos;t load your payout details just now. Refresh the page to try again.</p>)

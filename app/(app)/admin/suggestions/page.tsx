@@ -12,7 +12,7 @@ export default async function SuggestionsPage({ searchParams }: { searchParams?:
   const { clubs, slug } = await ownerClubs(admin, searchParams?.venue)
   const loaded = await loadSuggestions(admin, slug, Date.now())
   return (
-    <Suggestions key={slug} clubs={clubs} venueSlug={slug} clubName={getVenue(slug).name} ready={loaded.ready}
+    <Suggestions key={slug} clubs={clubs} venueSlug={slug} clubName={getVenue(slug).name} ready={loaded.ready} enough={loaded.enough}
       suggestions={loaded.suggestions} tests={loaded.tests} testsGain={loaded.testsGain} sign={moneySign(loaded.currency)} />
   )
 }

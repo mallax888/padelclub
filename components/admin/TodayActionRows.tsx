@@ -1,7 +1,6 @@
 'use client'
 
 import { fmtClock } from '@/lib/clock'
-import { GO } from '@/lib/accent'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import OfferSheet from '@/components/admin/OfferSheet'
@@ -31,7 +30,7 @@ function Shell({ tone, mark, title, text, children, done, testid, bubble }: { to
 }
 const Action = ({ children, onClick, testid, hero }: { children: React.ReactNode; onClick: () => void; testid: string; hero?: boolean }) => (
   <button type="button" onClick={onClick} data-testid={testid} className={hero ? 'shrink-0 rounded-[12px] px-4 text-[13px] font-extrabold' : 'shrink-0 rounded-[10px] px-3.5 text-[12.5px] font-extrabold'}
-    style={hero ? { minHeight: 42, ...GO } : { minHeight: 38, background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>{children}</button>
+    style={hero ? { minHeight: 42, background: '#d4f53c', color: '#17240a' } : { minHeight: 38, background: '#d4f53c', color: '#17240a' }}>{children}</button>
 )
 
 function Dialog({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
@@ -129,7 +128,7 @@ export function OverdueRow({ currency, lines, total, notDueCount, notDueTotal, a
           <p className="text-xs mt-3" style={{ color: 'var(--text-muted)' }}>{money(total)} in total. They have all passed their pay-by time.</p>
           {error && <p role="alert" className="text-xs mt-2" style={{ color: 'var(--brand-crimson)' }}>{error}</p>}
           <button type="button" onClick={() => void remindAll()} disabled={busy || left.length === 0} data-testid="remind-send"
-            className="flex items-center justify-center w-full rounded-2xl mt-4 text-[14.5px] font-extrabold disabled:opacity-60" style={{ minHeight: 48, background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>
+            className="flex items-center justify-center w-full rounded-2xl mt-4 text-[14.5px] font-extrabold disabled:opacity-60" style={{ minHeight: 48, background: '#d4f53c', color: '#17240a' }}>
             {busy ? 'Sending…' : someSent ? `Remind everyone left (${counts.friends} ${counts.friends === 1 ? 'friend' : 'friends'}${counts.organisers > 0 ? ` and ${counts.organisers} ${counts.organisers === 1 ? 'organiser' : 'organisers'}` : ''})` : reminderButton(counts)}
           </button>
         </Dialog>

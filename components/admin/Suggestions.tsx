@@ -21,11 +21,11 @@ const TAGS: Record<Suggestion['kind'], { bg: string; fg: string }> = {
 const GREEN = '#22b06c'
 
 export type SuggestionsProps = {
-  clubs: { slug: string; name: string }[]; venueSlug: string; clubName: string; ready: boolean
+  clubs: { slug: string; name: string }[]; venueSlug: string; clubName: string; ready: boolean; enough: boolean
   suggestions: Suggestion[]; tests: TestProgress[]; testsGain: number; sign: string
 }
 
-export default function Suggestions({ clubs, venueSlug, clubName, ready, suggestions, tests, testsGain, sign }: SuggestionsProps) {
+export default function Suggestions({ clubs, venueSlug, clubName, ready, enough, suggestions, tests, testsGain, sign }: SuggestionsProps) {
   const router = useRouter()
   const [busy, setBusy] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<Suggestion | null>(null)
@@ -59,11 +59,17 @@ export default function Suggestions({ clubs, venueSlug, clubName, ready, suggest
         </p>
       )}
 
-      {suggestions.length === 0 ? (
-        <div className="rounded-[20px] p-8 text-center text-[14px]" style={{ ...CARD, color: 'var(--text-muted)' }} data-testid="suggestions-empty">
-          No suggestions right now. They appear once {clubName} has a few weeks of bookings, and when something stands out.
+      {!enough && (
+        <div className="rounded-[20px] p-6 mb-4 text-center" style={CARD} data-testid="suggestions-not-enough">
+          <div className="text-[17px] font-black" style={{ color: 'var(--text-primary)' }}>Not enough bookings yet for price ideas</div>
+          <p className="text-[14px] mt-1.5" style={{ color: 'var(--text-muted)' }}>They appear once {clubName} has about four weeks of bookings, around 40 games. Until then any estimate would be a guess.</p>
         </div>
-      ) : (
+      )}
+      {suggestions.length === 0 ? (enough && (
+        <div className="rounded-[20px] p-8 text-center text-[14px]" style={{ ...CARD, color: 'var(--text-muted)' }} data-testid="suggestions-empty">
+          No suggestions right now. They appear when something in {clubName}&apos;s bookings stands out.
+        </div>
+      )) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {suggestions.map(s => (
             <div key={s.key} className="rounded-[22px] p-5 sm:p-6 flex flex-col" style={CARD} data-testid={`suggestion-${s.kind}`}>

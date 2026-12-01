@@ -94,7 +94,7 @@ export default function BookingTicket({ courtName, dateLabel, time, endTime, len
         </span>
         {onChangeCourt && (
           <button type="button" onClick={onChangeCourt} aria-label="Change court" data-testid="change-court" className="text-[13px] font-extrabold rounded-full px-3.5 py-1.5 shrink-0 ml-auto"
-            style={{ background: 'var(--brand-primary)', color: '#ffffff' }}>Change court</button>
+            style={{ background: '#d4f53c', color: '#17240a' }}>Change court</button>
         )}
         {onEdit && (
           <button type="button" onClick={onEdit} aria-label="Change Your booking" className="text-[13px] font-extrabold rounded-full px-3.5 py-1.5 shrink-0"

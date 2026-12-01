@@ -68,11 +68,11 @@ export default function MonthlyReport({ clubs, venueSlug, clubName, sign, months
           <div className="text-[32px] font-black mt-1" style={{ color: GREEN }}>{money(r.wonBack.total)}</div>
           <div className="text-[13px] font-bold mt-1" style={{ color: 'var(--text-muted)' }}>{parts.length ? parts.map(([t, v]) => `${t} ${money(v)}`).join(' · ') : 'Fill-it offers, the waitlist and share reminders add up here'}</div>
         </div>
-        <div className="rounded-[20px] p-5" style={{ ...CARD, borderColor: 'rgba(245,158,11,.45)' }} data-testid="report-on-table">
+        {(r.takings > 0 || r.players.played > 0) && <div className="rounded-[20px] p-5" style={{ ...CARD, borderColor: 'rgba(245,158,11,.45)' }} data-testid="report-on-table">
           <div className="text-[14px] font-bold" style={{ color: 'var(--text-muted)' }}>Still on the table</div>
           <div className="text-[32px] font-black mt-1" style={{ color: AMBER }}>{money(r.onTable.amount)}</div>
           <div className="text-[13px] font-bold mt-1" style={{ color: 'var(--text-muted)' }}>{r.onTable.emptyHours.toLocaleString('en-NZ')} empty court-hours in busy times</div>
-        </div>
+        </div>}
       </div>
 
       {hasCourts && r.courts.length > 0 && (

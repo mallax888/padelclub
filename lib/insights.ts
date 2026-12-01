@@ -21,6 +21,10 @@ export type InSplit = { booking_id: string; user_id: string | null; amount_nzd: 
 export const TEST_DAYS = 28
 export const SUGGESTION_WEEKS = 8
 export const SNOOZE_DAYS = 30
+// Price ideas need real history: at least four weeks of it, and this many paid games in the last eight weeks.
+// With less, any estimate would be made up, so Suggestions says it needs more bookings instead.
+export const MIN_HISTORY_DAYS = 28
+export const MIN_BOOKINGS = 40
 const UNIT = 30
 const EARNED = (s: string) => s === 'confirmed' || s === 'completed'
 const OCCUPIES = (s: string) => s !== 'cancelled' && s !== 'blocked'
@@ -236,6 +240,7 @@ export function buildSuggestions(i: {
   const S = i.sym ?? '$'
   const to = addDays(i.today, -1), from = addDays(i.today, -SUGGESTION_WEEKS * 7)
   const ps = pieces(i.courts, i.bookings, i.week, from, to)
+  const enough = enoughHistory(i.bookings, i.today)
   const running = i.tests.filter(t => t.status !== 'stopped' && (!t.ends_on || t.ends_on >= i.today))
   const out: Suggestion[] = []
   const windowTally = (days: number[], a: number, b: number) => tally(ps.filter(p => days.includes(p.dow) && p.min >= a && p.min < b))
@@ -246,7 +251,7 @@ export function buildSuggestions(i: {
   }
 
   // Quiet time: the emptiest four weekday hours before the evening.
-  if (!running.some(t => t.kind === 'quiet')) {
+  if (enough && !running.some(t => t.kind === 'quiet')) {
     const wd = [1, 2, 3, 4, 5], h = hoursOf(wd)
     let best: { a: number; b: number; t: Tally } | null = null
     if (h) for (let a = Math.ceil(h.open / 60) * 60; a + 240 <= Math.min(h.close, 17 * 60); a += 60) {
@@ -273,7 +278,7 @@ export function buildSuggestions(i: {
   }
 
   // Always full: the fullest four hours on one day of the week.
-  if (!running.some(t => t.kind === 'full')) {
+  if (enough && !running.some(t => t.kind === 'full')) {
     let best: { d: number; a: number; b: number; t: Tally } | null = null
     for (const d of [0, 1, 2, 3, 4, 5, 6]) {
       const h = hoursOf([d]); if (!h) continue
@@ -300,7 +305,7 @@ export function buildSuggestions(i: {
   }
 
   // A court that earns well below the others.
-  if (i.courts.length >= 2) {
+  if (enough && i.courts.length >= 2) {
     const per = i.courts.map(c => ({ c, money: tally(ps.filter(p => p.court.id === c.id)).money }))
     const low = [...per].sort((a, b) => a.money - b.money)[0]
     const avg = per.filter(x => x !== low).reduce((t, x) => t + x.money, 0) / (per.length - 1)
@@ -329,6 +334,14 @@ export function buildSuggestions(i: {
   const top = shown.reduce<Suggestion | null>((b, s) => (s.gain > 0 && (!b || s.gain > b.gain) ? s : b), null)
   if (top) top.biggest = true
   return shown.sort((a, b) => b.gain - a.gain || order(a.kind) - order(b.kind))
+}
+// Enough booking history for price ideas: the first paid game at least four weeks ago, and enough of them lately.
+export function enoughHistory(bookings: InBooking[], today: string): boolean {
+  const since = addDays(today, -SUGGESTION_WEEKS * 7)
+  const paid = bookings.filter(b => EARNED(b.status) && b.date < today)
+  const recent = paid.filter(b => b.date >= since)
+  const first = paid.reduce<string | null>((m, b) => (!m || b.date < m ? b.date : m), null)
+  return recent.length >= MIN_BOOKINGS && !!first && first <= addDays(today, -MIN_HISTORY_DAYS)
 }
 const order = (k: Suggestion['kind']) => ['quiet', 'full', 'court', 'players'].indexOf(k)
 

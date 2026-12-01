@@ -105,7 +105,7 @@ export default function OfferSheet({ venueSlug, date, from, to, bounds, onClose,
           {OFFER_PERCENTS.map(p => (
             <button key={p} type="button" role="radio" aria-checked={percent === p} onClick={() => setPercent(p)}
               className="rounded-xl py-2.5 text-lg font-extrabold"
-              style={percent === p ? { background: 'var(--brand-primary)', color: '#fff', border: '1px solid var(--brand-primary)' } : { background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>
+              style={percent === p ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)', border: '1px solid transparent' } : { background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>
               {p}%
             </button>
           ))}
@@ -150,7 +150,7 @@ export default function OfferSheet({ venueSlug, date, from, to, bounds, onClose,
         <div className="flex gap-2 mt-5">
           <button type="button" onClick={onClose} className="flex-1 rounded-xl py-2.5 text-sm font-bold" style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>Cancel</button>
           <button type="button" onClick={send} disabled={sending || !windowOk || preview?.courtsFree === 0 || reach === 0}
-            className="flex-[2] rounded-xl py-2.5 text-sm font-extrabold disabled:opacity-50" style={{ background: 'var(--brand-primary)', color: '#fff' }}>
+            className="flex-[2] rounded-xl py-2.5 text-sm font-extrabold disabled:opacity-50" style={{ background: '#d4f53c', color: '#17240a' }}>
             {sending ? 'Sending…' : reach === null ? 'Send offer' : `Send to ${reach} ${reach === 1 ? 'player' : 'players'}`}
           </button>
         </div>
