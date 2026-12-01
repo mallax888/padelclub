@@ -19,7 +19,9 @@ const book = await clubsOnBook()
 ok('Book: offers Takapuna', /Pacific Padel Takapuna/.test(book))
 ok('Book: no clubs that are off', !/Indoor Padel Browns Bay|Padel House NZ|Padel360|Tribe Padel|South Africa|Australia/.test(book))
 ok('Club link: Takapuna works', (await visit(c.page, '/c/auckland-takapuna')).status === 200)
-ok('Club link: a club that is off is not found', (await visit(c.page, '/c/auckland-brownsbay')).status === 404)
+await visit(c.page, '/c/auckland-brownsbay')
+ok('Club link: a club that is off says so by name, with somewhere to book instead', await c.page.isVisible('[data-testid=club-off-page]') && /Indoor Padel Browns Bay isn.t on PadelMate right now/.test(await c.page.innerText('body')) && !!(await c.page.getAttribute('[data-testid=not-found-action]', 'href')))
+ok('Club link: an unknown club gets the PadelMate not-found page', (await visit(c.page, '/c/no-such-club')).status === 404 && await c.page.isVisible('[data-testid=not-found]') && /We couldn.t find that page/.test(await c.page.innerText('body')))
 ok('Poster: a club that is off has none', (await visit(c.page, '/c/auckland-brownsbay/poster')).status === 404)
 
 // The database itself refuses a player's booking at a club that is off.
@@ -42,7 +44,7 @@ ok('Switch on: Albany club link now works', (await visit(c.page, '/c/auckland-al
 ok('Switch on: Book now offers Albany', /Pacific Padel Albany/.test(await clubsOnBook()))
 await visit(o.page, '/platform')
 await o.page.click('[data-testid=club-set-off-auckland-albany]'); await o.page.waitForTimeout(1200)
-ok('Switch off: Albany is off again', !live('auckland-albany') && (await visit(c.page, '/c/auckland-albany')).status === 404)
+ok('Switch off: Albany is off again', !live('auckland-albany') && !!(await visit(c.page, '/c/auckland-albany')) && await c.page.isVisible('[data-testid=club-off-page]'))
 
 // Search and the Live filter.
 await o.page.fill('[data-testid=clubs-search]', 'perth')
