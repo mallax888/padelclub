@@ -10,6 +10,7 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { VENUES, getVenue } from '@/lib/venues'
 import { currencyForRegion } from '@/lib/currency'
 import { loadClubPlayers } from '@/lib/club-players-server'
+import ClubPicker from '@/components/ui/ClubPicker'
 import ClubPlayers from '@/components/players/ClubPlayers'
 import { effectivePlans, type Plan } from '@/lib/plan-rules'
 import { loadPlanRows } from '@/lib/club-plans'
@@ -78,14 +79,7 @@ export default async function PlayersPage({ searchParams }: { searchParams?: { v
         {/* Player cards */}
         {club ? (
           <div className="w-full lg:flex-1 min-w-0">
-            {club.choices.length > 1 && (
-              <div className="flex gap-2 mb-3 overflow-x-auto" data-testid="club-choices">
-                {club.choices.map(c => (
-                  <Link key={c.slug} href={`/players?venue=${c.slug}`} className="shrink-0 rounded-full px-4 py-2 text-[13px] font-extrabold"
-                    style={c.slug === club!.slug ? { background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' } : { color: 'var(--text-muted)', border: '1px solid var(--border)' }}>{c.name}</Link>
-                ))}
-              </div>
-            )}
+            {club.choices.length > 1 && <ClubPicker choices={club.choices} current={club.slug} hrefPrefix="/players?venue=" />}
             <ClubPlayers players={club.list} today={club.today} venueSlug={club.slug} club={club.name} currency={club.currency} showMoney={caller!.role === 'admin'} canMessage={caller!.role === 'admin'} contacts={club.contacts} contactInfo={club.contactInfo} canImport={caller!.role === 'admin'} emailReady={!!process.env.RESEND_API_KEY} plans={club.plans} initialSegment={searchParams?.seg} initialPlan={/^[a-z0-9_-]{1,40}$/i.test(searchParams?.plan ?? '') ? searchParams!.plan : undefined} />
           </div>
         ) : <PlayersDirectory players={players} />}
