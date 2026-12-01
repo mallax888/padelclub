@@ -55,11 +55,12 @@
 }
 .btn:hover { transform: translateY(-1px); }
 .btnGhost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
-.btnLime { background: var(--lime); color: var(--lime-ink); }
+/* .field a would otherwise make the text white on lime. */
+.btnLime, .field a.btnLime { background: var(--lime); color: var(--lime-ink); }
 .btnLime:hover { filter: brightness(1.08); }
 .btnLg { padding: 14px 24px; font-size: 14px; }
 /* The Sign in button in the header: a solid blue button people can find at a glance. */
-.btnNav { padding: 12px 26px; font-size: 15px; min-height: 44px; display: inline-flex; align-items: center; box-shadow: 0 6px 18px rgba(47, 112, 204, 0.35); }
+.btnNav { padding: 12px 26px; font-size: 15px; min-height: 44px; display: inline-flex; align-items: center; box-shadow: 0 6px 18px rgba(212, 245, 60, 0.25); }
 @media (max-width: 420px) { .btnNav { padding: 11px 20px; } }
 
 /* ---- Hero ---- */
