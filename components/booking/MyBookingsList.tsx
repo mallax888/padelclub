@@ -1,7 +1,6 @@
 'use client'
 
 import { clockAt, fmtClock, fmtClockRange, fmtUntil } from '@/lib/clock'
-import { GO } from '@/lib/accent'
 import { moneyVars } from '@/components/ui/MoneyBubble'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -29,6 +28,7 @@ import PushRemindersPrompt from '@/components/ui/PushRemindersPrompt'
 import BookedCelebration from '@/components/booking/BookedCelebration'
 import InviteShare from '@/components/invites/InviteShare'
 import { CourtTile } from '@/components/booking/BookingTicket'
+import PayButton, { DUE_CHIP } from '@/components/ui/PayButton'
 import PastHistory from '@/components/booking/PastHistory'
 import { buildPastHistory, type PastOwn, type PastShare } from '@/lib/past-history'
 
@@ -365,10 +365,7 @@ function ShareDeadlineBox({ booking, shares }: { booking: BookingWithCourt; shar
           ? <>Friends pay by <b style={{ color: 'var(--text-primary)' }}>{fmtWhen(sched.deadline, tz)}</b>. After that you can cover what is left ({amount}), or the court is released.</>
           : <><span className="block text-[17px] sm:text-[18px] font-extrabold" style={{ color: 'var(--open-text)' }}>{pending.length === 1 ? 'A share is' : `${pending.length} shares are`} still unpaid</span><span className="block text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>You can cover {pending.length === 1 ? 'it' : 'them'} for <b style={{ color: 'var(--text-primary)' }}>{amount}</b></span></>}
       </div>
-      <button onClick={cover} disabled={busy} className="rounded-full px-3.5 text-xs font-bold disabled:opacity-50 shrink-0 w-full sm:w-auto"
-        style={{ minHeight: 40, ...(urgent || !sched ? GO : { background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border)' }) }}>
-        {busy ? 'Opening…' : `Cover ${amount}`}
-      </button>
+      <div className="shrink-0 w-full sm:w-[200px]"><PayButton label="Cover the rest" amount={amount} onClick={cover} busy={busy} testId="share-cover" /></div>
     </div>
   )
 }
@@ -465,9 +462,8 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
     return { bar: 'var(--bg-raised)', text: w.kind === 'taken' ? 'Taken' : w.kind === 'past' ? 'Missed' : 'Skipped', pill: { bg: 'transparent', c: 'var(--text-subtle)', border: 'var(--border)' } }
   }
   const subOf = (w: WeekRow) => w.kind === 'paid' ? 'Paid' : w.kind === 'due' ? (w.payBy ? `Pay by ${fmtPayBy(w.payBy, tz)}` : 'Not paid yet') : w.kind === 'past' ? (w.bookingId ? 'Played' : 'Not played') : w.kind === 'taken' ? 'Already booked when you set it up' : 'Skipped'
-  const chip = nextDue ? { t: nextDue.payBy ? `Due ${new Intl.DateTimeFormat('en-NZ', { timeZone: tz, weekday: 'short' }).format(new Date(nextDue.payBy))}` : 'To pay', s: { background: 'var(--amber-muted)', color: 'var(--busy-amber)', border: '1px solid rgba(245,158,11,.45)' } }
+  const chip = nextDue ? { t: nextDue.payBy ? `Due ${new Intl.DateTimeFormat('en-NZ', { timeZone: tz, weekday: 'short' }).format(new Date(nextDue.payBy))}` : 'To pay', s: DUE_CHIP }
     : coming.some(w => w.kind === 'paid') ? { t: 'All paid', s: moneyVars('gain') } : null
-  const ghost = { borderRadius: 16, background: 'var(--bg-raised)', color: 'var(--text-primary)', borderColor: 'var(--border)', boxShadow: 'none' } as const
 
   return (
     <div className="rounded-[20px] p-4" data-testid="regular-series" style={{ background: 'var(--bg-surface)', border: `1px solid ${open ? 'rgba(127,176,255,.4)' : 'var(--border)'}`, boxShadow: 'var(--shadow-float)' }}>
@@ -504,7 +500,7 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
                   <span className="block text-[11.5px]" style={{ color: 'var(--text-muted)' }}>{subOf(w)}</span>
                 </span>
                 {w.kind === 'due' && w !== nextDue
-                  ? <button type="button" onClick={() => payWeek(w.bookingId)} disabled={paying !== null} className="text-[11.5px] font-black rounded-full px-3 py-1 whitespace-nowrap disabled:opacity-50" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} aria-label={`Pay for ${fmtShort(w.date)}`}>{paying === w.bookingId ? 'Opening…' : 'Pay this week'}</button>
+                  ? <PayButton size="small" label="Pay" amount={weekPrice > 0 ? formatPrice(weekPrice, currency) : null} onClick={() => payWeek(w.bookingId)} busy={paying === w.bookingId} disabled={paying !== null} ariaLabel={`Pay for ${fmtShort(w.date)}`} />
                   : <span className="text-[11px] font-bold rounded-full px-2.5 py-0.5 whitespace-nowrap" style={{ background: l.pill.bg, color: l.pill.c, border: `1px solid ${l.pill.border}` }}>{l.text}</span>}
               </div>
             )
@@ -514,13 +510,9 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
 
       {nextDue && (
         <div className={`grid gap-2.5 mt-3 ${prepayOn && dueWeeks.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
-          <button type="button" onClick={() => payWeek(nextDue.bookingId)} disabled={paying !== null || payingAll} className="btn-main btn-main-lime disabled:opacity-50 flex-col leading-tight" style={{ borderRadius: 16 }} data-testid="regular-pay-next">
-            {paying === nextDue.bookingId ? 'Opening payment…' : <><span>Pay {fmtShort(nextDue.date).replace(/^(\w+),? /, '$1 ')}</span>{weekPrice > 0 && <span className="text-[11.5px] font-extrabold opacity-75">{formatPrice(weekPrice, currency)}</span>}</>}
-          </button>
+          <PayButton label={`Pay ${fmtShort(nextDue.date).replace(/^(\w+),? /, '$1 ')}`} amount={weekPrice > 0 ? formatPrice(weekPrice, currency) : null} onClick={() => payWeek(nextDue.bookingId)} busy={paying === nextDue.bookingId} disabled={paying !== null || payingAll} testId="regular-pay-next" />
           {prepayOn && dueWeeks.length > 1 && (
-            <button type="button" onClick={payAll} disabled={payingAll || paying !== null} className="btn-main disabled:opacity-50 flex-col leading-tight" style={ghost} data-testid="pay-all-due">
-              {payingAll ? 'Opening payment…' : <><span>Pay all {dueWeeks.length} weeks</span>{weekPrice > 0 && <span className="text-[11.5px] font-extrabold opacity-75">{formatPrice(weekPrice * dueWeeks.length, currency)}</span>}</>}
-            </button>
+            <PayButton variant="other" label={`Pay all ${dueWeeks.length} weeks`} amount={weekPrice > 0 ? formatPrice(weekPrice * dueWeeks.length, currency) : null} onClick={payAll} busy={payingAll} disabled={paying !== null} testId="pay-all-due" />
           )}
         </div>
       )}
@@ -806,10 +798,7 @@ function MyBookingsListInner({
                     <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{court} · {date} · {time}</div>
                     {sharesOn && !s.bookings?.share_deadline_exempt && s.bookings?.date && s.bookings.start_time && <ShareDeadlineHint date={s.bookings.date} startTime={s.bookings.start_time} createdAt={s.bookings.created_at} venueSlug={s.bookings.courts?.venue_slug} />}
                   </div>
-                  <button
-                    className="text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0"
-                    style={{ background: 'var(--brand-crimson)', color: '#fff' }}
-                    disabled={payingSplit === s.id}
+                  <PayButton size="small" className="shrink-0" label="Pay" amount={formatPrice(s.amount_nzd, splitCurrency)} busy={payingSplit === s.id}
                     onClick={async () => {
                       setPayingSplit(s.id)
                       const court = s.bookings?.courts?.name ?? 'Court'
@@ -824,10 +813,7 @@ function MyBookingsListInner({
                       const { url, error } = await res.json()
                       if (error) { toast.error(error); setPayingSplit(null); return }
                       window.location.href = url
-                    }}
-                  >
-                    {payingSplit === s.id ? 'Loading...' : `Pay ${formatPrice(s.amount_nzd, splitCurrency)}`}
-                  </button>
+                    }} />
                 </div>
               )
             })}
@@ -994,7 +980,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
       : needsPay ? { text: splits.length > 0 ? 'Pay your share' : 'Pay by ' + fmtPayBy(b.pay_by as string, timezoneForVenueSlug((b.courts as any)?.venue_slug)), kind: 'owe' }
       : b.regular_id ? { text: 'Every week', kind: 'reg' }
       : b.stripe_payment_id ? { text: 'Paid', kind: 'paid' } : null
-    const chipStyle = chip?.kind === 'owe' ? { background: '#d4f53c', color: '#17240a' }
+    const chipStyle = chip?.kind === 'owe' ? DUE_CHIP
       : chip?.kind === 'reg' ? { background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }
       : moneyVars('gain')
     // Today's game is lit white (the same today as the Board), and says so.
@@ -1090,7 +1076,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             {!past && b.status === 'confirmed' && !b.stripe_payment_id && b.pay_by && (
               <>
                 <div className="text-[11px] font-bold" style={{ color: 'var(--brand-yellow)' }}>Pay by {fmtPayBy(b.pay_by, timezoneForVenueSlug((b.courts as any)?.venue_slug))}</div>
-                <button onClick={payNow} disabled={paying} className="rounded-full px-3 text-xs font-bold disabled:opacity-50" style={{ minHeight: 36, background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>{paying ? 'Opening…' : 'Pay now'}</button>
+                <PayButton size="small" label="Pay" amount={formatPrice(yourShare ?? b.price_nzd, bookingCurrency)} onClick={payNow} busy={paying} testId="booking-pay" />
               </>
             )}
           </div>
@@ -1230,9 +1216,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
           {!past && b.status === 'confirmed' && !b.stripe_payment_id && b.pay_by && (
             <>
               <div className="text-[10px] font-bold" style={{ color: 'var(--brand-yellow)' }}>Pay by {fmtPayBy(b.pay_by, timezoneForVenueSlug((b.courts as any)?.venue_slug))}</div>
-              <button onClick={payNow} disabled={paying} className="rounded-full px-3 text-xs font-bold disabled:opacity-50" style={{ minHeight: 36, background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>
-                {paying ? 'Opening…' : 'Pay now'}
-              </button>
+              <PayButton size="small" label="Pay" amount={formatPrice(yourShare ?? b.price_nzd, bookingCurrency)} onClick={payNow} busy={paying} testId="booking-pay" />
             </>
           )}
         </div>

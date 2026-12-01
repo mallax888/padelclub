@@ -19,6 +19,7 @@ import { CLOSED_SHORT, closedLine, isOpenForBooking, weekFor, type VenueSettings
 import { currencyForRegion, formatPrice } from '@/lib/currency'
 import { isPeakTime, computeCourtPrice, basePricePerHour } from '@/lib/pricing'
 import type { PriceTest } from '@/lib/price-tests'
+import PayButton from '@/components/ui/PayButton'
 import { bestOfferFor, priceWithOffer, type OfferLite } from '@/lib/offer-rules'
 import { BookRow } from '@/components/booking/BookCards'
 import { memberDiscount, memberWindowDays, effectivePlans, planOf, type PlanRow } from '@/lib/plan-rules'
@@ -1766,25 +1767,7 @@ export default function BookingFlow({
           </div>
 
 
-          <button className="w-full py-4 rounded-xl transition-all flex items-center justify-center gap-2"
-            style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)', boxShadow: 'var(--glow-primary)' }}
-            disabled={submitting} onClick={handleConfirm}>
-            {submitting ? (
-              <span className="text-lg font-extrabold">Confirming…</span>
-            ) : (
-              <>
-                {/* The amount is what someone is deciding on, so it leads: "Pay"
-                    steps back to a spaced-out label and the number carries the
-                    button. Manrope is loaded at 600/700/800 (app/layout.tsx), so
-                    800 is as heavy as this can go without adding a weight. */}
-                <span className="text-[17px] leading-none font-bold uppercase" style={{ letterSpacing: '0.14em', opacity: 0.8 }}>Pay</span>
-                <span className="text-[42px] leading-none" style={{ fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 800, letterSpacing: '-0.03em' }}>
-                  {formatPrice(payNowCents / 100, currency)}
-                </span>
-                <span className="text-[22px] leading-none font-extrabold">→</span>
-              </>
-            )}
-          </button>
+          <PayButton label="Pay now" amount={formatPrice(payNowCents / 100, currency)} onClick={handleConfirm} busy={submitting} busyText="Confirming…" testId="booking-pay-now" ariaLabel={`Pay ${formatPrice(payNowCents / 100, currency)}`} />
           {regular && regularBookable.length > 0 && date && (() => {
             const day = weekdayPlural(date).slice(0, -1), days = weekdayPlural(date), n = regularBookable.length
             return (

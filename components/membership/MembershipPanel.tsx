@@ -15,6 +15,7 @@ import { bookAhead, planLines, planOf, type Plan } from '@/lib/plan-rules'
 import { CREDIT_PACKS } from '@/lib/creditPacks'
 import type { SavingsLine } from '@/lib/plan-savings'
 import { Hero, NumTile, Pill, SectionLabel, cardStyle } from '@/components/ui/BoardBits'
+import PayButton from '@/components/ui/PayButton'
 
 export default function MembershipPanel({
   profile,
@@ -176,22 +177,26 @@ export default function MembershipPanel({
                   </li>
                 ))}
               </ul>
-              <button
-                className={isCurrent ? 'btn-main btn-main-quiet mt-4' : 'btn-main btn-main-lime mt-4'}
-                disabled={isCurrent || upgrading}
-                style={{
-                  cursor: isCurrent ? 'default' : 'pointer',
-                  // Your plan is the white pill.
-                  background: isCurrent ? 'var(--today-block-bg)' : undefined,
-                  color: isCurrent ? 'var(--today-block-fg)' : undefined,
-                  borderColor: isCurrent ? 'transparent' : undefined,
-                  boxShadow: isCurrent ? 'var(--today-block-shadow)' : undefined,
-                  opacity: 1,
-                }}
-                onClick={() => handleUpgrade(mem.key)}
+              {isCurrent ? (
+                <button
+                  className={isCurrent ? 'btn-main btn-main-quiet mt-4' : 'btn-main btn-main-lime mt-4'}
+                  disabled={isCurrent || upgrading}
+                  style={{
+                    cursor: isCurrent ? 'default' : 'pointer',
+                    // Your plan is the white pill.
+                    background: isCurrent ? 'var(--today-block-bg)' : undefined,
+                    color: isCurrent ? 'var(--today-block-fg)' : undefined,
+                    borderColor: isCurrent ? 'transparent' : undefined,
+                    boxShadow: isCurrent ? 'var(--today-block-shadow)' : undefined,
+                    opacity: 1,
+                  }}
+                  onClick={() => handleUpgrade(mem.key)}
               >
-                {isCurrent ? '✓ Your plan' : `Choose ${mem.name}`}
-              </button>
+                  {isCurrent ? '✓ Your plan' : `Choose ${mem.name}`}
+                </button>
+              ) : (
+                <PayButton className="mt-4" label={`Choose ${mem.name}`} amount={mem.price === 0 ? null : `${formatPrice(mem.price, memberCurrency)} a month`} onClick={() => handleUpgrade(mem.key)} disabled={upgrading} testId="plan-pay" />
+              )}
             </div>
           )
         })}
@@ -234,9 +239,7 @@ export default function MembershipPanel({
             {CREDIT_PACKS.find(p => p.id === selectedPack)?.sessions} sessions for{' '}
             {formatPrice(localPriceFromNzd(CREDIT_PACKS.find(p => p.id === selectedPack)?.priceNzd ?? 0, memberCurrency), memberCurrency)}
           </div>
-          <button className="btn-main btn-main-lime w-auto px-5" disabled={purchasing} onClick={handlePurchase}>
-            {purchasing ? 'Processing…' : 'Buy this pack'}
-          </button>
+          <div className="w-[190px] shrink-0"><PayButton label="Buy this pack" amount={formatPrice(localPriceFromNzd(CREDIT_PACKS.find(p => p.id === selectedPack)?.priceNzd ?? 0, memberCurrency), memberCurrency)} onClick={handlePurchase} busy={purchasing} testId="pack-pay" /></div>
         </div>
       )}
 

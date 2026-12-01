@@ -7,6 +7,7 @@ import { countdownLabel, dayWord, greetingFor, inDays, weekStrip, levelText, map
 import { Avatars, CourtTile } from '@/components/booking/BookingTicket'
 import GameCountdown from '@/components/home/GameCountdown'
 import NextGameCourt from '@/components/home/NextGameCourt'
+import { DUE_CHIP } from '@/components/ui/PayButton'
 
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
 const label = { letterSpacing: '0.14em', color: 'var(--text-subtle)' } as const
@@ -121,7 +122,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                 <div className="flex flex-wrap gap-1.5 px-1.5 pt-2" data-testid="share-chips">
                   {chips.map(c => (
                     <span key={c.text} className="text-[11px] font-extrabold rounded-full px-2.5 py-1"
-                      style={c.paid ? { background: 'var(--brand-green-muted)', color: 'var(--brand-green)' } : { background: BALL, color: INK }}>{c.text}</span>
+                      style={c.paid ? { background: 'var(--brand-green-muted)', color: 'var(--brand-green)', border: '1px solid rgba(34,176,108,.45)' } : DUE_CHIP}>{c.text}</span>
                   ))}
                 </div>
               )}
@@ -262,7 +263,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                         <span className="min-w-0 flex-1 truncate text-[14.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}>
                           {b.courts?.name ?? 'Court'} <span className="font-semibold" style={{ color: 'var(--text-subtle)' }}>· {b.regular_id ? 'Every week · ' : ''}{fmtClock(b.start_time)}{v && v.slug !== homeSlug ? ` · ${v.name}` : ''}</span>
                         </span>
-                        {owes && <span className="shrink-0 text-[11px] font-black rounded-full px-2.5 py-1 whitespace-nowrap" style={{ background: BALL, color: INK }}>Pay your share</span>}
+                        {owes && <span className="shrink-0 text-[11px] font-black rounded-full px-2.5 py-1 whitespace-nowrap" style={DUE_CHIP}>Pay your share</span>}
                         <span className="shrink-0 text-[12px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }} data-testid="coming-up-in">{inDays(b.date, todayDate)}</span>
                       </Link>
                     )
