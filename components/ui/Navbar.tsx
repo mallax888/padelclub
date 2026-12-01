@@ -223,6 +223,29 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
   // With the sidebar on screen, chat lives in it (beside light/dark and the bell) instead of a round button floating
   // over the page, which sat on top of whatever was at the bottom right (Today's Pie / Graph switch).
   useEffect(() => { document.body.classList.add('has-sidebar'); return () => document.body.classList.remove('has-sidebar') }, [])
+  // iPhones: after typing (the keyboard closes) Safari can leave the bottom tab bar where the keyboard's top edge was,
+  // half way up the screen, until something makes it redraw. When the keyboard goes or the screen size changes, drop the
+  // bar's layer, let it lay out again, and nudge the page so it is drawn back at the bottom.
+  const tabBar = useRef<HTMLElement>(null)
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined
+    const reseat = () => {
+      if (t) clearTimeout(t)
+      t = setTimeout(() => {
+        const el = tabBar.current
+        if (!el) return
+        el.style.transform = 'none'; el.style.webkitTransform = 'none'
+        void el.offsetHeight
+        el.style.transform = 'translateZ(0)'; el.style.webkitTransform = 'translateZ(0)'
+        window.scrollTo(window.scrollX, window.scrollY)
+      }, 120)
+    }
+    const vv = window.visualViewport
+    document.addEventListener('focusout', reseat)
+    vv?.addEventListener('resize', reseat)
+    window.addEventListener('orientationchange', reseat)
+    return () => { if (t) clearTimeout(t); document.removeEventListener('focusout', reseat); vv?.removeEventListener('resize', reseat); window.removeEventListener('orientationchange', reseat) }
+  }, [])
   useEffect(() => {
     const on = (e: Event) => { const t = (e as CustomEvent).detail; if (typeof t === 'string') setTabParam(t) }
     window.addEventListener('padelmate:tab', on)
@@ -296,7 +319,7 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
       </nav>
 
       {/* Mobile bottom tab bar: docked flush with the bottom of the screen (not floating), solid, with a thin top line */}
-      <nav className="fixed left-0 right-0 bottom-0 z-40 md:hidden flex items-center justify-around gap-0.5 px-1.5 pt-2"
+      <nav ref={tabBar} data-testid="tab-bar" className="fixed left-0 right-0 bottom-0 z-40 md:hidden flex items-center justify-around gap-0.5 px-1.5 pt-2"
         style={{
           paddingBottom: 'calc(10px + env(safe-area-inset-bottom))',
           background: 'var(--bg-surface)',
