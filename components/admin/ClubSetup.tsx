@@ -375,9 +375,6 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
               <RunningCostsSettings venueSlug={venue.slug} costs={runningCosts} currency={currency} />
               <ClubPayouts venueSlug={venue.slug} returning={stripeReturn} />
             </div>
-            <div className="lg:col-span-2 flex justify-end">
-              <button type="button" onClick={() => router.push(`/admin/today?venue=${encodeURIComponent(venue.slug)}`)} className="btn btn-primary btn-sm">Done</button>
-            </div>
           </div>
         )}
 
