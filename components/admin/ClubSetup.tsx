@@ -226,8 +226,8 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
       <div className="flex items-center gap-3">
         <span className="min-w-0">
           <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Gift cards</span>
-          <span className="block text-[26px] font-black leading-tight mt-1" style={{ letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>{giftCards ? 'On' : 'Off'}</span>
-          <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{giftCards ? 'Players can buy gift cards for your club. At Christmas they see a card on Home.' : 'Nobody can buy a gift card for your club. Cards already sold still work.'}</span>
+          <span className="block text-[26px] font-black leading-tight mt-1" style={{ letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>{giftCards ? 'On' : 'Off'} <span className="text-[14px] font-bold" style={{ letterSpacing: 0, color: 'var(--text-muted)' }}>at {venue.name}</span></span>
+          <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{giftCards ? `Players can buy gift cards for ${venue.name}. At Christmas its players see a card on Home.` : `Nobody can buy a gift card for ${venue.name}. Cards already sold still work.`} Each club has its own switch.</span>
         </span>
         <span className="ml-auto">
           <Switch on={giftCards} label="Gift cards" disabled={busy}
