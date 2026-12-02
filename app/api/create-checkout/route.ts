@@ -54,6 +54,7 @@ export async function POST(request: Request) {
       .from('booking_splits')
       .select('id', { count: 'exact', head: true })
       .eq('booking_id', bookingId)
+      .or('status.neq.paid,amount_nzd.gt.0')
     const safeSplitCount = (splitRowCount ?? 0) + 1
 
     const shareCents = bookerShareCents(verified.verifiedPrice, safeSplitCount)

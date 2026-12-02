@@ -1,8 +1,8 @@
 // Inviting a mate from Home. Cara has paid for a whole court; she taps a dashed seat on her next game, gets a link
-// with nothing to pay, and Ben joins free and shows on her court. Her own price never changes. The invite is refused
-// while a friend still owes a share, on a court not paid for yet, and on someone else's booking. Cancelling the court
+// with nothing to pay, and Ben joins free and shows on her court. Her own price never changes. The invite works while a friend
+// still owes a share (their share doesn't change), and is refused on a court not paid for yet or someone else's booking. Cancelling the court
 // takes the free seat with it.
-import { chromium, open, visit, ok, done, PEOPLE } from './kit.mjs'
+import { chromium, open, visit, ok, done, PEOPLE, BASE } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-F', '|', '-c', q]).toString().trim()
 const pick = out => out.split('\n').find(l => /^[0-9a-f-]{36}$/.test(l))
@@ -10,9 +10,9 @@ const clean = () => sql(`delete from booking_splits where booking_id in (select 
 clean()
 const court = n => sql(`select id from courts where venue_slug = 'auckland-takapuna' and name = 'Court ${n}' limit 1`)
 const book = (who, n, day, time, paid) => pick(sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes, stripe_payment_id)
-  values ('${PEOPLE[who].id}', '${court(n)}', current_date + ${day}, '${time}', (time '${time}' + interval '1 hour'), 60, 'confirmed', 88, 'card', 'free-invite', ${paid ? `'pi_free_${who}_${n}'` : 'null'}) returning id`))
+  values ('${PEOPLE[who].id}', '${court(n)}', ((now() at time zone 'Pacific/Auckland')::date + ${day}), '${time}', (time '${time}' + interval '1 hour'), 60, 'confirmed', 88, 'card', 'free-invite', ${paid ? `'pi_free_${who}_${n}'` : 'null'}) returning id`))
 // Cara's next game: tomorrow at 6 am, the earliest she has.
-sql(`update bookings set status = 'cancelled' where user_id = '${PEOPLE.cara.id}' and date = current_date + 1 and start_time < '06:30' and notes is distinct from 'free-invite'`)
+sql(`update bookings set status = 'cancelled' where user_id = '${PEOPLE.cara.id}' and status = 'confirmed' and (date <= (now() at time zone 'Pacific/Auckland')::date + 1) and notes is distinct from 'free-invite'`)
 const mine = book('cara', 3, 1, '06:00', true)
 const b = await chromium.launch()
 try {
@@ -54,7 +54,15 @@ try {
   const bens = book('ben', 2, 4, '07:00', true)
   const ask = id => p.evaluate(async id => { const r = await fetch('/api/invites/seat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bookingId: id }) }); return r.status + ' ' + ((await r.json()).error ?? '') }, id)
   const r1 = await ask(owes), r2 = await ask(unpaid), r3 = await ask(bens)
-  ok('Refused while a friend still owes a share', r1.startsWith('400') && /paid their share/.test(r1), r1)
+  ok('Allowed while a friend still owes a share', r1.startsWith('200'), r1)
+  // …and Alice still owes exactly half: the free seat doesn't count in anyone's share.
+  const al = await open(b, 'alice')
+  const owedSplit = sql(`select id from booking_splits where booking_id = '${owes}' and user_id = '${PEOPLE.alice.id}'`)
+  await al.page.goto(`${BASE}/mybookings`)
+  await al.page.evaluate(async id => fetch('/api/pay-split', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ splitId: id }) }), owedSplit)
+  const [owedNow, courtNow] = sql(`select s.amount_nzd || '|' || b.price_nzd from booking_splits s join bookings b on b.id = s.booking_id where s.id = '${owedSplit}'`).split('|').map(Number)
+  ok('…and the friend who owes still owes half the court (the free seat isn\'t counted)', Math.abs(owedNow - courtNow / 2) < 0.01, `${owedNow} of ${courtNow}`)
+  await al.ctx.close()
   ok('Refused on a court not paid for yet', r2.startsWith('400') && /Pay for the court first/.test(r2), r2)
   ok('Refused on someone else\'s booking', r3.startsWith('403'), r3)
 

@@ -123,8 +123,9 @@ export async function coverQuote(admin: Admin, bookingId: string): Promise<{ pri
   const db: any = admin
   const { data: booking } = await db.from('bookings').select('id, user_id, status, price_nzd, court_id, date, start_time, courts(venue_slug, name, type)').eq('id', bookingId).maybeSingle()
   if (!booking) return null
-  const { data: rows } = await db.from('booking_splits').select('id, status').eq('booking_id', bookingId)
-  const all = (rows ?? []) as any[]
+  const { data: rows } = await db.from('booking_splits').select('id, status, amount_nzd').eq('booking_id', bookingId)
+  // Free seats carry no share, so they never change what covering costs.
+  const all = ((rows ?? []) as any[]).filter(r => !(r.status === 'paid' && Number(r.amount_nzd) === 0))
   const unpaid = unpaidShares(all)
   const cents = coverCents(Number(booking.price_nzd), all.length, unpaid.length)
   return { price: Number(booking.price_nzd), cents, perShareCents: unpaid.length ? cents / unpaid.length : 0, splitIds: unpaid.map(r => r.id), venueSlug: booking.courts?.venue_slug ?? null, booking }

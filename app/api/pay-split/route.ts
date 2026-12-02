@@ -59,6 +59,8 @@ export async function POST(request: Request) {
       .from('booking_splits')
       .select('id', { count: 'exact', head: true })
       .eq('booking_id', split.booking_id)
+      // Free seats (a mate the booker brought along on a court they'd paid for) carry no share.
+      .or('status.neq.paid,amount_nzd.gt.0')
     const totalShares = (count ?? 0) + 1 // +1 for the original booker
     // Round in cents, not dollars. Math.round(price / shares) on its own
     // rounded every share to a whole dollar, so a real share of $29.67 was
