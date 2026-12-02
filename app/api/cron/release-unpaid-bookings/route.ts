@@ -5,6 +5,8 @@ import { reportMoneyIssue } from '@/lib/report'
 import { notifyWaitlistForBookings } from '@/lib/waitlist'
 import { columnMissing, releaseOverdueRegularWeeks, sendRegularReminders } from '@/lib/regulars'
 import { processShareDeadlines } from '@/lib/shares'
+import { sendDueGiftCards } from '@/lib/gift-cards-server'
+import { getAppUrl } from '@/lib/env'
 
 const HOLD_MINUTES = 20
 
@@ -69,8 +71,12 @@ export async function GET(request: Request) {
     console.error('Share deadline step failed:', err)
   }
 
+  // Gift cards whose day has come (the gift card job does this too; this catches any it missed).
+  let giftsSent = 0
+  try { giftsSent = await sendDueGiftCards(supabase, getAppUrl(request)) } catch (err) { console.error('Gift card step failed:', err) }
+
   if (!staleBookings || staleBookings.length === 0) {
-    return NextResponse.json({ released: 0, regulars, shares })
+    return NextResponse.json({ released: 0, regulars, shares, giftsSent })
   }
 
   const bookingIds = staleBookings.map(b => b.id)
@@ -128,6 +134,7 @@ export async function GET(request: Request) {
     regulars,
     shares,
     sharesRefunded,
+    giftsSent,
     bookingIds: (cancelled ?? []).map(b => b.id),
   })
 }

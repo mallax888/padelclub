@@ -1,0 +1,87 @@
+'use client'
+// Give padel: buy a gift card for one club. The club (it opens on your own), how much, who it's for and a message,
+// and when it's emailed. Paid on the blue PAY button, like everything else.
+import { useState } from 'react'
+import toast from 'react-hot-toast'
+import ClubPicker from '@/components/ui/ClubPicker'
+import PayButton from '@/components/ui/PayButton'
+import { Choice, SheetLabel } from '@/components/ui/Sheet'
+import { GIFT_AMOUNTS, GIFT_MAX, GIFT_MIN, validGiftAmount } from '@/lib/gift-cards'
+import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
+import type { TreeClub } from '@/lib/club-tree'
+
+type When = 'now' | 'christmas' | 'day'
+
+export default function GiftBuy({ clubs, initialClub, today, christmas }: { clubs: TreeClub[]; initialClub: string; today: string; christmas: string | null }) {
+  const [club, setClub] = useState(initialClub)
+  const [preset, setPreset] = useState<number | 'other'>(100)
+  const [other, setOther] = useState('')
+  const [toName, setToName] = useState('')
+  const [toEmail, setToEmail] = useState('')
+  const [message, setMessage] = useState('')
+  const [when, setWhen] = useState<When>(christmas ? 'christmas' : 'now')
+  const [day, setDay] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const amount = preset === 'other' ? validGiftAmount(other) : preset
+  const currency = currencyForVenueSlug(club)
+  const yearOn = `${Number(today.slice(0, 4)) + 1}${today.slice(4)}`
+
+  async function pay() {
+    if (!club) return toast.error('Pick a club')
+    if (amount === null) return toast.error(`Pick an amount from ${formatPrice(GIFT_MIN, currency).replace(/\.00$/, '')} to ${formatPrice(GIFT_MAX, currency).replace(/\.00$/, '')}`)
+    if (!toName.trim()) return toast.error('Who is it for?')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(toEmail.trim())) return toast.error('Add their email, so we can send it')
+    if (when === 'day' && !day) return toast.error('Pick the day it arrives')
+    setBusy(true)
+    const res = await fetch('/api/gift-cards', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ venueSlug: club, amount, toName, toEmail, message, when, sendOn: day }),
+    }).catch(() => null)
+    const body = res ? await res.json().catch(() => ({})) : {}
+    if (res?.ok && body.url) { window.location.href = body.url; return }
+    toast.error(body.error ?? 'Could not open the payment. Please try again.')
+    setBusy(false)
+  }
+
+  return (
+    <div data-testid="gift-buy">
+      <SheetLabel>For which club</SheetLabel>
+      <ClubPicker choices={clubs} current={club} onPick={setClub} className="mb-0" testId="gift-club" />
+
+      <SheetLabel>How much</SheetLabel>
+      <div className="flex flex-wrap gap-2">
+        {GIFT_AMOUNTS.map(a => <Choice key={a} on={preset === a} onClick={() => setPreset(a)} testId={`gift-amount-${a}`}>{formatPrice(a, currency).replace(/\.00$/, '')}</Choice>)}
+        <Choice on={preset === 'other'} onClick={() => setPreset('other')} testId="gift-amount-other">Other</Choice>
+      </div>
+      {preset === 'other' && (
+        <input className="input mt-2.5 max-w-[200px]" inputMode="numeric" placeholder={`${GIFT_MIN} to ${GIFT_MAX}`} value={other}
+          onChange={e => setOther(e.target.value.replace(/[^\d]/g, '').slice(0, 4))} aria-label="Amount" data-testid="gift-amount-input" />
+      )}
+
+      <SheetLabel>Who it&apos;s for</SheetLabel>
+      <div className="grid gap-2.5">
+        <input className="input" placeholder="Their name" value={toName} onChange={e => setToName(e.target.value)} maxLength={60} aria-label="Their name" data-testid="gift-to-name" />
+        <input className="input" type="email" placeholder="Their email" value={toEmail} onChange={e => setToEmail(e.target.value)} maxLength={200} aria-label="Their email" data-testid="gift-to-email" />
+        <textarea className="input" rows={2} placeholder="A message (optional)" value={message} onChange={e => setMessage(e.target.value)} maxLength={300} aria-label="A message" data-testid="gift-message" />
+      </div>
+
+      <SheetLabel>When it arrives</SheetLabel>
+      <div className="flex flex-wrap gap-2">
+        <Choice on={when === 'now'} onClick={() => setWhen('now')} testId="gift-when-now">Now</Choice>
+        {christmas && <Choice on={when === 'christmas'} onClick={() => setWhen('christmas')} testId="gift-when-christmas">Christmas morning</Choice>}
+        <Choice on={when === 'day'} onClick={() => setWhen('day')} testId="gift-when-day">Pick a day</Choice>
+      </div>
+      {when === 'day' && (
+        <input className="input mt-2.5 max-w-[220px]" type="date" min={today} max={yearOn} value={day} onChange={e => setDay(e.target.value)} aria-label="The day it arrives" data-testid="gift-day" />
+      )}
+      <p className="text-[12.5px] mt-2" style={{ color: 'var(--text-muted)' }}>
+        {when === 'now' ? 'We email it as soon as you have paid.' : when === 'christmas' ? 'We email it on Christmas morning.' : 'We email it on the morning of that day.'} It lasts 3 years.
+      </p>
+
+      <div className="mt-6">
+        <PayButton amount={amount !== null ? formatPrice(amount, currency) : null} onClick={pay} busy={busy} testId="gift-pay" />
+      </div>
+    </div>
+  )
+}

@@ -16,6 +16,7 @@ import { CREDIT_PACKS } from '@/lib/creditPacks'
 import type { SavingsLine } from '@/lib/plan-savings'
 import { Hero, NumTile, Pill, SectionLabel, cardStyle } from '@/components/ui/BoardBits'
 import PayButton from '@/components/ui/PayButton'
+import { GiftBalances, type WalletLine } from '@/components/gift/GiftWallet'
 
 export default function MembershipPanel({
   profile,
@@ -23,7 +24,10 @@ export default function MembershipPanel({
   plans,
   clubName = null,
   savings = null,
+  giftLines = [],
 }: {
+  // Gift credit, per club (gift cards added to this account).
+  giftLines?: WalletLine[]
   profile: Profile
   transactions: CreditTransaction[]
   // The plans the member's home club offers, and that club's name.
@@ -126,6 +130,13 @@ export default function MembershipPanel({
           </div>
         </div>
       </Hero>
+
+      {giftLines.length > 0 && (
+        <div className="mb-6">
+          <GiftBalances lines={giftLines} />
+          <a href="/gift" className="inline-block text-[12.5px] font-bold mt-2" style={{ color: 'var(--brand-primary-text)' }}>Gift cards ›</a>
+        </div>
+      )}
 
       {savings && (
         <div className="rounded-[20px] px-4 py-3.5 mb-6" data-testid="plan-savings"

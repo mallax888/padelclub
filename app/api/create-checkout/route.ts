@@ -3,10 +3,12 @@ import { createCheckout, paymentTarget } from '@/lib/club-payments'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { verifyAndCorrectBookingPrice } from '@/lib/booking-price'
-import { currencyForRegion } from '@/lib/currency'
+import { currencyForRegion, formatPrice } from '@/lib/currency'
 import { getVenue } from '@/lib/venues'
 import { getAppUrl } from '@/lib/env'
 import { bookerShareCents } from '@/lib/share-rules'
+import { holdGift, releaseGiftHolds, settleGift } from '@/lib/gift-cards-server'
+import { sendPaidBookingEmail } from '@/lib/booking-email'
 
 export async function POST(request: Request) {
   try {
@@ -15,7 +17,7 @@ export async function POST(request: Request) {
     if (!session) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
-    const { bookingId, courtName, date, time } = await request.json()
+    const { bookingId, courtName, date, time, useGift } = await request.json()
 
     const admin = createAdminClient()
     const verified = await verifyAndCorrectBookingPrice(admin, bookingId)
@@ -35,7 +37,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'This booking has been cancelled.' }, { status: 400 })
     }
 
-    const { data: booking } = await admin.from('bookings').select('court_id').eq('id', bookingId).single()
+    const { data: booking } = await (admin as any).from('bookings').select('court_id, pay_by, payment_method').eq('id', bookingId).single()
     const { data: court } = booking ? await admin.from('courts').select('venue_slug').eq('id', booking.court_id).single() : { data: null }
     const region = court?.venue_slug ? getVenue(court.venue_slug).region : undefined
     const currency = currencyForRegion(region)
@@ -54,7 +56,26 @@ export async function POST(request: Request) {
       .eq('booking_id', bookingId)
     const safeSplitCount = (splitRowCount ?? 0) + 1
 
-    const unitAmount = bookerShareCents(verified.verifiedPrice, safeSplitCount)
+    const shareCents = bookerShareCents(verified.verifiedPrice, safeSplitCount)
+    // Gift credit at this club comes off first (the player can switch it off). A week of a weekly regular is paid
+    // by card only. Paying again without it gives back anything an earlier try held.
+    const giftCents = useGift === true && court?.venue_slug && !booking?.pay_by && booking?.payment_method === 'card'
+      ? await holdGift(admin, session.user.id, court.venue_slug, bookingId, shareCents)
+      : (await releaseGiftHolds(admin, bookingId), 0)
+    if (giftCents > 0 && giftCents >= shareCents) {
+      // All of it paid with gift credit: no card payment at all.
+      const { data: done } = await (admin as any).from('bookings').update({ payment_method: 'gift', gift_cents: giftCents })
+        .eq('id', bookingId).is('stripe_payment_id', null).eq('status', 'confirmed').eq('payment_method', 'card').select('id').maybeSingle()
+      if (!done) {
+        await releaseGiftHolds(admin, bookingId)
+        return NextResponse.json({ error: 'This booking can no longer be paid. Please book again.' }, { status: 409 })
+      }
+      await settleGift(admin, bookingId)
+      await sendPaidBookingEmail(admin, bookingId, getAppUrl(request), 'paid with gift credit')
+      return NextResponse.json({ paid: true, url: `${getAppUrl(request)}/mybookings?payment=success` })
+    }
+    const unitAmount = shareCents - giftCents
+    const giftNote = giftCents > 0 ? ` · ${formatPrice(giftCents / 100, currency)} gift credit used` : ''
     const target = await paymentTarget(admin, court?.venue_slug, unitAmount)
     const checkoutSession = await createCheckout({
       payment_method_types: ['card'],
@@ -64,7 +85,7 @@ export async function POST(request: Request) {
             currency,
             product_data: {
               name: `${courtName} — ${date}`,
-              description: `${time} · Split between ${safeSplitCount} players`,
+              description: `${time} · Split between ${safeSplitCount} players${giftNote}`,
             },
             unit_amount: unitAmount,
           },
@@ -78,6 +99,7 @@ export async function POST(request: Request) {
         bookingId,
         userId: session.user.id,
         splitCount: String(safeSplitCount),
+        ...(giftCents > 0 ? { giftCents: String(giftCents) } : {}),
       },
     }, target)
     return NextResponse.json({ url: checkoutSession.url })

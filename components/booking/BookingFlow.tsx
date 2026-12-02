@@ -20,6 +20,7 @@ import { currencyForRegion, formatPrice } from '@/lib/currency'
 import { isPeakTime, computeCourtPrice, basePricePerHour } from '@/lib/pricing'
 import type { PriceTest } from '@/lib/price-tests'
 import PayButton from '@/components/ui/PayButton'
+import { giftToApply } from '@/lib/gift-cards'
 import { bestOfferFor, priceWithOffer, type OfferLite } from '@/lib/offer-rules'
 import { BookRow } from '@/components/booking/BookCards'
 import { memberDiscount, memberWindowDays, effectivePlans, planOf, type PlanRow } from '@/lib/plan-rules'
@@ -283,6 +284,14 @@ export default function BookingFlow({
     return () => { clearTimeout(timer); controller.abort() }
   }, [playerQuery])
   const [submitting, setSubmitting] = useState(false)
+  // Gift credit per club (cents). It comes off first at checkout, switched on by itself; the player can switch it off.
+  const [giftBalance, setGiftBalance] = useState<Record<string, number>>({})
+  const [useGift, setUseGift] = useState(true)
+  useEffect(() => {
+    fetch('/api/gift-cards').then(r => (r.ok ? r.json() : null))
+      .then(b => { if (Array.isArray(b?.balances)) setGiftBalance(Object.fromEntries(b.balances.map((x: any) => [x.venueSlug, Number(x.cents) || 0]))) })
+      .catch(() => { /* no gift credit shown: the safe way for this to fail */ })
+  }, [])
   const [dateBusyness, setDateBusyness] = useState<Record<string, number>>({})
 
   // "Busy at a glance" on the date picker: how much of the venue's total
@@ -646,6 +655,13 @@ export default function BookingFlow({
   const firstCents = seatCount > 0 ? bookerShareCents(courtPrice, seatCount + 1) : Math.round(courtPrice * 100)
   const prepayActive = prepay && prepayOn && regular && regularAllowed && regularBookable.length > 0
   const payNowCents = prepayActive ? firstCents + laterCents : firstCents
+  // Gift credit at this club, worked out the same way the server holds it (lib/gift-cards giftToApply). Not for
+  // paying every week of a regular up front.
+  const giftLeft = venue ? giftBalance[venue.slug] ?? 0 : 0
+  const giftOffered = giftLeft > 0 && !prepayActive
+  const giftCents = giftOffered && useGift ? giftToApply(giftLeft, firstCents) : 0
+  const giftCovers = giftCents > 0 && giftCents >= firstCents
+  const toPayCents = payNowCents - giftCents
   const splitNames = splitPlayers.flatMap(id => (knownPlayers[id] ? [playerName(knownPlayers[id])] : []))
   const withText = joinNames([...splitNames, ...(inviteSeats > 0 ? [`${inviteSeats} invite link${inviteSeats === 1 ? '' : 's'}`] : [])])
 
@@ -894,6 +910,7 @@ export default function BookingFlow({
         courtName: court ? `${court.name} — ${court.type}` : 'Court',
         date: formatDate(date),
         time: time + ' — ' + endTime,
+        useGift: giftCents > 0,
         // create-checkout derives the actual split count itself from the
         // booking_splits rows just inserted above -- it doesn't trust a
         // client-supplied number (previously it did, keyed off `makePublic`
@@ -1770,7 +1787,29 @@ export default function BookingFlow({
           </div>
 
 
-          <PayButton amount={formatPrice(payNowCents / 100, currency)} onClick={handleConfirm} busy={submitting} busyText="Confirming…" testId="booking-pay-now" ariaLabel={`Pay ${formatPrice(payNowCents / 100, currency)}`} />
+          {giftOffered && (
+            <div className="rounded-[16px] p-4" data-testid="gift-at-checkout" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+              <button type="button" role="switch" aria-checked={useGift} onClick={() => setUseGift(u => !u)} data-testid="gift-toggle"
+                className="w-full flex items-center justify-between gap-3 text-left">
+                <span>
+                  <span className="block text-[15px] font-bold" style={{ color: 'var(--text-primary)' }}>Use gift credit</span>
+                  <span className="block text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{formatPrice(giftLeft / 100, currency)} left</span>
+                </span>
+                <span aria-hidden className="relative shrink-0 rounded-full transition-colors" style={{ width: 46, height: 28, background: useGift ? 'var(--brand-green)' : 'var(--bg-raised)', border: '1px solid var(--border)' }}>
+                  <span className="absolute rounded-full bg-white transition-all" style={{ width: 22, height: 22, top: 2, left: useGift ? 20 : 2, boxShadow: '0 1px 3px rgba(0,0,0,.3)' }} />
+                </span>
+              </button>
+              {giftCents > 0 && (
+                <div className="mt-3 pt-3 text-sm" style={{ borderTop: '1px solid var(--border)' }}>
+                  <div className="flex justify-between py-0.5"><span style={{ color: 'var(--text-muted)' }}>Gift credit</span><span className="font-semibold" style={{ color: 'var(--brand-green)' }} data-testid="gift-line">−{formatPrice(giftCents / 100, currency)}</span></div>
+                  <div className="flex justify-between py-0.5"><span className="font-semibold" style={{ color: 'var(--text-primary)' }}>To pay</span><span className="font-bold" style={{ color: 'var(--text-primary)' }} data-testid="to-pay-line">{formatPrice(toPayCents / 100, currency)}</span></div>
+                </div>
+              )}
+            </div>
+          )}
+          {giftCovers
+            ? <button type="button" onClick={handleConfirm} disabled={submitting} className="btn-main btn-main-lime" style={{ borderRadius: 16, minHeight: 60, fontSize: 17 }} data-testid="booking-gift-pay">{submitting ? 'Booking…' : 'Book it, paid with gift credit'}</button>
+            : <PayButton amount={formatPrice(toPayCents / 100, currency)} onClick={handleConfirm} busy={submitting} busyText="Confirming…" testId="booking-pay-now" ariaLabel={`Pay ${formatPrice(toPayCents / 100, currency)}`} />}
           {regular && regularBookable.length > 0 && date && (() => {
             const day = weekdayPlural(date).slice(0, -1), days = weekdayPlural(date), n = regularBookable.length
             return (

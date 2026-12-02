@@ -7,6 +7,7 @@ import { planSavings, type SavingsLine } from '@/lib/plan-savings'
 import { timezoneForVenueSlug } from '@/lib/timezone'
 import { loadPlanRows } from '@/lib/club-plans'
 import { getVenue, VENUES } from '@/lib/venues'
+import { giftBalances } from '@/lib/gift-cards-server'
 
 export const metadata = { title: 'Membership' }
 
@@ -49,13 +50,15 @@ export default async function MembershipPage() {
     }
   }
 
+  const giftLines = (await giftBalances(createAdminClient(), session!.user.id)).map(b => ({ ...b, venueName: getVenue(b.venueSlug).name }))
+
   return (
     <div>
       <div className="mb-6">
         <h1 className="text-2xl font-semibold">Membership & credits</h1>
         <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>Manage your plan and session credits</p>
       </div>
-      <MembershipPanel profile={profile!} transactions={transactions ?? []} plans={plans} clubName={clubName} savings={savings} />
+      <MembershipPanel profile={profile!} transactions={transactions ?? []} plans={plans} clubName={clubName} savings={savings} giftLines={giftLines} />
     </div>
   )
 }

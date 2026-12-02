@@ -133,7 +133,7 @@ export const csvText = (v: unknown): string => {
 const csvNum = (n: number) => n.toFixed(2)
 const BOM = '﻿' // so Excel reads names with accents properly
 
-export const PAYMENT_LABELS: Record<string, string> = { card: 'Card', credits: 'Session credits', membership_allowance: 'Membership allowance', staff_block: 'Staff block' }
+export const PAYMENT_LABELS: Record<string, string> = { card: 'Card', credits: 'Session credits', membership_allowance: 'Membership allowance', staff_block: 'Staff block', gift: 'Gift credit', counter: 'At the counter' }
 export const paymentLabel = (m: string): string => PAYMENT_LABELS[m] ?? m
 
 // The day it was booked, at the club (not London), as YYYY-MM-DD.
