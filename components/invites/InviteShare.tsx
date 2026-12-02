@@ -19,16 +19,18 @@ const WHATSAPP_GREEN = '#25D366'
 // window.location.origin, which doesn't exist while the page renders on the
 // server. An href that differs between server and browser is a hydration
 // warning; a click handler is not.
-export default function InviteShare({ token, court, venueName, when, amount }: {
+export default function InviteShare({ token, court, venueName, when, amount, free = false }: {
   token: string
   court: string
   venueName: string
   when: string
-  amount: string
+  amount?: string
+  // A free seat on a court the booker has paid for: the message says there's nothing to pay.
+  free?: boolean
 }) {
   const link = () => `${window.location.origin}/join/${token}`
   const message = () =>
-    `Hey! I've booked ${court} at ${venueName} on ${when} and saved you a spot. Your share is ${amount}.\n\nJoin here: ${link()}`
+    `Hey! I've booked ${court} at ${venueName} on ${when} and saved you a spot. ${free || !amount ? "It's on me, nothing to pay." : `Your share is ${amount}.`}\n\nJoin here: ${link()}`
 
   const whatsapp = () => {
     window.open(`https://wa.me/?text=${encodeURIComponent(message())}`, '_blank', 'noopener,noreferrer')

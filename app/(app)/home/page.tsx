@@ -33,14 +33,17 @@ export default async function HomePage() {
   const later = comingUp(bookings, next, nowMs)
 
   // Who has paid their share of the next game (only the booker can read these rows).
-  let shares = { paid: [] as string[], waiting: [] as string[] }
+  let shares = { paid: [] as string[], waiting: [] as string[], guests: [] as string[] }
   if (next) {
     const { data: rows } = await supabase
       .from('booking_splits')
-      .select('status, profiles!booking_splits_user_id_fkey(nickname, full_name)')
+      .select('status, amount_nzd, user_id, profiles!booking_splits_user_id_fkey(nickname, full_name)')
       .eq('booking_id', next.id)
       .eq('invited_by', userId)
-    shares = shareSummary(((rows ?? []) as any[]).map(r => ({ status: r.status as string, name: (r.profiles?.nickname ?? r.profiles?.full_name?.split(' ')[0] ?? 'A friend') as string })))
+    shares = shareSummary(((rows ?? []) as any[]).map(r => ({
+      status: r.status as string, name: (r.profiles?.nickname ?? r.profiles?.full_name?.split(' ')[0] ?? 'A friend') as string,
+      free: r.status === 'paid' && Number(r.amount_nzd) === 0, claimed: !!r.user_id,
+    })))
   }
 
   // Who they have shared a court with: friends who joined their bookings, and the others in the open games they played.

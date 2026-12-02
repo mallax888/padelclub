@@ -155,7 +155,7 @@ export async function applyCancellationRefund(
   // when the booker's side succeeds.
   const { data: paidSplits } = await admin
     .from('booking_splits')
-    .select('id, stripe_payment_id')
+    .select('id, stripe_payment_id, amount_nzd')
     .eq('booking_id', booking.id)
     .eq('status', 'paid')
 
@@ -187,6 +187,10 @@ export async function applyCancellationRefund(
     .eq('status', 'pending')
     .select('id')
   splitsWithdrawn = withdrawn?.length ?? 0
+  // Free seats (given away on a court the booker paid for) go with the booking. They carried no money, so they never
+  // count towards anyone's share below.
+  await (admin as any).from('booking_splits').update({ status: 'cancelled' }).eq('booking_id', booking.id).eq('status', 'paid').eq('amount_nzd', 0).is('stripe_payment_id', null)
+  const paidShares = ((paidSplits ?? []) as any[]).filter(sp => Number(sp.amount_nzd) > 0).length
 
   // A week paid for as part of one payment covering several weeks (a regular paid
   // up front) carries its own slice of that payment. Refund only that slice, never
@@ -211,7 +215,7 @@ export async function applyCancellationRefund(
   } else if (booking.stripe_payment_id) {
     if (fullRefund) {
       // What their card was charged, read before refunding so it can be shown afterwards.
-      const shareCountFull = (paidSplits?.length ?? 0) + splitsWithdrawn + 1
+      const shareCountFull = paidShares + splitsWithdrawn + 1
       const chargedCents = await amountPaidCents(booking.stripe_payment_id, booking.price_nzd / shareCountFull)
       if (await refundIntent(booking.stripe_payment_id, booking.id)) refund = { cents: chargedCents, kind: 'card' }
       else refundFailed = true
@@ -219,7 +223,7 @@ export async function applyCancellationRefund(
       // Half of what this person actually paid -- not half the court fee.
       // On a $120 court split four ways the booker is charged $30, and
       // crediting half the fee handed them $60 for a $30 booking.
-      const shareCount = (paidSplits?.length ?? 0) + splitsWithdrawn + 1
+      const shareCount = paidShares + splitsWithdrawn + 1
       const paidCents = await amountPaidCents(
         booking.stripe_payment_id,
         booking.price_nzd / shareCount,

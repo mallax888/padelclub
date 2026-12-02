@@ -152,6 +152,9 @@ const RemindButton = ({ name, amount, court, venueName, when }: {
   )
 }
 
+// A seat the booker gave away free on a court they'd paid for: it never changes anyone's share.
+const isFreeSeat = (s: { status: string; amount_nzd: number | string }) => s.status === 'paid' && Number(s.amount_nzd) === 0
+
 function paymentLabel(method: string, stripeId: string | null) {
   if (method === 'card' && stripeId) return { label: 'Paid', color: 'var(--brand-primary-text)' }
   if (method === 'card' && !stripeId) return { label: 'Payment pending', color: 'var(--text-muted)' }
@@ -714,7 +717,7 @@ function MyBookingsListInner({
     const currency = currencyForRegion(VENUES.find(v => v.slug === (booking.courts as any)?.venue_slug)?.region)
     // Quote 50% of what this member paid, not 50% of the court fee -- on a
     // split booking they were only ever charged their own share of it.
-    const bookingSplits = outgoingSplits.filter(s => s.booking_id === booking.id)
+    const bookingSplits = outgoingSplits.filter(s => s.booking_id === booking.id && !isFreeSeat(s))
     const yourShare = bookerShareCents(booking.price_nzd, bookingSplits.length + 1) / 100
     // Everyone else on the booking is refunded in full whatever the notice,
     // so say so -- cancelling is a lot easier to face when you know you
@@ -834,7 +837,7 @@ function MyBookingsListInner({
       {celebrate && paidBooking && (() => {
         const venueSlug = (paidBooking.courts as any)?.venue_slug
         const currency = currencyForRegion(VENUES.find(v => v.slug === venueSlug)?.region)
-        const splits = outgoingSplits.filter(x => x.booking_id === paidBooking.id)
+        const splits = outgoingSplits.filter(x => x.booking_id === paidBooking.id && !isFreeSeat(x))
         const share = bookerShareCents(paidBooking.price_nzd, splits.length + 1) / 100
         return (
           <BookedCelebration firstName={String(profile?.full_name ?? '').split(' ')[0]} onDone={() => router.replace('/mybookings')}
@@ -964,13 +967,14 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
   //
   // Rounded in cents the same way create-checkout works out the charge, so
   // this figure always matches the Stripe receipt the link goes to.
-  const shareCount = splits.length + 1
+  const shareSplits = splits.filter(s => !isFreeSeat(s))
+  const shareCount = shareSplits.length + 1
   // A share held open for a friend who hasn't joined yet still counts in the
   // split above -- the court fee is divided by every row -- but it has no name
   // to show and no payment to chase, so it is kept apart from the people.
   const members = splits.filter(s => s.user_id)
-  const openSeats = past ? [] : splits.filter(s => !s.user_id && s.status === 'pending' && s.invite_token)
-  const yourShare = splits.length > 0
+  const openSeats = past ? [] : splits.filter(s => !s.user_id && s.invite_token && (s.status === 'pending' || isFreeSeat(s)))
+  const yourShare = shareSplits.length > 0
     ? bookerShareCents(b.price_nzd, shareCount) / 100
     : null
   const bookingCurrency = currencyForRegion(venue?.region)
@@ -1139,6 +1143,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
                     venueName={venue?.name ?? 'the club'}
                     when={`${formatDate(b.date)} at ${fmtClock(b.start_time)}`}
                     amount={formatPrice(bookerShareCents(b.price_nzd, shareCount) / 100, bookingCurrency)}
+                    free={isFreeSeat(seat)}
                   />
                 </div>
               ))}
@@ -1322,6 +1327,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
                 venueName={venue?.name ?? 'the club'}
                 when={`${formatDate(b.date)} at ${fmtClock(b.start_time)}`}
                 amount={formatPrice(bookerShareCents(b.price_nzd, shareCount) / 100, bookingCurrency)}
+                free={isFreeSeat(seat)}
               />
             </div>
           ))}
