@@ -5,7 +5,7 @@ import { liveClubSlugs } from '@/lib/live-clubs'
 import { getVenue, VENUES } from '@/lib/venues'
 import { venueClock } from '@/lib/today'
 import { christmasFor, normalGiftCode } from '@/lib/gift-cards'
-import { giftBalances } from '@/lib/gift-cards-server'
+import { giftBalances, giftClubsOff } from '@/lib/gift-cards-server'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
 import PageTitle from '@/components/ui/PageTitle'
 import GiftBuy from '@/components/gift/GiftBuy'
@@ -26,7 +26,8 @@ export default async function GiftPage({ searchParams }: { searchParams?: { [key
   const admin = createAdminClient() as any
   const { data: me } = await admin.from('profiles').select('home_venue_slug').eq('id', session!.user.id).maybeSingle()
 
-  const live = new Set(await liveClubSlugs())
+  const off = await giftClubsOff(admin)
+  const live = new Set((await liveClubSlugs()).filter(s => !off.has(s)))
   const clubs = VENUES.filter(v => live.has(v.slug)).map(v => ({ slug: v.slug, name: v.name }))
   const wanted = one(searchParams?.club)
   const initialClub = [wanted, me?.home_venue_slug].find(s => s && live.has(s)) ?? clubs[0]?.slug ?? ''
@@ -43,7 +44,7 @@ export default async function GiftPage({ searchParams }: { searchParams?: { [key
 
   return (
     <div className="max-w-[560px] mx-auto">
-      <PageTitle sub="A gift card to play at a club. Lasts 3 years.">Give padel</PageTitle>
+      <PageTitle sub="A gift card to play at a club. Lasts 3 years.">Gift padel</PageTitle>
       {justBought && (
         <div className="rounded-[18px] p-4 mb-5" data-testid="gift-bought" style={{ background: 'var(--brand-green-muted)', border: '1px solid rgba(34,176,108,.45)' }}>
           <div className="text-[15px] font-extrabold" style={{ color: 'var(--text-primary)' }}>
@@ -55,7 +56,7 @@ export default async function GiftPage({ searchParams }: { searchParams?: { [key
       )}
       {clubs.length > 0
         ? <GiftBuy clubs={clubs} initialClub={initialClub} today={today} christmas={christmasFor(today)} />
-        : <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Gift cards open when the first club does.</p>}
+        : <p className="text-sm" style={{ color: 'var(--text-muted)' }}>No club is selling gift cards right now.</p>}
 
       <div className="mt-10" data-testid="gift-wallet">
         <SheetLabel>Your gift credit</SheetLabel>

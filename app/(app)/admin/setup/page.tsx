@@ -90,6 +90,10 @@ export default async function SetupPage({ searchParams }: { searchParams?: { ven
   // This club's running costs: null before the 042 database change, which the settings card says.
   const costsMap = await loadCostsFor(admin, [slug])
 
+  // Gift cards on or off for this club: null (card hidden) before the 054 database change.
+  const giftProbe: any = await (admin as any).from('venue_settings').select('gift_cards_on').eq('venue_slug', slug).maybeSingle()
+  const giftCards: boolean | null = giftProbe.error ? null : giftProbe.data?.gift_cards_on !== false
+
   return (
     <ClubSetup
       key={slug}
@@ -106,6 +110,7 @@ export default async function SetupPage({ searchParams }: { searchParams?: { ven
       briefing={await loadBriefingSettings(admin, slug)}
       cancellation={(await rulesAvailable(admin)) ? await loadRule(admin, slug) : null}
       runningCosts={costsMap ? (costsMap[slug] ?? NO_COSTS) : null}
+      giftCards={giftCards}
       stripeReturn={searchParams?.stripe === 'return' || searchParams?.stripe === 'refresh' ? searchParams.stripe : null}
     />
   )

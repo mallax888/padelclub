@@ -21,7 +21,9 @@ export async function POST(request: Request) {
 
   const wantsHours = body.hours !== undefined
   const wantsOpen = body.isOpen !== undefined
-  if (!wantsHours && !wantsOpen) return NextResponse.json({ error: 'Nothing to save.' }, { status: 400 })
+  const wantsGifts = body.giftCards !== undefined
+  if (wantsGifts && typeof body.giftCards !== 'boolean') return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
+  if (!wantsHours && !wantsOpen && !wantsGifts) return NextResponse.json({ error: 'Nothing to save.' }, { status: 400 })
   let hours: unknown = undefined
   if (wantsHours) {
     const v = validateWeek(body.hours)
@@ -48,6 +50,7 @@ export async function POST(request: Request) {
     const update: any = { updated_at: new Date().toISOString() }
     if (wantsHours) update.hours = hours
     if (wantsOpen) update.is_open_for_booking = body.isOpen
+    if (wantsGifts) update.gift_cards_on = body.giftCards
     ;({ error } = await admin.from('venue_settings').update(update).eq('venue_slug', slug))
   } else {
     // First time this club is set up. A club that already has courts is already
@@ -57,6 +60,7 @@ export async function POST(request: Request) {
       venue_slug: slug,
       is_open_for_booking: wantsOpen ? body.isOpen : (courtCount ?? 0) > 0,
       hours: wantsHours ? hours : null,
+      ...(wantsGifts ? { gift_cards_on: body.giftCards } : {}),
     }))
   }
   if (isMissingTable(error)) return unavailable

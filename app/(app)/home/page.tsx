@@ -9,6 +9,7 @@ import { timezoneForVenueSlug } from '@/lib/timezone'
 import { rankForYou, type GameLite } from '@/lib/matchmaking'
 import { comingUp, distinctPeople, monthSummary, nextGame, savedLast30, shareSummary, usualOf, type HomeBooking } from '@/lib/home-rules'
 import HomeView from '@/components/home/HomeView'
+import { giftClubsOff } from '@/lib/gift-cards-server'
 
 export const metadata = { title: 'Home' }
 
@@ -85,5 +86,7 @@ export default async function HomePage() {
   const month = m.games > 0 || m.weeks > 0 || people > 0 ? { games: m.games, people, weeks: m.weeks } : null
   const first = ((profile as any)?.nickname ?? (profile as any)?.full_name ?? '').toString().split(' ')[0] || null
   const notices = (await loadNotices(createAdminClient() as any, homeSlug, nowMs)).map(n => ({ id: n.id, club: VENUES.find(v => v.slug === n.venue_slug)?.name ?? 'your club', title: n.title, body: n.body, age: ageLabel(n.created_at, nowMs) }))
-  return <HomeView notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
+  const giftsOff = await giftClubsOff(createAdminClient())
+  const giftsOn = homeSlug ? !giftsOff.has(homeSlug) : true
+  return <HomeView giftsOn={giftsOn} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
 }
