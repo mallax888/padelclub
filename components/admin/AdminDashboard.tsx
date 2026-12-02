@@ -1,5 +1,6 @@
 ﻿'use client'
 
+import { ask } from '@/components/ui/AskHost'
 import { fmtClock, fmtClockRange, fmtHour } from '@/lib/clock'
 import CardHeading from '@/components/ui/CardHeading'
 import { useState, useEffect, useRef, Fragment } from 'react'
@@ -520,7 +521,7 @@ export default function AdminDashboard({
   })
 
   const cancelBooking = async (id: string) => {
-    if (!confirm('Cancel this booking? If it was paid, the member will be refunded in full, because the club is cancelling.')) return
+    if (!(await ask({ label: 'Cancel booking', title: 'Cancel this booking?', body: 'If it was paid, the player is refunded in full, because the club is cancelling.', action: 'Cancel booking', keep: 'Keep it' }))) return
     const res = await fetch('/api/admin/cancel-booking', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

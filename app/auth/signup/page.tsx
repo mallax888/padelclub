@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
-import { nextQuery } from '@/lib/return-to'
+import { nextQuery, returnTarget, CHECK_EMAIL_KEY } from '@/lib/return-to'
 import AuthShell, { AuthCard, EyeButton, JoiningTicket, authLink, useArrivingClub } from '@/components/auth/AuthShell'
 
 const MIN = 8
@@ -27,7 +27,7 @@ export default function SignupPage() {
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -37,11 +37,16 @@ export default function SignupPage() {
     })
     if (error) {
       toast.error(error.message)
+    } else if (data.session) {
+      // Email confirmation is off: they are already signed in, so straight on.
+      router.push(returnTarget())
+      router.refresh()
     } else {
-      toast.success('Account created! Check your email to confirm.')
-      // Straight on to login with the destination still attached: an invited
-      // friend confirms their email and signs in, and lands back on the invite.
-      router.push(`/auth/login${nextQuery()}`)
+      // On to login with the destination still attached (an invited friend confirms their email, signs in and lands
+      // back on the invite), and a card there that says to check their email, which stays until they log in.
+      try { sessionStorage.setItem(CHECK_EMAIL_KEY, email) } catch { /* private window */ }
+      const q = nextQuery()
+      router.push(`/auth/login${q}${q ? '&' : '?'}check=email`)
     }
     setLoading(false)
   }

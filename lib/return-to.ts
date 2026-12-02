@@ -67,6 +67,9 @@ export function returnTarget(fallback = '/'): string {
 }
 
 // ?next= carried onto the next auth page (signup -> login), or nothing.
+// Sign-up keeps the address here so the login page can say where the confirmation email went, and fill it in.
+export const CHECK_EMAIL_KEY = 'pm_check_email'
+
 export function nextQuery(): string {
   if (typeof window === 'undefined') return ''
   const explicit = safeNext(new URLSearchParams(window.location.search).get('next'))

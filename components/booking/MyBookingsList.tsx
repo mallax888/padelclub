@@ -1,5 +1,6 @@
 'use client'
 
+import { ask } from '@/components/ui/AskHost'
 import { clockAt, fmtClock, fmtClockRange, fmtUntil } from '@/lib/clock'
 import { moneyVars } from '@/components/ui/MoneyBubble'
 import { createContext, useContext, useEffect, useState } from 'react'
@@ -408,7 +409,7 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
   const lastDate = seriesDates(r.start_date, r.weeks)[r.weeks - 1]
 
   const stop = async () => {
-    if (!confirm('Stop this regular?\n\nWeeks you have not paid for yet will be let go. Weeks you paid for in advance, a day or more away, are refunded to your card. Other paid weeks stay booked.')) return
+    if (!(await ask({ label: 'Regular booking', title: 'Stop this regular?', body: 'Weeks you have not paid for yet are let go. Weeks you paid for in advance, a day or more away, are refunded to your card. Other paid weeks stay booked.', action: 'Stop the regular', keep: 'Keep it' }))) return
     setStopping(true)
     try {
       const res = await fetch('/api/regulars/stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: r.id }) })
@@ -720,14 +721,14 @@ function MyBookingsListInner({
       : ''
     const rule = rules[(booking.courts as any)?.venue_slug] ?? DEFAULT_RULE
     const outcome = cancelOutcome(hoursUntil, rule)
-    const policy = !isPaid
-      ? 'Cancel this booking?\n\nNo payment has been charged yet, so this will simply be cancelled with no charge or credit.' + othersNote
+    const policy = (!isPaid
+      ? 'No payment has been charged yet, so it is simply cancelled, with no charge or credit.'
       : outcome === 'full'
-      ? 'Cancel this booking?\n\nSince it is more than ' + hoursWord(rule.freeHours) + ' away you will receive a FULL REFUND to your card within 5-10 business days.' + othersNote
+      ? 'It is more than ' + hoursWord(rule.freeHours) + ' away, so you get a full refund to your card within 5 to 10 business days.'
       : outcome === 'half'
-      ? 'Cancel this booking?\n\nSince it is less than ' + hoursWord(rule.freeHours) + ' away you will only receive 50% back (' + formatPrice(yourShare * 0.5, currency) + ') as account credit.' + othersNote
-      : 'Cancel this booking?\n\nSince it is less than ' + hoursWord(rule.freeHours) + ' away the club keeps the payment, so nothing comes back.' + othersNote
-    if (!confirm(policy)) return
+      ? 'It is less than ' + hoursWord(rule.freeHours) + ' away, so you get 50% back (' + formatPrice(yourShare * 0.5, currency) + ') as account credit.'
+      : 'It is less than ' + hoursWord(rule.freeHours) + ' away, so the club keeps the payment and nothing comes back.') + othersNote
+    if (!(await ask({ label: 'Cancel booking', title: 'Cancel this booking?', body: policy, action: 'Cancel booking', keep: 'Keep it' }))) return
     setCancelling(id)
     const res = await fetch('/api/cancel-booking', {
       method: 'POST',

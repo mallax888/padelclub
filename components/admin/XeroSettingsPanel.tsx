@@ -1,5 +1,6 @@
 'use client'
 
+import { ask } from '@/components/ui/AskHost'
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 
@@ -84,7 +85,7 @@ export default function XeroSettingsPanel() {
   }
 
   const disconnect = async () => {
-    if (!confirm('Disconnect Xero? Payments will stop syncing until you reconnect.')) return
+    if (!(await ask({ label: 'Xero', title: 'Disconnect Xero?', body: 'Payments stop syncing until you reconnect.', action: 'Disconnect', keep: 'Keep connected' }))) return
     const res = await fetch('/api/xero/disconnect', { method: 'POST' })
     if (!res.ok) {
       toast.error('Could not disconnect Xero')
