@@ -788,7 +788,7 @@ export default function AdminDashboard({
           <div className="flex w-full md:w-auto gap-1 rounded-full p-1" style={{ background: 'var(--bg-raised)' }} role="radiogroup" aria-label="Which bookings">
             {(['upcoming', 'past', 'cancelled'] as const).map(v => (
               <button key={v} type="button" role="radio" aria-checked={bookingsView === v} data-testid={`bookings-view-${v}`} data-on={bookingsView === v ? 'true' : undefined} onClick={() => setBookingsView(v)}
-                className="wh-seg flex-1 md:flex-none px-5 py-2.5 rounded-full text-[13px] font-bold capitalize transition-all"
+                className="wh-seg flex-1 min-w-0 md:flex-none px-2.5 sm:px-5 py-2.5 rounded-full text-[13px] font-bold capitalize transition-all"
                 style={{ color: bookingsView === v ? undefined : 'var(--text-primary)', opacity: bookingsView === v ? 1 : 0.8 }}>{v}</button>
             ))}
           </div>

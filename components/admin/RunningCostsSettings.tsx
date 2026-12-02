@@ -49,13 +49,13 @@ export default function RunningCostsSettings({ venueSlug, costs, currency }: { v
           <div>
             <label htmlFor="running-costs-monthly" className="block text-[11px] font-extrabold uppercase mb-1.5" style={{ letterSpacing: '0.1em', color: 'var(--text-subtle)' }}>Monthly running costs</label>
             <div className="flex items-center gap-2">
-              <div className="flex items-center rounded-xl px-3 flex-1 max-w-[260px]" style={{ minHeight: 44, background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>
+              <div className="flex items-center rounded-xl px-3 flex-1 min-w-0 max-w-[260px]" style={{ minHeight: 44, background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>
                 <span className="text-sm font-bold mr-1.5" style={muted}>{currencySymbol(currency)}</span>
                 <input id="running-costs-monthly" data-testid="running-costs-input" inputMode="decimal" value={text} placeholder="0" disabled={busy}
                   onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') saveAmount() }}
-                  className="w-full bg-transparent text-lg font-extrabold outline-none" style={{ color: 'var(--text-primary)' }} />
+                  className="w-full min-w-0 bg-transparent text-lg font-extrabold outline-none" style={{ color: 'var(--text-primary)' }} />
               </div>
-              <button type="button" data-testid="running-costs-save" className="btn btn-primary btn-sm" disabled={busy || !valid || !changed} onClick={saveAmount}>{busy ? 'Saving…' : 'Save'}</button>
+              <button type="button" data-testid="running-costs-save" className="btn btn-primary btn-sm shrink-0" disabled={busy || !valid || !changed} onClick={saveAmount}>{busy ? 'Saving…' : 'Save'}</button>
             </div>
             <p className="text-[12px] mt-1.5 leading-relaxed" style={muted} data-testid="running-costs-daily">
               {!valid ? 'Enter a number, like 9000.' : daily > 0 ? <>That works out at {perDayText(whole(daily, currency))}. PadelMate&apos;s 3% fee is already taken off your takings, so leave it out.</> : 'Leave it empty if you would rather not use the breakeven line.'}

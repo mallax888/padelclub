@@ -61,13 +61,13 @@ function AttentionRow({ href, tone, mark, title, text, bubble }: { href: string;
   const color = tone === 'red' ? 'var(--brand-crimson)' : tone === 'yellow' ? 'var(--text-primary)' : 'var(--brand-primary-text)'
   const bg = tone === 'red' ? 'var(--brand-crimson-muted)' : tone === 'yellow' ? 'var(--brand-yellow-muted)' : 'var(--brand-primary-muted)'
   return (
-    <Link href={href} className="flex items-center gap-3 p-4 rounded-[16px] mb-2" style={{ minHeight: 60, background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+    <Link href={href} className="flex items-center gap-3 p-4 rounded-[16px] mb-2 min-w-0" style={{ minHeight: 60, background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
       <span aria-hidden className="inline-flex items-center justify-center rounded-[11px] font-extrabold shrink-0" style={{ width: 34, height: 34, background: bg, color }}>{mark}</span>
-      <span className="min-w-0">
+      <span className="min-w-0 flex-1">
         <span className="block text-[13.5px] font-bold" style={{ color: 'var(--text-primary)' }}>{title}</span>
         <span className="block text-[12.5px] mt-0.5 font-semibold" style={{ color: 'var(--text-muted)' }}>{text}</span>
       </span>
-      {bubble && <span className="ml-auto shrink-0">{bubble}</span>}
+      {bubble && <span className="shrink-0">{bubble}</span>}
       <span aria-hidden className={`${bubble ? '' : 'ml-auto '}text-lg`} style={{ color: 'var(--text-subtle)' }}>›</span>
     </Link>
   )
