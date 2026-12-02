@@ -28,6 +28,21 @@ type Offer = { venue_slug: string; date: string; start_time: string; end_time: s
 
 // Phones show the ticket, two tiles and cards. From tablet width up Home becomes the scoreboard: a flip clock counting down to the
 // next game beside a court that shows who is in, then fixtures to join, what is coming up, and the numbers.
+// The next game's three actions, each in its own colour with an icon, so they read at a glance on the blue ticket.
+const ACT = {
+  directions: { bg: '#22b06c38', edge: '#3ddc8ab3', icon: '#6ef0a8' },
+  edit: { bg: '#f59e0b33', edge: '#fbbf24b3', icon: '#fcd34d' },
+  calendar: { bg: '#8b5cf63d', edge: '#a78bfab3', icon: '#c9b8ff' },
+} as const
+const actStyle = (k: keyof typeof ACT, minHeight: number) => ({ background: ACT[k].bg, border: `1px solid ${ACT[k].edge}`, color: '#ffffff', minHeight })
+function ActIcon({ k, color }: { k: keyof typeof ACT; color?: string }) {
+  const c = color ?? ACT[k].icon
+  const p = { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: c, strokeWidth: 2.4, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
+  if (k === 'directions') return <svg {...p}><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>
+  if (k === 'edit') return <svg {...p}><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg>
+  return <svg {...p}><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+}
+
 export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true }: {
   name: string | null; fullName?: string | null; homeSlug: string | null; tz: string; nowMs: number
   next: (HomeBooking & { id: string }) | null
@@ -59,7 +74,6 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
     const day = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
     return day === todayDate ? 'ends today' : `ends ${new Intl.DateTimeFormat('en-NZ', { timeZone: tz, weekday: 'long' }).format(new Date(iso))}`
   }
-  const pill = { background: '#ffffff26', color: '#ffffff', minHeight: 32 } as const
   const seatNames = [fullName ?? name ?? 'You', ...shares.paid, ...shares.waiting].slice(0, 4)
   const seatsOpen = 4 - seatNames.length
   const calendarHref = next ? buildBookingIcsDataUri({
@@ -114,13 +128,13 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                   <Link href="/mybookings" aria-label="Invite a friend"><Avatars names={seatNames} plus size={28} /></Link>
                   <span className="text-[11px] font-black rounded-full px-2.5 py-1 whitespace-nowrap" data-testid="countdown" style={{ background: BALL, color: INK }}>{countdownLabel(next, nowMs)}</span>
                   {nextVenue && <a href={mapsUrl(nextVenue.address)} target="_blank" rel="noopener noreferrer" data-testid="directions"
-                    className="rounded-full px-3 text-[11.5px] font-extrabold inline-flex items-center justify-center whitespace-nowrap" style={pill}>Directions</a>}
-                  <Link href="/mybookings" aria-label="Edit booking" className="rounded-full px-3 text-[11.5px] font-extrabold inline-flex items-center justify-center whitespace-nowrap" style={pill}>Edit</Link>
+                    className="rounded-full px-3 text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap" style={actStyle('directions', 32)}><ActIcon k="directions" />Directions</a>}
+                  <Link href="/mybookings" aria-label="Edit booking" className="rounded-full px-3 text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap" style={actStyle('edit', 32)}><ActIcon k="edit" />Edit</Link>
                 </div>
               </section>
               <div className="flex items-center justify-between gap-3 px-1.5 pt-2.5">
                 <span className="text-[13px] min-w-0 truncate" style={{ color: 'var(--text-muted)' }}>{nextVenue?.name ?? ''}<span className="sr-only">{next.courts?.name ? ` · ${next.courts.name}` : ''}</span></span>
-                <a href={calendarHref} download={`padel-${next.date}.ics`} data-testid="add-to-calendar" aria-label="Add to calendar" className="text-[13px] font-extrabold shrink-0" style={{ color: 'var(--brand-primary-text)' }}>Add to calendar</a>
+                <a href={calendarHref} download={`padel-${next.date}.ics`} data-testid="add-to-calendar" aria-label="Add to calendar" className="text-[12.5px] font-extrabold shrink-0 rounded-full px-3 inline-flex items-center gap-1.5" style={{ ...actStyle('calendar', 30), color: 'var(--text-primary)' }}><ActIcon k="calendar" color="#8b5cf6" />Add to calendar</a>
               </div>
               {chips.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 px-1.5 pt-2" data-testid="share-chips">
@@ -158,9 +172,9 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                 </div>
                 <GameCountdown startMs={startsAtMs(next)} nowMs={nowMs} />
                 <div className="flex flex-wrap gap-2 mt-4">
-                  {nextVenue && <a href={mapsUrl(nextVenue.address)} target="_blank" rel="noopener noreferrer" data-testid="directions-desktop" className="rounded-full px-4 text-[12px] font-extrabold inline-flex items-center" style={{ ...pill, minHeight: 38 }}>Directions</a>}
-                  <Link href="/mybookings" aria-label="Edit booking" className="rounded-full px-4 text-[12px] font-extrabold inline-flex items-center" style={{ ...pill, minHeight: 38 }}>Edit</Link>
-                  <a href={calendarHref} download={`padel-${next.date}.ics`} data-testid="add-to-calendar-desktop" className="rounded-full px-4 text-[12px] font-extrabold inline-flex items-center" style={{ ...pill, minHeight: 38 }}>Add to calendar</a>
+                  {nextVenue && <a href={mapsUrl(nextVenue.address)} target="_blank" rel="noopener noreferrer" data-testid="directions-desktop" className="rounded-full px-4 text-[12px] font-extrabold inline-flex items-center gap-1.5" style={actStyle('directions', 38)}><ActIcon k="directions" />Directions</a>}
+                  <Link href="/mybookings" aria-label="Edit booking" className="rounded-full px-4 text-[12px] font-extrabold inline-flex items-center gap-1.5" style={actStyle('edit', 38)}><ActIcon k="edit" />Edit</Link>
+                  <a href={calendarHref} download={`padel-${next.date}.ics`} data-testid="add-to-calendar-desktop" className="rounded-full px-4 text-[12px] font-extrabold inline-flex items-center gap-1.5" style={actStyle('calendar', 38)}><ActIcon k="calendar" />Add to calendar</a>
                 </div>
               </div>
               <div className="flex-1 min-w-[300px]">
@@ -194,7 +208,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
         </>
       )}
 
-      <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
+      <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-stretch">
         <div className="flex flex-col gap-4 min-w-0">
           {games.length > 0 && (
             <section data-testid="open-games">
@@ -254,15 +268,16 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
           )}
 
           {later.length > 0 && (
-            <section className="hidden md:block" data-testid="coming-up">
+            // On a computer it stretches to end level with the right-hand column (Your month and the cards under it).
+            <section className="hidden md:flex md:flex-col xl:flex-1" data-testid="coming-up">
               <h3 className="text-[11px] font-extrabold uppercase mb-2.5 px-0.5" style={label}>Coming up</h3>
-              <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-stretch">
-                <div className="rounded-[20px] overflow-hidden" style={card}>
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-stretch flex-1">
+                <div className="rounded-[20px] overflow-hidden flex flex-col" style={card}>
                   {later.map((b, i) => {
                     const v = b.courts?.venue_slug ? getVenue(b.courts.venue_slug) : null
                     const owes = !b.stripe_payment_id && !!b.pay_by
                     return (
-                      <Link key={b.id} href="/mybookings" className="flex items-center gap-4 px-4 py-3.5" style={{ borderTop: i ? '1px solid var(--border)' : 'none' }}>
+                      <Link key={b.id} href="/mybookings" className="flex-1 flex items-center gap-4 px-4 py-3.5" style={{ borderTop: i ? '1px solid var(--border)' : 'none' }}>
                         <span className="shrink-0 w-[112px]"><span data-testid="coming-up-date" className="inline-block rounded-full px-3.5 py-1 text-[14px] font-extrabold whitespace-nowrap" style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>{dateParts(b.date).short}</span></span>
                         <span className="min-w-0 flex-1 truncate text-[14.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}>
                           {b.courts?.name ?? 'Court'} <span className="font-semibold" style={{ color: 'var(--text-subtle)' }}>· {b.regular_id ? 'Every week · ' : ''}{fmtClock(b.start_time)}{v && v.slug !== homeSlug ? ` · ${v.name}` : ''}</span>
