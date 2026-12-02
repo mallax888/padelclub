@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     for (const b of due) {
       const verified = await verifyAndCorrectBookingPrice(admin, b.id)
       if (!verified) continue
-      const { count } = await admin.from('booking_splits').select('id', { count: 'exact', head: true }).eq('booking_id', b.id)
+      const { count } = await admin.from('booking_splits').select('id', { count: 'exact', head: true }).eq('booking_id', b.id).or('status.neq.paid,amount_nzd.gt.0')
       weeks.push({ bookingId: b.id, date: b.date, cents: weekCents(verified.verifiedPrice, count ?? 0), court: b.courts?.name ?? 'Court' })
     }
     if (weeks.length === 0) return NextResponse.json({ error: 'Booking not found' }, { status: 404 })

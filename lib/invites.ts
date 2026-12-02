@@ -72,10 +72,11 @@ export async function loadInvite(
   if (isMissingInviteColumn(error)) return { record: null, featureMissing: true }
   if (error || !data || !data.booking_id || !data.bookings) return { record: null, featureMissing: false }
 
-  const { count } = await admin
+  const { count } = await (admin
     .from('booking_splits')
     .select('id', { count: 'exact', head: true })
-    .eq('booking_id', data.booking_id)
+    .eq('booking_id', data.booking_id) as any)
+    .or('status.neq.paid,amount_nzd.gt.0')
 
   const b = data.bookings
   const organiser = data.organiser
@@ -327,8 +328,8 @@ export async function inviteSeat(admin: SupabaseClient<Database>, userId: string
     return { ok: true, token: waiting.invite_token, free, share: free ? 0 : Number(waiting.amount_nzd) || 0 }
   }
   if (all.length >= MAX_INVITED_SEATS) return { ok: false, status: 400, error: 'Your court is full: it holds four players.' }
-  // A friend still owes a share: their share is the court over every seat, so a free seat now would make it smaller.
-  if (all.some(r => r.status === 'pending')) return { ok: false, status: 400, error: 'Once everyone has paid their share, you can invite more mates.' }
+  // Paid for (the whole court, or the booker's share of it). Free seats never count in anyone's share, so friends who
+  // still owe pay exactly what they did before.
   const paidInFull = !!booking.stripe_payment_id || ['gift', 'credits', 'membership_allowance'].includes(booking.payment_method)
   if (!paidInFull) return { ok: false, status: 400, error: 'Pay for the court first, then invite your mates.' }
 
