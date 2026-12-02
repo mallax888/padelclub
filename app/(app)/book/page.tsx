@@ -93,10 +93,12 @@ export default async function BookPage({ searchParams }: { searchParams?: { [key
   // Tapping "a court just opened" opens on the most recent time they were told about.
   const told = waits.filter(w => w.status === 'notified').sort((a, b) => String(b.notified_at ?? '').localeCompare(String(a.notified_at ?? '')))[0]
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
-  // "Book your usual" on the Home screen: that club, that day, that length, with the time left to pick.
+  // "Book your usual" on the Home screen: that club, day and length, and (when sent) the time and court, so it opens on
+  // Check and pay. A day tapped in "This week" sends no time, so the time is left to pick.
   const uSlug = one(searchParams?.u), uDate = one(searchParams?.ud), uMin = Number(one(searchParams?.um))
+  const uTime = one(searchParams?.ut), uCourt = one(searchParams?.uc)
   const usualPrefill = uSlug && VENUES.some(v => v.slug === uSlug) && uDate && /^\d{4}-\d{2}-\d{2}$/.test(uDate) && [30, 60, 90, 120].includes(uMin)
-    ? { venueSlug: uSlug, date: uDate, durationMinutes: uMin } : null
+    ? { venueSlug: uSlug, date: uDate, durationMinutes: uMin, ...(uTime && /^\d{2}:\d{2}$/.test(uTime) ? { time: uTime, courtName: uCourt ? uCourt.slice(0, 60) : null } : {}) } : null
   const waitPrefill = told
     ? { venueSlug: told.venue_slug as string, date: told.date as string, durationMinutes: told.duration_minutes as number }
     : usualPrefill

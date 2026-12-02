@@ -137,8 +137,9 @@ export const mapsUrl = (address: string): string => `https://www.google.com/maps
 
 // Where "Book again" opens on the Book page: that club, that day and that length, with the
 // time left as the one tap.
+// "Book your usual": that club, day, length, time and court, so the booking opens on Check and pay.
 export const usualLink = (u: Usual, date: string): string =>
-  `/book?wl=1&u=${encodeURIComponent(u.venueSlug)}&ud=${date}&um=${u.durationMin}`
+  `/book?wl=1&u=${encodeURIComponent(u.venueSlug)}&ud=${date}&um=${u.durationMin}&ut=${encodeURIComponent(u.startTime)}&uc=${encodeURIComponent(u.courtName)}`
 
 // A day tapped in "This week": that club and day, the time left as the one tap.
 export const dayLink = (venueSlug: string, date: string, durationMin = 60): string =>
