@@ -115,11 +115,14 @@ export function shareSummary(rows: ShareRow[]): { paid: string[]; waiting: strin
   return { paid: live.filter(r => r.status === 'paid').map(r => r.name), waiting: live.filter(r => r.status === 'pending').map(r => r.name) }
 }
 
+// "Sam", "Sam and Jo", "Sam, Jo and Alex".
+export const nameList = (names: string[]): string => names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+
 // "Sam paid" / "Jo hasn't paid yet" chips for the next-game card.
 export function shareChips(s: { paid: string[]; waiting: string[] }): { text: string; paid: boolean }[] {
   const chips: { text: string; paid: boolean }[] = []
-  if (s.paid.length > 0) chips.push({ text: `${s.paid.join(' and ')} paid`, paid: true })
-  if (s.waiting.length > 0) chips.push({ text: `${s.waiting.join(' and ')} ${s.waiting.length === 1 ? "hasn't" : "haven't"} paid yet`, paid: false })
+  if (s.paid.length > 0) chips.push({ text: `${nameList(s.paid)} paid`, paid: true })
+  if (s.waiting.length > 0) chips.push({ text: `${nameList(s.waiting)} ${s.waiting.length === 1 ? "hasn't" : "haven't"} paid yet`, paid: false })
   return chips
 }
 

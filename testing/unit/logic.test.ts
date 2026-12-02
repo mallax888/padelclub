@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { clubTree, placeOf } from '@/lib/club-tree'
 import { courtsLabel, freeStartsToday, openState, priceFrom, shortClock } from '@/lib/club-page'
 import { lastResults, usualPattern, winRate } from '@/lib/player-page'
+import { shareChips } from '@/lib/home-rules'
 
 let pass = 0
 const check = (name: string, fn: () => void) => { fn(); pass++; console.log('PASS ' + name) }
@@ -52,5 +53,10 @@ check('usual pattern needs 3 bookings', () => {
   assert.equal(usualPattern([{ date: '2026-11-30', start_time: '18:00' }], '2026-12-01').when, null)
   const b = ['2026-11-30', '2026-11-23', '2026-11-16'].map(d => ({ date: d, start_time: '18:00', court_name: 'Court 1' }))
   const u = usualPattern(b, '2026-12-01'); assert.equal(u.when, 'Monday evenings'); assert.equal(u.court, 'Court 1')
+})
+check('Home share chips list names properly: "A, B and C"', () => {
+  assert.deepEqual(shareChips({ paid: ['Sam'], waiting: ['Jonesy', 'André', 'Gavin'] }).map(c => c.text), ['Sam paid', "Jonesy, André and Gavin haven't paid yet"])
+  assert.equal(shareChips({ paid: [], waiting: ['Jo', 'Al'] })[0].text, "Jo and Al haven't paid yet")
+  assert.equal(shareChips({ paid: [], waiting: ['Jo'] })[0].text, "Jo hasn't paid yet")
 })
 console.log(`${pass} passed, 0 failed`)
