@@ -27,6 +27,12 @@ export default async function GiftPage({ searchParams }: { searchParams?: { [key
   const { data: me } = await admin.from('profiles').select('home_venue_slug').eq('id', session!.user.id).maybeSingle()
 
   const off = await giftClubsOff(admin)
+  // The player's own club: their home club, else the club of their next game. If it has gift cards off, the page says
+  // so, so the other clubs on offer aren't mistaken for it.
+  const { data: nextBk } = await admin.from('bookings').select('date, courts(venue_slug)').eq('user_id', session!.user.id).eq('status', 'confirmed')
+    .gte('date', new Date().toISOString().slice(0, 10)).order('date').limit(1).maybeSingle()
+  const ownClub: string | null = me?.home_venue_slug ?? (nextBk as any)?.courts?.venue_slug ?? null
+  const ownOff = !!ownClub && off.has(ownClub)
   const live = new Set((await liveClubSlugs()).filter(s => !off.has(s)))
   const clubs = VENUES.filter(v => live.has(v.slug)).map(v => ({ slug: v.slug, name: v.name }))
   const wanted = one(searchParams?.club)
@@ -53,6 +59,11 @@ export default async function GiftPage({ searchParams }: { searchParams?: { [key
           <div className="text-[13px] mt-1 mb-3" style={{ color: 'var(--text-muted)' }}>We email the card to {justBought.to_email}. If it goes missing, the code below works too.</div>
           <GiftCardFace small amount={formatPrice(justBought.amount_cents / 100, currencyForVenueSlug(justBought.venue_slug)).replace(/\.00$/, '')} club={getVenue(justBought.venue_slug).name} code={justBought.code} />
         </div>
+      )}
+      {ownOff && (
+        <p className="rounded-[16px] px-4 py-3 mb-4 text-[13.5px]" data-testid="gift-own-off" style={{ background: 'var(--amber-muted)', border: '1px solid rgba(245,158,11,.45)', color: 'var(--text-primary)' }}>
+          {getVenue(ownClub!).name} isn&apos;t selling gift cards right now.{clubs.length > 0 ? ' These clubs are:' : ''}
+        </p>
       )}
       {clubs.length > 0
         ? <GiftBuy clubs={clubs} initialClub={initialClub} today={today} christmas={christmasFor(today)} />
