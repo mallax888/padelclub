@@ -1,7 +1,7 @@
 // The polish pass: a Back button on phone pages opened from More; every club page opens on the same club (the one last
 // picked, else your own); court tiles never cut a name off; utilisation never reads 0% beside real bookings; and Best
 // slots to fill has its blue card with how full the week is, and Fill all sends one message for every time.
-import { chromium, open, visit, ok, done, BASE } from './kit.mjs'
+import { chromium, open, visit, ok, done, BASE, PEOPLE } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-c', q]).toString().trim()
 const CLUB = 'auckland-takapuna'
@@ -77,7 +77,23 @@ try {
   ok('…listing every time', sql(`select message from notifications where type = 'court_offer' limit 1`).split(', ').length >= n && n > 1, sql(`select message from notifications where type = 'court_offer' limit 1`))
   const r = await a.page.evaluate(async c => (await fetch('/api/admin/offers/bulk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ venueSlug: c, percent: 20, windows: [{ date: '2030-01-01', startTime: '10:00', endTime: '11:00' }] }) })).status, CLUB)
   ok('A player cannot send offers', r === 403, String(r))
+
+  // ── Today's "unpaid shares" row goes straight to who owes ──
+  const owedBk = sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes, stripe_payment_id)
+    select '${PEOPLE.ben.id}', id, current_date + 5, '19:00', '20:00', 60, 'confirmed', 80, 'card', 'polish-owed', 'pi_polish_owed' from courts where venue_slug = '${CLUB}' and name = 'Court 2' limit 1 returning id`).split('\n').find(l => /^[0-9a-f-]{36}$/.test(l))
+  sql(`insert into booking_splits (booking_id, invited_by, user_id, amount_nzd, status) values ('${owedBk}', '${PEOPLE.ben.id}', '${PEOPLE.cara.id}', 40, 'pending')`)
+  await visit(p, `/admin/today?venue=${CLUB}`)
+  const unpaidRow = p.locator('a', { hasText: /unpaid share/ }).first()
+  if (await unpaidRow.count()) {
+    await unpaidRow.click(); await p.waitForURL(/#unpaid-shares/, { timeout: 10000 }).catch(() => {})
+    await p.waitForSelector('#unpaid-shares', { timeout: 15000 }); await p.waitForTimeout(800)
+    const inView = await p.evaluate(() => { const r = document.getElementById('unpaid-shares').getBoundingClientRect(); return r.top >= -5 && r.top < window.innerHeight / 2 })
+    ok('Unpaid shares row: lands on the unpaid shares card, not the top of Analytics', /#unpaid-shares/.test(p.url()) && inView, p.url())
+    const notDue = await p.locator('[data-testid=not-due-row]').allInnerTexts()
+    ok('…which lists shares not due yet by name, amount and when due', notDue.some(t => /Cara/.test(t) && /\$40\.00/.test(t) && /due|before the game/.test(t)), notDue.slice(0, 3).join(' | ').replace(/\s+/g, ' '))
+  } else ok('Unpaid shares row shows on Today', false)
 } finally {
+  sql(`delete from booking_splits where booking_id in (select id from bookings where notes = 'polish-owed'); delete from bookings where notes = 'polish-owed'`)
   clean()
 }
 await done(b)

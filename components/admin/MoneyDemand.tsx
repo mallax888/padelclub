@@ -91,6 +91,17 @@ export default function MoneyDemand({ venueSlug, courts, bookings, unpaidShares,
   )
 }
 
+// "today 6 pm", "tomorrow 9 am", "Fri 6 pm": when a share falls due, at the club's own clock.
+function dueLabel(ms: number, venueSlug: string, now: number): string {
+  const tz = timezoneForVenueSlug(venueSlug)
+  const day = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(t))
+  const time = new Intl.DateTimeFormat('en-NZ', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(new Date(ms)).replace(':00', '').replace(/\s/g, ' ').toLowerCase()
+  const d = day(ms)
+  if (d === day(now)) return `today ${time}`
+  if (d === day(now + 86400000)) return `tomorrow ${time}`
+  return `${new Intl.DateTimeFormat('en-NZ', { timeZone: tz, weekday: 'short' }).format(new Date(ms))} ${time}`
+}
+
 function OverdueCard({ venueSlug, rows, now, currency }: { venueSlug: string; rows: UnpaidShareRow[]; now: number; currency: ReturnType<typeof currencyForVenueSlug> }) {
   const s = splitOverdueShares(rows, venueSlug, now)
   const shown = s.overdue.slice(0, MAX_ROWS)
@@ -103,13 +114,17 @@ function OverdueCard({ venueSlug, rows, now, currency }: { venueSlug: string; ro
     } catch { setSent(p => ({ ...p, [id]: 'error' })) }
   }
   const none = s.overdue.length === 0
+  // Arriving from Today's "unpaid shares" row (…#unpaid-shares): this card loads after the page, so scroll to it here.
+  useEffect(() => {
+    if (window.location.hash === '#unpaid-shares') document.getElementById('unpaid-shares')?.scrollIntoView({ block: 'start' })
+  }, [])
   return (
-    <div className="rounded-[20px] p-5" style={card} data-testid="overdue-card">
-      <div style={cardEyebrow}>OVERDUE SHARES</div>
+    <div className="rounded-[20px] p-5 scroll-mt-24" style={card} data-testid="overdue-card" id="unpaid-shares">
+      <div style={cardEyebrow}>UNPAID SHARES</div>
       {none ? (
         <div className="py-3">
           <div className="text-2xl font-extrabold" style={{ ...bigTotal }}>Nothing overdue</div>
-          <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>Every friend is either paid up or still inside their time to pay.</p>
+          <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>{s.notDueCount > 0 ? 'Everyone below is still inside their time to pay. Reminders go out by themselves.' : 'Every friend is paid up.'}</p>
         </div>
       ) : (
         <>
@@ -141,10 +156,29 @@ function OverdueCard({ venueSlug, rows, now, currency }: { venueSlug: string; ro
           </div>
         ))}
         {s.notDueCount > 0 && (
-          <p className="text-[11.5px] mt-3" data-testid="not-due-note" style={{ color: 'var(--text-subtle)' }}>
-            {s.notDueCount} more {s.notDueCount === 1 ? 'share' : 'shares'} ({formatPrice(s.notDueTotal, currency)}) {s.notDueCount === 1 ? 'is' : 'are'} not due yet. Reminders for those go out automatically.
-            {s.overdue.length > shown.length ? ` Showing the ${shown.length} oldest overdue.` : ''}
-          </p>
+          <>
+            <div className="flex items-baseline justify-between gap-2 mt-4 mb-1" data-testid="not-due-note">
+              <span className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: 'var(--text-subtle)' }}>Not due yet · {s.notDueCount}</span>
+              <span className="text-[12px] font-bold" style={{ color: 'var(--text-muted)' }}>{formatPrice(s.notDueTotal, currency)}</span>
+            </div>
+            {s.notDue.slice(0, MAX_ROWS).map(r => (
+              <div key={r.id} className="flex items-center gap-3.5 py-2.5" style={{ borderTop: '1px solid var(--border)' }} data-testid="not-due-row">
+                <DateTile date={r.date} month />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[14px] font-bold" style={{ color: 'var(--text-primary)' }}>{r.playerName}</div>
+                  <div className="text-[11.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                    {r.courtName} · {fmtClock(r.startTime)}{r.organiserName ? ` · ${r.organiserName}'s game` : ''}
+                  </div>
+                </div>
+                <div className="text-right leading-tight shrink-0">
+                  <div className="text-[14px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{formatPrice(r.amount, currency)}</div>
+                  <div className="text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>{r.dueMs ? `due ${dueLabel(r.dueMs, venueSlug, now)}` : 'before the game'}</div>
+                </div>
+              </div>
+            ))}
+            {s.notDue.length > MAX_ROWS && <p className="text-[11.5px] mt-2" style={{ color: 'var(--text-subtle)' }}>And {s.notDue.length - MAX_ROWS} more, all inside their time to pay.</p>}
+            {s.overdue.length > shown.length && <p className="text-[11.5px] mt-2" style={{ color: 'var(--text-subtle)' }}>Showing the {shown.length} oldest overdue.</p>}
+          </>
         )}
       </div>
     </div>

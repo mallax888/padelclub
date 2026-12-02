@@ -141,7 +141,9 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
     .not('booking_id', 'is', null)
 
   // Scoped like the other admin queries (see lib/unpaid-shares.ts).
-  const unpaidSharesQ = unpaidSharesQuery(supabase, { venueSlug: managedVenueSlug, venueSlugs: managedCountryVenueSlugs })
+  // The service client: players' access rule only shows a share to whoever owes it or booked the game, so read as the
+  // owner this missed every other player's unpaid share. Scoped to the clubs this person manages.
+  const unpaidSharesQ = unpaidSharesQuery(createAdminClient(), { venueSlug: managedVenueSlug, venueSlugs: managedCountryVenueSlugs })
 
   if (managedVenueSlug) {
     bookingsQuery = bookingsQuery.eq('courts.venue_slug', managedVenueSlug)

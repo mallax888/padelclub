@@ -83,7 +83,7 @@ export default function TodayView(p: TodayViewProps) {
     attention.push(<OverdueRow key="overdue" currency={p.currency} lines={act.overdue.lines} total={act.overdue.total} notDueCount={act.overdue.notDueCount} notDueTotal={act.overdue.notDueTotal} autoOpen={act.autoOpen === 'remind'} />)
   } else if (unpaid.count > 0) {
     attention.push(
-      <AttentionRow key="unpaid" href={p.showMoney ? `/admin?tab=analytics&${q}` : `/admin?tab=bookings&${q}`} tone="red" mark="$"
+      <AttentionRow key="unpaid" href={p.showMoney ? `/admin?tab=analytics&${q}#unpaid-shares` : `/admin?tab=bookings&${q}`} tone="red" mark="$"
         title={`${unpaid.count} unpaid ${unpaid.count === 1 ? 'share' : 'shares'}`}
         bubble={unpaid.total !== null ? <MoneyBubble kind="loss" size={13} testId="unpaid-amount">{formatPrice(unpaid.total, p.currency)}</MoneyBubble> : undefined}
         text={act ? 'None are overdue yet. Those remind themselves.' : unpaid.oldestDays !== null ? `Oldest is ${unpaid.oldestDays === 0 ? 'from today' : unpaid.oldestDays === 1 ? '1 day old' : `${unpaid.oldestDays} days old`}` : ''} />,
