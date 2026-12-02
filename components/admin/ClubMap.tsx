@@ -257,7 +257,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
         {yesterday && <div className="mt-3 pt-3 lg:mt-5 lg:pt-4" style={{ borderTop: '1px solid var(--border)' }}>{yesterday}</div>}
       </section>
 
-      <div className="order-3 lg:col-start-2 lg:row-start-1 flex flex-col gap-6">{aside}</div>
+      <div className="order-3 lg:col-start-2 lg:row-start-1 flex flex-col gap-6 min-w-0">{aside}</div>
 
       {/* the courts: each one once, with (owners) its money for the day */}
       <section className="order-2 lg:col-span-2 lg:row-start-2" aria-label="Courts today">
