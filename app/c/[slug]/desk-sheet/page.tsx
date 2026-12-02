@@ -65,7 +65,7 @@ export default async function DeskSheet({ params }: { params: { slug: string } }
   const desk: Step[] = [
     { title: 'Start on Today', text: 'Needs attention shows anything to sort out. Next up shows who is arriving.', where: 'Menu › Today' },
     { title: 'Use the Board', text: 'Every court, every hour. Drag a booking to move it. Block time to close a court.', where: 'Menu › Board', colours: true },
-    { title: 'Someone at the counter?', text: 'Press + Walk-in booking. They pay by scanning the code on your screen.', where: 'Today › + Walk-in booking' },
+    { title: 'Someone at the counter?', text: 'They book on their own phone: point them to the QR code below. It takes a minute.', where: 'QR code, below' },
     { title: 'Nobody came?', text: "Tap the booking and press Didn't turn up.", where: 'Board › tap the booking' },
   ]
 

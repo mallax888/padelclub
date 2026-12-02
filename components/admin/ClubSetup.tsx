@@ -1,6 +1,5 @@
 'use client'
 
-import WalkInSettings from '@/components/admin/WalkInSettings'
 import { fmtClock } from '@/lib/clock'
 import { useState } from 'react'
 import Link from 'next/link'
@@ -69,8 +68,7 @@ function Switch({ on, onClick, label, disabled }: { on: boolean; onClick: () => 
   )
 }
 
-export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, runningCosts = null, briefing = null, walkInCounter = null }: {
-  walkInCounter?: boolean | null // owners: walk-ins may be paid at the counter (null before the 052 database change)
+export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, runningCosts = null, briefing = null }: {
   clubs: SetupClub[]
   venue: { slug: string; name: string; address: string; region: string }
   listed: Listed[]
@@ -355,7 +353,6 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
               {regularsCard}
               <BriefingSettings venueSlug={venue.slug} settings={briefing} />
               <CancellationSettings venueSlug={venue.slug} rule={cancellation} />
-              {walkInCounter !== null && <WalkInSettings venueSlug={venue.slug} counter={walkInCounter} />}
               <RunningCostsSettings venueSlug={venue.slug} costs={runningCosts} currency={currency} />
               <ClubPayouts venueSlug={venue.slug} returning={stripeReturn} />
             </div>
@@ -402,7 +399,6 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
             {bookingLink && <BookingLinkCard venueSlug={venue.slug} venueName={venue.name} origin={bookingLink.origin} summary={bookingLink.summary} currency={currency} />}
             <BriefingSettings venueSlug={venue.slug} settings={briefing} />
             <CancellationSettings venueSlug={venue.slug} rule={cancellation} />
-            {walkInCounter !== null && <WalkInSettings venueSlug={venue.slug} counter={walkInCounter} />}
             <RunningCostsSettings venueSlug={venue.slug} costs={runningCosts} currency={currency} />
             <ClubPayouts venueSlug={venue.slug} returning={stripeReturn} />
             {memberships && <MembershipPlans venueSlug={venue.slug} currency={currency} plans={memberships.plans} stats={memberships.stats} examplePrice={memberships.examplePrice} />}

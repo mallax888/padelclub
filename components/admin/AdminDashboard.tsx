@@ -1,7 +1,6 @@
 ﻿'use client'
 
 import PageTitle from '@/components/ui/PageTitle'
-import { WalkInButton } from '@/components/admin/WalkIn'
 import { ask } from '@/components/ui/AskHost'
 import { fmtClock, fmtClockRange, fmtHour } from '@/lib/clock'
 import CardHeading from '@/components/ui/CardHeading'
@@ -717,7 +716,6 @@ export default function AdminDashboard({
 {/* Board tab */}
       {tab === 'board' && (
         <div className="flex flex-col gap-4">
-          {activeVenue && venueCourts.length > 0 && <div className="md:self-start"><WalkInButton venueSlug={activeVenue} className="md:px-8" testId="walk-in-open-board" /></div>}
           <BoardView stats={statCards} canSeeMoney={canSeeMoney} today={today} setupHref={canSeeMoney && activeVenue ? `/admin/setup?venue=${encodeURIComponent(activeVenue)}` : null} week={activeWeek} bookings={bookings} venueCourts={venueCourts} boardDate={boardDate} setBoardDate={setBoardDate} viewMode={viewMode} setViewMode={setViewMode} publicBookingIds={publicBookingIds} members={members} />
           <BoardFooterStrip
             rangeLabel={boardRange.label}
@@ -764,7 +762,6 @@ export default function AdminDashboard({
         <div className="flex items-start justify-end gap-3 mb-4 md:hidden">
           <button className="btn btn-primary btn-sm shrink-0" onClick={() => setShowBlock(true)}>🔒 Block a court</button>
         </div>
-        {activeVenue && venueCourts.length > 0 && <div className="mb-4 md:inline-block"><WalkInButton venueSlug={activeVenue} className="md:px-8" testId="walk-in-open-bookings" /></div>}
         {/* The four big tiles are for the PC; a phone goes straight to the bookings. */}
         {statCards && <div className="mb-6 hidden md:block">{statCards}</div>}
         {canSeeMoney && (() => {
