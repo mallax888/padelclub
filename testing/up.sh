@@ -49,6 +49,7 @@ STRIPE_SECRET_KEY=sk_test_dummy
 STRIPE_API_HOST=localhost
 STRIPE_API_PORT=12111
 STRIPE_WEBHOOK_SECRET=whsec_test_padelmate
+NEXT_PUBLIC_GOOGLE_SIGNIN=on
 RESEND_API_KEY=re_dummy
 CRON_SECRET=cron_test_padelmate
 ENV

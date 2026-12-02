@@ -1,4 +1,5 @@
 ﻿'use client'
+import GoogleButton from '@/components/auth/GoogleButton'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
@@ -96,6 +97,7 @@ export default function LoginPage() {
         </div>
       )}
       <AuthCard>
+        <GoogleButton terms />
         <form onSubmit={handleLogin}>
           <label className="auth-label" htmlFor="login-email">Email</label>
           <input id="login-email" type="email" className="auth-input" placeholder="you@example.com" value={email}

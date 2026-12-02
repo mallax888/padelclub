@@ -1,4 +1,5 @@
 import { fmtClock } from '@/lib/clock'
+import { walkInName } from '@/lib/walk-in'
 import { redirect } from 'next/navigation'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
@@ -117,12 +118,12 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
 
   const { data: bookingRows } = await supabase
     .from('bookings')
-    .select('id, user_id, court_id, date, start_time, end_time, status, price_nzd, profiles(full_name, nickname)')
+    .select('id, user_id, court_id, date, start_time, end_time, status, price_nzd, notes, profiles(full_name, nickname)')
     .in('court_id', courtIds)
     .in('date', [clock.date, lastWeek])
   const bookings: TodayBooking[] = (bookingRows ?? []).map((b: any) => ({
     id: b.id, user_id: b.user_id, court_id: b.court_id, date: b.date, start_time: b.start_time, end_time: b.end_time,
-    status: b.status, price_nzd: b.price_nzd, bookerName: b.profiles?.nickname ?? b.profiles?.full_name ?? null,
+    status: b.status, price_nzd: b.price_nzd, bookerName: b.profiles?.nickname ?? b.profiles?.full_name ?? walkInName(b.notes)?.name ?? null,
   }))
 
   const bookingIds = bookings.map(b => b.id)
