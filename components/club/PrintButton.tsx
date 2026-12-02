@@ -1,4 +1,4 @@
 'use client'
-export default function PrintButton() {
-  return <button type="button" onClick={() => window.print()} data-testid="poster-print" className="btn btn-primary">Print this poster</button>
+export default function PrintButton({ label = 'Print this poster', testId = 'poster-print' }: { label?: string; testId?: string }) {
+  return <button type="button" onClick={() => window.print()} data-testid={testId} className="btn btn-primary">{label}</button>
 }

@@ -23,6 +23,8 @@ import { loadClubPlayers } from '@/lib/club-players-server'
 import { filterPlayers, groupBooked, sortFor } from '@/lib/club-players'
 import { loadVenueSettings, weekFor } from '@/lib/venue-settings'
 import { dayHours } from '@/lib/venue-hours'
+import { loadGettingStarted } from '@/lib/getting-started-server'
+import { allDone, deskTips, ownerSteps } from '@/lib/getting-started'
 
 export const metadata = { title: 'Today' }
 
@@ -107,6 +109,8 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
     return q.length ? { count: q.length, names: q.map(p => p.name.split(/\s+/)[0] || p.name), booked: groupBooked(q) } : null
   }).catch(err => { console.error('Could not load quiet players for Today', err); return null }) : null
   offersP?.catch(() => {})
+  // The "Getting started" card: loads alongside today's bookings, and never holds up the page if it fails.
+  const startP = loadGettingStarted(createAdminClient(), venueSlug, session!.user.id, venueSettings).catch(err => { console.error('Could not load Getting started', err); return null })
   const lastWeek = addDaysStr(clock.date, -7)
   const courts = (courtRows ?? []).filter((c: any) => c.venue_slug === venueSlug)
   const courtIds = courts.map((c: any) => c.id as string)
@@ -208,6 +212,12 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
     }
   }
 
+  const start = await startP
+  const steps = start ? ownerSteps(venueSlug, start.facts) : []
+  const gettingStarted = start && !start.hiddenByMe && !allDone(steps)
+    ? { venueSlug, clubName: venues.find(v => v.slug === venueSlug)?.name ?? 'your club', owner: isOwner, steps, tips: deskTips(venueSlug) }
+    : null
+
   const playerPath = searchParams?.player && PLAYER_PAGES[searchParams.player] ? searchParams.player : null
   return (
     <>
@@ -236,6 +246,7 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
       nowMinutes={clock.minutes}
       actions={actions}
       quiet={quietP ? await quietP : null}
+      gettingStarted={gettingStarted}
     />
     </>
   )
