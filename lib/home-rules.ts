@@ -108,11 +108,18 @@ export function savedLast30(bookings: HomeBooking[], nowMs: number): number {
   return Math.round(saved)
 }
 
-export type ShareRow = { status: string; name: string }
+export type ShareRow = { status: string; name: string; free?: boolean; claimed?: boolean }
 // Who has paid their share of a split booking and who has not yet.
-export function shareSummary(rows: ShareRow[]): { paid: string[]; waiting: string[] } {
+// A free seat (the booker gave it away on a court they'd paid for) is a guest once someone takes it: on the court, but not
+// "paid", as they paid nothing. One nobody has taken yet isn't shown.
+export function shareSummary(rows: ShareRow[]): { paid: string[]; waiting: string[]; guests: string[] } {
   const live = rows.filter(r => r.status === 'paid' || r.status === 'pending')
-  return { paid: live.filter(r => r.status === 'paid').map(r => r.name), waiting: live.filter(r => r.status === 'pending').map(r => r.name) }
+  const free = (r: ShareRow) => r.status === 'paid' && r.free === true
+  return {
+    paid: live.filter(r => r.status === 'paid' && !free(r)).map(r => r.name),
+    waiting: live.filter(r => r.status === 'pending').map(r => r.name),
+    guests: live.filter(r => free(r) && r.claimed !== false).map(r => r.name),
+  }
 }
 
 // "Sam", "Sam and Jo", "Sam, Jo and Alex".

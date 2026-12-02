@@ -89,6 +89,13 @@ export default function JoinInvite({ token, state, preview, signedIn, isOwnBooki
         return
       }
       forgetInvite()
+      // A free seat: the court is already paid for, so they're simply in.
+      if (preview?.free) {
+        toast.success(`You're in! See you on court.`, { duration: 5000 })
+        router.push('/mybookings')
+        router.refresh()
+        return
+      }
       // The seat is theirs now. Go straight on to paying for it; if the payment
       // page can't be opened, My bookings has the same Pay button.
       if (body.splitId && await startPayment(body.splitId)) return
@@ -173,25 +180,27 @@ export default function JoinInvite({ token, state, preview, signedIn, isOwnBooki
                   ['Where', `${preview.venueName}${preview.region ? `, ${preview.region}` : ''}`],
                   ['Court', preview.courtName],
                   ['When', `${preview.dateLabel} · ${preview.timeLabel}`],
-                  ...(preview.seatCount > 1 ? [['Split', `${preview.seatCount} ways · ${SPLIT_WORD[preview.seatCount] ?? `1/${preview.seatCount}`} of the ${formatPrice(preview.price, preview.currency).replace(/\.00$/, '')} court`]] : []),
+                  ...(preview.free ? [['Cost', `Nothing to pay · it's on ${organiser}`]] : preview.seatCount > 1 ? [['Split', `${preview.seatCount} ways · ${SPLIT_WORD[preview.seatCount] ?? `1/${preview.seatCount}`} of the ${formatPrice(preview.price, preview.currency).replace(/\.00$/, '')} court`]] : []),
                 ].map(([label, value]) => (
                   // The split sits on its own line under the game's details: why the share is what it is. The amount
                   // itself is on the PAY button, once.
-                  <div key={label} className={`flex items-start justify-between gap-4 text-sm${label === 'Split' ? ' pt-2' : ''}`} style={label === 'Split' ? { borderTop: '1px solid var(--border)' } : undefined} data-testid={label === 'Split' ? 'invite-split' : undefined}>
+                  <div key={label} className={`flex items-start justify-between gap-4 text-sm${(label === 'Split' || label === 'Cost') ? ' pt-2' : ''}`} style={(label === 'Split' || label === 'Cost') ? { borderTop: '1px solid var(--border)' } : undefined} data-testid={label === 'Split' ? 'invite-split' : undefined}>
                     <span style={{ color: 'var(--text-subtle)' }}>{label}</span>
                     <span className="text-right font-semibold" style={{ color: 'var(--text-primary)' }}>{value}</span>
                   </div>
                 ))}
               </div>
 
-              {!signedIn && <div className="flex items-end justify-between mt-4" data-testid="invite-share">
+              {!signedIn && !preview.free && <div className="flex items-end justify-between mt-4" data-testid="invite-share">
                 <span className="text-sm" style={{ color: 'var(--text-muted)' }}>Your share</span>
                 <span className="text-[34px] leading-none font-extrabold" style={{ ...display, color: 'var(--text-primary)', letterSpacing: '-0.03em' }}>
                   {formatPrice(preview.share, preview.currency)}
                 </span>
               </div>}
 
-              {signedIn ? (
+              {signedIn && preview.free ? (
+                <button type="button" onClick={join} disabled={joining} className="btn-main btn-main-lime mt-5" style={{ borderRadius: 16 }} data-testid="invite-join">{joining ? 'Joining…' : 'Join the game'}</button>
+              ) : signedIn ? (
                 <PayButton className="mt-5" amount={formatPrice(preview.share, preview.currency)} onClick={join} busy={joining} busyText="Joining…" testId="invite-join" />
               ) : (
                 <div className="mt-5 space-y-2">
@@ -208,7 +217,9 @@ export default function JoinInvite({ token, state, preview, signedIn, isOwnBooki
                 </div>
               )}
               <p className="text-xs text-center mt-3" style={{ color: 'var(--text-subtle)' }}>
-                {signedIn
+                {preview.free
+                  ? `${organiser} has paid for the court, so there's nothing to pay.${signedIn ? '' : ' Takes about a minute.'}`
+                  : signedIn
                   ? 'You join first, then pay by card on a secure page. Your spot is held once you pay.'
                   : 'Takes about a minute. Nothing is charged until you pay your share.'}
               </p>

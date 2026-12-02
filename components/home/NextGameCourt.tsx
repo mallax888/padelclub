@@ -1,14 +1,18 @@
+'use client'
 import { initialsOf } from '@/lib/club-map'
+import { useInviteMate, type InviteInfo } from '@/components/home/InviteMate'
 
 // Your next game as a padel court seen from above: you and the people already in on the left and right of the net, a dashed
-// seat for every spot still open, and the court number on a white tile at the net. A dashed seat opens My bookings, where friends are invited.
+// seat for every spot still open, and the court number on a white tile at the net. A dashed seat opens "Invite a mate" right here.
 const SEATS = [{ x: 82, y: 238 }, { x: 82, y: 96 }, { x: 458, y: 96 }, { x: 458, y: 238 }]
 
-export default function NextGameCourt({ courtName, names, inviteHref }: { courtName: string; names: string[]; inviteHref: string }) {
+export default function NextGameCourt({ courtName, names, invite }: { courtName: string; names: string[]; invite: InviteInfo | null }) {
+  const { start, sheet } = useInviteMate(invite)
   const bare = courtName.replace(/^court\s*/i, '').trim()
   const short = bare.length > 0 && bare.length <= 3 ? bare : bare.slice(0, 1).toUpperCase()
   const seated = names.slice(0, 4)
   return (
+    <>
     <svg viewBox="0 0 540 330" className="block w-full h-auto" role="img" aria-label={`${courtName}: ${seated.length} of 4 seats taken`} data-testid="next-game-court" fontFamily="inherit">
       <defs><linearGradient id="home-court" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#2b6bd1" /><stop offset="1" stopColor="#1b4aa6" /></linearGradient></defs>
       <rect x="6" y="6" width="528" height="318" rx="30" fill="none" stroke="#ffffff55" strokeWidth="3" />
@@ -35,14 +39,17 @@ export default function NextGameCourt({ courtName, names, inviteHref }: { courtN
             )
           }
           return (
-            <a key={i} href={inviteHref} aria-label="Invite a friend" data-testid="invite-seat">
+            <g key={i} role="button" tabIndex={0} aria-label="Invite a friend" data-testid="invite-seat" style={{ cursor: 'pointer' }}
+              onClick={start} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start() } }}>
               <circle cx={p.x} cy={p.y} r="30" fill="#ffffff01" stroke="#ffffff" strokeWidth="3" strokeDasharray="6 6" />
               <text x={p.x} y={p.y + 10} fontSize="28" fill="#ffffff">+</text>
               <text x={p.x} y={p.y + 46} fontSize="12" fontWeight="700" fill="#cfe0ff">Invite</text>
-            </a>
+            </g>
           )
         })}
       </g>
     </svg>
+    {sheet}
+    </>
   )
 }

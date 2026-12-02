@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { InviteMateButton, type InviteInfo } from '@/components/home/InviteMate'
 import { christmasFor } from '@/lib/gift-cards'
 import { VENUES, getVenue } from '@/lib/venues'
 import { currencyForRegion, formatPrice } from '@/lib/currency'
@@ -46,7 +47,7 @@ function ActIcon({ k, color }: { k: keyof typeof ACT; color?: string }) {
 export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true }: {
   name: string | null; fullName?: string | null; homeSlug: string | null; tz: string; nowMs: number
   next: (HomeBooking & { id: string }) | null
-  shares: { paid: string[]; waiting: string[] }
+  shares: { paid: string[]; waiting: string[]; guests?: string[] }
   usual: Usual | null; games: Game[]; offer: Offer | null; saved: number
   // The "Your month" numbers; null when there is nothing to show yet (a brand-new player).
   month: { games: number; people: number; weeks: number } | null
@@ -74,8 +75,13 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
     const day = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
     return day === todayDate ? 'ends today' : `ends ${new Intl.DateTimeFormat('en-NZ', { timeZone: tz, weekday: 'long' }).format(new Date(iso))}`
   }
-  const seatNames = [fullName ?? name ?? 'You', ...shares.paid, ...shares.waiting].slice(0, 4)
+  const seatNames = [fullName ?? name ?? 'You', ...shares.paid, ...shares.waiting, ...(shares.guests ?? [])].slice(0, 4)
   const seatsOpen = 4 - seatNames.length
+  // What the "Invite a mate" sheet needs to write the message (only the booker's own next game has seats to give).
+  const inviteInfo: InviteInfo | null = next ? {
+    bookingId: next.id, court: next.courts?.name ?? 'the court', venueName: nextVenue?.name ?? 'the club',
+    when: `${dateParts(next.date).short} at ${fmtClock(next.start_time)}`, currency: cur,
+  } : null
   const calendarHref = next ? buildBookingIcsDataUri({
     uid: next.id, title: `Padel at ${nextVenue?.name ?? 'PadelMate'}`, description: `${next.courts?.name ?? 'Court'} · booked with PadelMate`,
     location: nextVenue ? `${nextVenue.name}, ${nextVenue.address}` : '', date: next.date, startTime: next.start_time, endTime: next.end_time ?? next.start_time,
@@ -125,7 +131,9 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                   <span style={{ position: 'absolute', right: -13, top: -13, width: 26, height: 26, borderRadius: 13, background: 'var(--bg-base)' }} />
                 </div>
                 <div className="flex flex-wrap items-center gap-2 px-5 pt-4 pb-5" data-testid="next-game-actions">
-                  <Link href="/mybookings" aria-label="Invite a friend"><Avatars names={seatNames} plus size={28} /></Link>
+                  {seatsOpen > 0
+                    ? <InviteMateButton info={inviteInfo} label="Invite a friend"><Avatars names={seatNames} plus size={28} /></InviteMateButton>
+                    : <Avatars names={seatNames} size={28} />}
                   <span className="text-[11px] font-black rounded-full px-2.5 py-1 whitespace-nowrap" data-testid="countdown" style={{ background: BALL, color: INK }}>{countdownLabel(next, nowMs)}</span>
                   {nextVenue && <a href={mapsUrl(nextVenue.address)} target="_blank" rel="noopener noreferrer" data-testid="directions"
                     className="rounded-full px-3 text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap" style={actStyle('directions', 32)}><ActIcon k="directions" />Directions</a>}
@@ -178,7 +186,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                 </div>
               </div>
               <div className="flex-1 min-w-[300px]">
-                <div className="mx-auto" style={{ maxWidth: 430 }}><NextGameCourt courtName={next.courts?.name ?? 'Court'} names={seatNames} inviteHref="/mybookings" /></div>
+                <div className="mx-auto" style={{ maxWidth: 430 }}><NextGameCourt courtName={next.courts?.name ?? 'Court'} names={seatNames} invite={inviteInfo} /></div>
                 <p className="text-center text-[12px] mt-1" style={{ color: SOFT }} data-testid="seats-line">
                   {seatsOpen > 0 ? `${seatsOpen === 1 ? 'One seat is' : `${seatsOpen === 2 ? 'Two' : 'Three'} seats are`} open · tap a dashed seat to invite a mate` : 'Full house · everyone is in'}
                 </p>

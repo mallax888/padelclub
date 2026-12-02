@@ -34,6 +34,8 @@ export type InviteRecord = {
   organiserId: string | null
   claimedBy: string | null
   seatStatus: string
+  // A seat the booker gave away on a court already paid for: the friend joins with nothing to pay.
+  free: boolean
   seatCount: number
   organiserName: string | null
   booking: {
@@ -60,7 +62,7 @@ export async function loadInvite(
 
   const { data, error } = await (admin.from('booking_splits') as any)
     .select(
-      'id, booking_id, invited_by, user_id, status, ' +
+      'id, booking_id, invited_by, user_id, status, amount_nzd, ' +
       'bookings(status, date, start_time, end_time, price_nzd, user_id, courts(name, venue_slug)), ' +
       'organiser:profiles!booking_splits_invited_by_fkey(nickname, full_name)',
     )
@@ -85,6 +87,7 @@ export async function loadInvite(
       organiserId: data.invited_by ?? null,
       claimedBy: data.user_id ?? null,
       seatStatus: data.status,
+      free: data.status === 'paid' && Number(data.amount_nzd) === 0,
       seatCount: (count ?? 0) + 1,
       organiserName: organiser?.nickname ?? organiser?.full_name?.split(' ')[0] ?? null,
       booking: {
@@ -115,6 +118,7 @@ export function inviteState(r: InviteRecord, now = new Date()): InviteState {
 // written at booking time and pay-split overwrites it just before charging, so
 // quoting the row here could be a cent off what the card is asked for.
 export function inviteShare(r: InviteRecord): number {
+  if (r.free) return 0
   return Math.round((r.booking.price_nzd / r.seatCount) * 100) / 100
 }
 
@@ -130,6 +134,8 @@ export type InvitePreview = {
   seatCount: number
   // The whole court's price, for "half of the $88 court".
   price: number
+  // Nothing to pay: the booker has already paid for the court.
+  free: boolean
 }
 
 export function invitePreview(r: InviteRecord): InvitePreview {
@@ -145,6 +151,7 @@ export function invitePreview(r: InviteRecord): InvitePreview {
     currency: currencyForRegion(venue?.region),
     seatCount: r.seatCount,
     price: r.booking.price_nzd,
+    free: r.free,
   }
 }
 
@@ -200,10 +207,10 @@ export async function claimInvite(
   // can't both end up on it.
   const { data: claimed, error } = await admin
     .from('booking_splits')
-    .update({ user_id: userId, amount_nzd: inviteShare(record) })
+    .update(record.free ? { user_id: userId } : { user_id: userId, amount_nzd: inviteShare(record) })
     .eq('id', record.splitId)
     .is('user_id', null)
-    .eq('status', 'pending')
+    .eq('status', record.free ? 'paid' : 'pending')
     .select('id')
     .maybeSingle()
   if (error) {
@@ -289,4 +296,49 @@ export async function createInviteSeats(
     return { ok: false, status: 500, error: 'Could not create the invite links.' }
   }
   return { ok: true, created: count }
+}
+
+export type InviteSeatResult =
+  | { ok: true; token: string; free: boolean; share: number }
+  | { ok: false; status: number; error: string }
+
+// "Invite a mate" from a dashed seat on Home. A seat already waiting for a friend (made while booking) is handed back
+// as it is, so the friend pays their share as planned. Otherwise, on a court the booker has already paid for in full,
+// a free seat is made: the friend joins with nothing to pay and shows on the court. One unclaimed free seat at a time,
+// so tapping twice doesn't make two.
+export async function inviteSeat(admin: SupabaseClient<Database>, userId: string, bookingId: unknown, now = new Date()): Promise<InviteSeatResult> {
+  if (typeof bookingId !== 'string') return { ok: false, status: 400, error: 'Invalid request' }
+  const { data: booking } = await (admin.from('bookings') as any)
+    .select('id, user_id, status, date, start_time, price_nzd, payment_method, stripe_payment_id, courts(venue_slug)')
+    .eq('id', bookingId).maybeSingle()
+  if (!booking) return { ok: false, status: 404, error: 'Booking not found' }
+  if (booking.user_id !== userId) return { ok: false, status: 403, error: 'Not your booking' }
+  if (booking.status !== 'confirmed') return { ok: false, status: 400, error: 'This booking has been cancelled.' }
+  const venueSlug = booking.courts?.venue_slug ?? null
+  if (venueInstant(booking.date, booking.start_time, timezoneForVenueSlug(venueSlug)) <= now) return { ok: false, status: 400, error: 'This game has already started.' }
+
+  const { data: rows, error } = await (admin.from('booking_splits') as any)
+    .select('id, user_id, status, amount_nzd, invite_token').eq('booking_id', bookingId).neq('status', 'cancelled')
+  if (isMissingInviteColumn(error)) return { ok: false, status: 503, error: 'Invite links are not switched on yet.' }
+  const all = (rows ?? []) as any[]
+  const waiting = all.find(r => !r.user_id && r.invite_token && (r.status === 'pending' || (r.status === 'paid' && Number(r.amount_nzd) === 0)))
+  if (waiting) {
+    const free = waiting.status === 'paid'
+    return { ok: true, token: waiting.invite_token, free, share: free ? 0 : Number(waiting.amount_nzd) || 0 }
+  }
+  if (all.length >= MAX_INVITED_SEATS) return { ok: false, status: 400, error: 'Your court is full: it holds four players.' }
+  // A friend still owes a share: their share is the court over every seat, so a free seat now would make it smaller.
+  if (all.some(r => r.status === 'pending')) return { ok: false, status: 400, error: 'Once everyone has paid their share, you can invite more mates.' }
+  const paidInFull = !!booking.stripe_payment_id || ['gift', 'credits', 'membership_allowance'].includes(booking.payment_method)
+  if (!paidInFull) return { ok: false, status: 400, error: 'Pay for the court first, then invite your mates.' }
+
+  const token = newInviteToken()
+  const { error: insertError } = await (admin.from('booking_splits') as any).insert({
+    booking_id: bookingId, invited_by: userId, user_id: null, amount_nzd: 0, status: 'paid', covered_by: userId, invite_token: token,
+  })
+  if (insertError) {
+    console.error('Could not make a free invite seat', bookingId, insertError)
+    return { ok: false, status: 500, error: 'Could not make the invite. Please try again.' }
+  }
+  return { ok: true, token, free: true, share: 0 }
 }
