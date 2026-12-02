@@ -10,9 +10,10 @@ export default function RefundsPage() {
       <P>This page explains what you get back when you cancel or change a booking. It follows the rules built into the app, so what you read here is what happens. It sits alongside, and does not limit, your rights under the Consumer Guarantees Act 1993 and the Fair Trading Act 1986.</P>
 
       <H2>If you cancel a booking</H2>
+      <P>Each club sets how much notice gets a full refund (2, 6, 12, 24 or 48 hours) and what happens after that. You see that club&apos;s rule when you book, on your booking and in your confirmation email. Unless a club has set its own, it is:</P>
       <UL>
         <li><B>24 hours or more before it starts:</B> full refund to the card you paid with. It usually appears within 5–10 business days. A booking paid with account credit gets the credit back.</li>
-        <li><B>Less than 24 hours before it starts:</B> 50% of what you paid comes back as account credit to use on a future booking.</li>
+        <li><B>Less than 24 hours before it starts:</B> 50% of what you paid comes back as account credit to use on a future booking. (Some clubs keep the payment instead; their rule says so.)</li>
         <li><B>Not paid yet:</B> cancel at any time with no charge.</li>
       </UL>
       <P>To cancel, open <B>My bookings</B>, choose the booking and tap <B>Cancel</B>. The app shows you what you will get back before you confirm.</P>

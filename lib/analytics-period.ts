@@ -8,7 +8,7 @@ import { computeOccupancyHeatmap, type OccupancyCell } from '@/lib/analytics'
 export const PERIODS = [7, 30, 60, 90] as const
 export type PeriodDays = (typeof PERIODS)[number]
 
-export type PeriodBooking = { date: string; start_time: string; status: string; member_id: string | null }
+export type PeriodBooking = { date: string; start_time: string; status: string; member_id: string | null; minutes?: number }
 export type PeriodMember = { id: string; full_name: string | null; created_at: string; membership_tier: string }
 
 const counted = (b: { status: string }) => b.status === 'confirmed' || b.status === 'completed'
@@ -45,7 +45,9 @@ export function computePeriodStats(
   const inPrev = good.filter(b => b.date >= r.prevFrom && b.date <= r.prevTo)
   const players = (xs: PeriodBooking[]) => new Set(xs.map(b => b.member_id).filter(Boolean)).size
   const capacity = courtCount * hoursPerDay * days
-  const util = (n: number) => (capacity > 0 ? Math.min(100, Math.round((n / capacity) * 100)) : 0)
+  // The share of the court-hours the club could sell that were booked: by the hours booked (a 90-minute game is 1.5), not the number of bookings.
+  const hoursOf = (xs: PeriodBooking[]) => xs.reduce((s, b) => s + (b.minutes ?? 60) / 60, 0)
+  const util = (xs: PeriodBooking[]) => (capacity > 0 ? Math.min(100, Math.round((hoursOf(xs) / capacity) * 100)) : 0)
   const today = parseISO(todayStr)
   const joined = (from: string, to: string) => members.filter(m => { const d = m.created_at.slice(0, 10); return d >= from && d <= to }).length
 
@@ -83,7 +85,7 @@ export function computePeriodStats(
     days,
     bookings: { value: inNow.length, previous: inPrev.length },
     players: { value: players(inNow), previous: players(inPrev) },
-    utilisation: { value: util(inNow.length), previous: util(inPrev.length) },
+    utilisation: { value: util(inNow), previous: util(inPrev) },
     newMembers: { value: joined(r.from, r.to), previous: joined(r.prevFrom, r.prevTo) },
     activeMembers: members.filter(m => m.membership_tier !== 'casual').length,
     retention,

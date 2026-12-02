@@ -50,3 +50,11 @@ export function clockAt(when: number | string | Date, tz: string): string {
   const h = parts.find(p => p.type === 'hour')?.value ?? '00', m = parts.find(p => p.type === 'minute')?.value ?? '00'
   return fmtClock(`${h}:${m}`)
 }
+
+// Short, for lists of times: "17:00","18:00" -> "5–6 pm"; "17:30","19:00" -> "5:30–7 pm"; across noon -> "11 am–1 pm".
+export function fmtShortRange(a: string | null | undefined, b: string | null | undefined): string {
+  const pa = parts(a), pb = parts(b)
+  if (!pa || !pb) return fmtClockRange(a, b)
+  const t = (p: { h: number; m: number }) => `${twelve(p.h)}${p.m ? `:${String(p.m).padStart(2, '0')}` : ''}`
+  return suffix(pa.h) === suffix(pb.h) ? `${t(pa)}–${t(pb)} ${suffix(pb.h)}` : `${t(pa)} ${suffix(pa.h)}–${t(pb)} ${suffix(pb.h)}`
+}

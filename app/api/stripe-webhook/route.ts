@@ -1,4 +1,6 @@
 ﻿import { fmtClockRange } from '@/lib/clock'
+import { loadRule } from '@/lib/cancellation-server'
+import { afterText, freeUntilLine } from '@/lib/cancellation-rules'
 import { NextResponse } from 'next/server'
 import { stripe } from '@/lib/stripe'
 import { createAdminClient } from '@/lib/supabase-admin'
@@ -299,6 +301,8 @@ export async function POST(request: Request) {
               appUrl: getAppUrl(request),
               specials: venueSlug ? getActiveSpecialsForVenueDate(venueSlug, booking.date) : [],
               venueLabel: venue ? `PadelMate · ${venue.name}, ${venue.region}` : 'PadelMate',
+              // The club's own cancellation rule, the same words as the booking screen.
+              cancelLine: await loadRule(supabase, venueSlug).then(r => `${freeUntilLine(r)}. ${afterText(r)}`).catch(() => undefined),
             })
           } catch (emailError) {
             // Booking is already confirmed — don't fail the webhook (and

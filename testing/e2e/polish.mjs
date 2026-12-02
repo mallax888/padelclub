@@ -1,0 +1,83 @@
+// The polish pass: a Back button on phone pages opened from More; every club page opens on the same club (the one last
+// picked, else your own); court tiles never cut a name off; utilisation never reads 0% beside real bookings; and Best
+// slots to fill has its blue card with how full the week is, and Fill all sends one message for every time.
+import { chromium, open, visit, ok, done, BASE } from './kit.mjs'
+import { execFileSync } from 'node:child_process'
+const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-c', q]).toString().trim()
+const CLUB = 'auckland-takapuna'
+const clean = () => sql(`delete from court_offers where venue_slug = '${CLUB}'; delete from notifications where type = 'court_offer'`)
+clean()
+const phone = { viewport: { width: 390, height: 844 } }
+const b = await chromium.launch()
+try {
+  // ── Back on a phone ──
+  const o = await open(b, 'owner', phone); const p = o.page
+  await visit(p, '/admin/today')
+  ok('Phone, Today (a bottom tab): no Back button', await p.locator('[data-testid=top-back]').count() === 0)
+  await visit(p, '/admin/suggestions')
+  ok('Phone, Suggestions (from More): a Back button, and More shows as where you are', await p.locator('[data-testid=top-back]').isVisible() && (await p.locator('[data-testid=tab-more]').getAttribute('aria-current')) === 'page')
+  await p.click('[data-testid=top-back]'); await p.waitForURL(u => new URL(u).pathname === '/admin/today', { timeout: 10000 }).catch(() => {})
+  ok('Back goes back', new URL(p.url()).pathname === '/admin/today', p.url())
+  const a = await open(b, 'alice', phone)
+  await visit(a.page, '/membership')
+  ok('Player, Membership (from More): a Back button', await a.page.locator('[data-testid=top-back]').isVisible())
+  await visit(a.page, '/home')
+  ok('Player, Home: none', await a.page.locator('[data-testid=top-back]').count() === 0)
+
+  // ── One club on every page ──
+  const club = async (pg, path) => { await visit(pg, path); return (await pg.locator('[data-testid=club-picker]').first().textContent().catch(() => '')) ?? '' }
+  const pages = ['/admin/today', '/admin?tab=board', '/admin/setup', '/admin/report', '/admin/suggestions', '/players']
+  const seen = []
+  for (const path of pages) seen.push(await club(p, path))
+  ok('Every club page opens on your own club (Takapuna)', seen.every(t => /Takapuna/.test(t)), seen.map(t => t.slice(0, 22)).join(' | '))
+  await p.context().addCookies([{ name: 'pm_admin_club', value: 'auckland-albany', url: BASE }])
+  const picked = []
+  for (const path of pages) picked.push(await club(p, path))
+  ok('…and on the club you last picked, everywhere', picked.every(t => /Albany/.test(t)), picked.map(t => t.slice(0, 22)).join(' | '))
+  await visit(p, '/admin/today')
+  await p.click('[data-testid=club-picker]')
+  const link = p.locator('[data-testid=picker-club-auckland-takapuna]')
+  if (await link.count()) { await link.first().click(); await p.waitForTimeout(800) }
+  const cookie = (await p.context().cookies()).find(c => c.name === 'pm_admin_club')?.value
+  ok('Picking a club remembers it', cookie === CLUB || (await link.count()) === 0, String(cookie))
+  await p.context().clearCookies({ name: 'pm_admin_club' }).catch(async () => { await p.context().addCookies([{ name: 'pm_admin_club', value: CLUB, url: BASE }]) })
+
+  // ── Court tiles on a small phone ──
+  const s = await open(b, 'alice', { viewport: { width: 375, height: 667 } }); const sp = s.page
+  await visit(sp, '/book')
+  await sp.locator('[data-testid=date-tile]').nth(2).click(); await sp.locator('[data-testid=length-dial]').nth(1).click()
+  await sp.getByRole('button', { name: /^10:00 am/ }).click(); await sp.waitForSelector('[data-testid=court-picker]')
+  const tiles = await sp.locator('[data-testid^=court-tile-]').evaluateAll(els => els.map(e => ({ t: e.innerText.replace(/\s+/g, ' '), cut: [...e.querySelectorAll('*')].some(x => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).textOverflow === 'ellipsis') })))
+  ok('Court tiles: nothing cut off', tiles.length > 0 && tiles.every(x => !x.cut && !/…/.test(x.t)), JSON.stringify(tiles))
+  ok('…the number, then Free or Taken (no "Court 1" repeating the number)', tiles.every(x => /^\d+ (Free|Taken)/.test(x.t)), tiles.map(x => x.t).join(' | '))
+
+  // ── Analytics utilisation ──
+  await visit(p, `/admin?tab=analytics&venue=${CLUB}`)
+  const an = await p.locator('main').innerText()
+  const bookings = Number((an.match(/Bookings\s+(\d+)/) ?? [])[1] ?? 0)
+  ok('Utilisation never says 0% beside real bookings', !(bookings > 0 && /Court utilisation\s+0%/.test(an)), an.match(/Court utilisation\s+\S+( \S+)?/)?.[0])
+
+  // ── Best slots to fill ──
+  const best = p.locator('[data-testid=best-slots]')
+  await best.scrollIntoViewIfNeeded()
+  const hero = await p.locator('[data-testid=slots-hero]').innerText()
+  ok('Blue card: still to sell, empty hours, how full the week is', /Still to sell/.test(hero) && /empty court-hours?/.test(hero) && /\d+% booked/.test(hero) && /\d+% empty/.test(hero), hero.replace(/\s+/g, ' '))
+  const times = await p.locator('[data-testid=best-slot-row]').allInnerTexts()
+  ok('Times written short (5–6 pm), not 5:00–6:00 pm', times.length > 0 && times.every(t => !/:00–/.test(t) && /\d(–| am–| pm–)\d/.test(t)), times[0])
+  const fillBtn = await p.locator('[data-testid=fill-it]').first().boundingBox()
+  ok('Fill it is small', !!fillBtn && fillBtn.height <= 36 && fillBtn.width <= 90, JSON.stringify(fillBtn))
+  await p.click('[data-testid=fill-all]')
+  await p.waitForSelector('[data-testid=fill-all-sheet]')
+  const n = Math.min(5, await p.locator('[data-testid=best-slot-row] [data-testid=fill-it]').count())
+  await p.click('[data-testid=sheet-action]'); await p.waitForTimeout(3000)
+  const offers = Number(sql(`select count(*) from court_offers where venue_slug = '${CLUB}' and status = 'active'`))
+  ok(`Fill all: ${n} offers made`, offers === n, String(offers))
+  const perPerson = sql(`select max(c) || '|' || count(*) from (select user_id, count(*) c from notifications where type = 'court_offer' group by user_id) x`).split('|')
+  ok('…and each player gets one message, not one per time', perPerson[0] === '1' && Number(perPerson[1]) > 0, perPerson.join('|'))
+  ok('…listing every time', sql(`select message from notifications where type = 'court_offer' limit 1`).split(', ').length >= n && n > 1, sql(`select message from notifications where type = 'court_offer' limit 1`))
+  const r = await a.page.evaluate(async c => (await fetch('/api/admin/offers/bulk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ venueSlug: c, percent: 20, windows: [{ date: '2030-01-01', startTime: '10:00', endTime: '11:00' }] }) })).status, CLUB)
+  ok('A player cannot send offers', r === 403, String(r))
+} finally {
+  clean()
+}
+await done(b)

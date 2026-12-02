@@ -23,7 +23,7 @@ import { DAY_KEYS, DAY_NAMES, TIME_CHOICES, defaultWeek, describeWeek, fromMinut
 
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
-const sectionLabel = { letterSpacing: '0.14em', color: 'var(--text-subtle)' } as const
+const sectionLabel = { letterSpacing: '0.14em', color: 'var(--label-blue)' } as const
 
 export type SetupClub = { slug: string; name: string; region: string; status: 'new' | 'ready' | 'live' }
 type CourtRow = { id: string; name: string; type: string; pricePerHour: number; pricePerHourPeak: number | null }
@@ -172,7 +172,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
     <div key={key} className="flex items-center gap-3.5 rounded-[20px] px-4 py-3.5" data-testid={`answered-${key}`} style={{ ...card }}>
       <span className="flex items-center justify-center rounded-full shrink-0 text-[13px] font-extrabold" style={{ width: 26, height: 26, background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }} aria-hidden>✓</span>
       <div className="min-w-0 flex-1">
-        <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: 'var(--text-subtle)' }}>{label}</div>
+        <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>{label}</div>
         <div className="text-[15px] font-bold sm:truncate" style={{ color: 'var(--text-primary)' }}>{value}</div>
       </div>
       {onChange && <button type="button" onClick={onChange} className="text-[13px] font-bold shrink-0" style={{ color: 'var(--link-change)' }} aria-label={`Change ${label}`}>Change</button>}
@@ -393,7 +393,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
         </>}
 
 
-        {eff !== 'live' && <div className="text-[11px] font-extrabold uppercase mt-2 px-0.5" style={sectionLabel}>More settings</div>}
+        {eff !== 'live' && <div className="text-[11.5px] font-extrabold uppercase mt-2 px-0.5" style={sectionLabel}>More settings</div>}
       {!bento && regularsCard}
           {!bento && <>
             {bookingLink && <BookingLinkCard venueSlug={venue.slug} venueName={venue.name} origin={bookingLink.origin} summary={bookingLink.summary} currency={currency} />}

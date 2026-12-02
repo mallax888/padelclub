@@ -890,7 +890,7 @@ function MyBookingsListInner({
                 const rows = items.filter(it => weekGroup(it.date, today) === g)
                 return rows.length === 0 ? null : (
                   <section key={g} data-testid="week-group">
-                    <h3 className="text-[10.5px] font-extrabold uppercase mb-2.5 px-0.5" style={{ letterSpacing: '0.1em', color: 'var(--text-subtle)' }}>{g}</h3>
+                    <h3 className="text-[11.5px] font-extrabold uppercase mb-2.5 px-0.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)', border: 0, padding: 0 }}>{g}</h3>
                     <div className="space-y-4">{rows.map(r => r.node)}</div>
                   </section>
                 )

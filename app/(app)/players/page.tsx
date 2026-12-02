@@ -1,4 +1,5 @@
 import { splitOn } from '@/lib/club-access'
+import { pickAdminClub } from '@/lib/admin-club-server'
 import { loadTeamCaller } from '@/lib/team-server'
 import { covers } from '@/lib/team'
 import { isManagerRole } from '@/lib/view-mode'
@@ -51,7 +52,7 @@ export default async function PlayersPage({ searchParams }: { searchParams?: { v
       const withCourts = new Set(((cts ?? []) as any[]).map(c => c.venue_slug as string))
       const choices = VENUES.filter(v => withCourts.has(v.slug) && covers(caller.reach, { kind: 'club', venueSlug: v.slug })).map(v => ({ slug: v.slug, name: v.name }))
       // Same rule as Today: the club asked for, else the person's own club, else the first.
-      const slug = choices.find(c => c.slug === searchParams?.venue)?.slug ?? choices.find(c => c.slug === caller.homeVenueSlug)?.slug ?? choices[0]?.slug
+      const slug = choices.length ? await pickAdminClub(choices.map(c => c.slug), { wanted: searchParams?.venue, managed: caller.reach.venueSlug, home: caller.homeVenueSlug }) : undefined
       if (slug) {
         const v = getVenue(slug)
         const loaded = await loadClubPlayers(admin, slug)

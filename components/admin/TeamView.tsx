@@ -331,7 +331,7 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
       )}
 
       {editing && (
-        <Sheet title={<span>{editing.name}<span className="block text-xs font-normal mt-0.5" style={{ color: 'var(--text-muted)', fontFamily: 'Inter, sans-serif' }}>{editing.email}</span></span>} onClose={closeAll}>
+        <Sheet title={<span>{editing.name}<span className="block text-xs font-normal mt-0.5" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-body), sans-serif' }}>{editing.email}</span></span>} onClose={closeAll}>
           <Label>Role</Label><RolePicker role={role} setRole={setRole} />
           <Label>Which clubs</Label><ScopePicker scope={scope} setScope={setScope} clubs={clubs} countries={countries} canGrantAll={canGrantAll} />
           <button type="button" disabled={busy} onClick={() => finish({ action: 'update', userId: editing.id, role, scope }, 'Saved')}

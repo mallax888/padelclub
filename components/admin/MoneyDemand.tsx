@@ -1,7 +1,11 @@
 'use client'
 
 import MoneyBubble from '@/components/ui/MoneyBubble'
-import { fmtClock, fmtClockRange } from '@/lib/clock'
+import { fmtClock, fmtClockRange, fmtShortRange } from '@/lib/clock'
+import toast from 'react-hot-toast'
+import Sheet, { Choice, SheetLabel } from '@/components/ui/Sheet'
+import { MAX_ACTIVE_PER_CLUB, MIN_LEAD_HOURS, OFFER_PERCENTS } from '@/lib/offer-rules'
+import { venueInstant } from '@/lib/timezone'
 import CardHeading from '@/components/ui/CardHeading'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -75,7 +79,7 @@ export default function MoneyDemand({ venueSlug, courts, bookings, unpaidShares,
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
           <OverdueCard venueSlug={venueSlug} rows={unpaidShares} now={now} currency={currency} />
-          <BestSlotsCard venueSlug={venueSlug} courts={courts} bookings={bookings} now={now} currency={currency} week={week} onFill={offers ? setFill : undefined} />
+          <BestSlotsCard venueSlug={venueSlug} courts={courts} bookings={bookings} now={now} currency={currency} week={week} onFill={offers ? setFill : undefined} offers={offers} />
           {offers && offers.length > 0 && <OffersCard offers={offers} currency={currency} today={new Intl.DateTimeFormat('en-CA', { timeZone: timezoneForVenueSlug(venueSlug) }).format(now)} onChanged={() => router.refresh()} onFill={setFill} />}
           {waitDemand && <WaitlistCard demand={waitDemand} />}
         </div>
@@ -196,9 +200,11 @@ function WaitlistCard({ demand }: { demand: WaitDemand }) {
   )
 }
 
-// The slots in the next 7 days most worth selling, ranked by what their empty courts
-// could earn, each with a Fill it button that opens the offer sheet.
-function BestSlotsCard({ venueSlug, courts, bookings, now, currency, week, onFill }: { onFill?: (g: { date: string; from: string; to: string }) => void; venueSlug: string; courts: CourtLite[]; bookings: BookingLite[]; now: number; currency: ReturnType<typeof currencyForVenueSlug>; week?: WeekHours | null }) {
+// The slots in the next 7 days most worth selling. A blue card up top (like the Monthly report's) with what is still
+// to sell, how full the week is, and Fill all; then the five slots, each with a small Fill it.
+function BestSlotsCard({ venueSlug, courts, bookings, now, currency, week, onFill, offers }: { onFill?: (g: { date: string; from: string; to: string }) => void; venueSlug: string; courts: CourtLite[]; bookings: BookingLite[]; now: number; currency: ReturnType<typeof currencyForVenueSlug>; week?: WeekHours | null; offers?: OfferRow[] | null }) {
+  const router = useRouter()
+  const [fillAll, setFillAll] = useState(false)
   const e = computeEmptyCourtTime(courts, bookings, venueSlug, now, 7, week)
   if (e.courtCount === 0) {
     return (
@@ -209,44 +215,99 @@ function BestSlotsCard({ venueSlug, courts, bookings, now, currency, week, onFil
     )
   }
   const best = bestSlotsToFill(e.slots, 5)
+  const whole = (n: number) => formatPrice(Math.round(n), currency).replace(/\.00$/, '')
+  const sellable = e.peak.sellable + e.quiet.sellable
+  const bookedPct = sellable > 0 ? Math.round(((sellable - e.emptyHours) / sellable) * 100) : 0
+  const bestWorth = best.reduce((t, g) => t + g.potential, 0)
+  // An offer needs a few hours' notice; a slot that starts sooner can't be offered (its row says so).
+  const tz = timezoneForVenueSlug(venueSlug)
+  const offerable = (g: { date: string; from: string }) => venueInstant(g.date, `${g.from}:00`, tz).getTime() - now >= MIN_LEAD_HOURS * 3600 * 1000
+  // A club can have five offers open at once; Fill all offers as many of these as it still can.
+  const live = (offers ?? []).filter(o => !o.ended).length
+  const fillable = best.filter(offerable)
+  const canFill = onFill ? Math.max(0, Math.min(fillable.length, MAX_ACTIVE_PER_CLUB - live)) : 0
   return (
-    <div className="rounded-[20px] p-5" style={card} data-testid="best-slots">
-      <div style={cardEyebrow}>BEST SLOTS TO FILL · NEXT 7 DAYS</div>
-      {best.length === 0 ? (
-        <p className="text-sm py-6" style={{ color: 'var(--text-muted)' }}>Nothing left to sell in the next 7 days. Every open hour is booked or blocked.</p>
-      ) : (
-        <>
-          <div className="mt-2 flex items-baseline gap-2 flex-wrap">
-            <MoneyBubble kind="wait" size={30} testId="slots-total">{formatPrice(e.potential, currency)}</MoneyBubble>
-            <span className="text-sm" style={{ color: 'var(--text-muted)' }}>if they all filled</span>
-          </div>
-          <p className="text-xs mt-2 mb-1" style={{ color: 'var(--text-muted)' }}>
-            {e.emptyHours} {e.emptyHours === 1 ? 'court hour' : 'court hours'} unsold in the next 7 days. These are the five worth the most.
-          </p>
-        </>
-      )}
-      <div>
+    <div className="flex flex-col gap-3" data-testid="best-slots">
+      <div className="rounded-[22px] p-5 text-white" style={{ background: 'linear-gradient(160deg,#2c5fc4,#1d3f8d)' }} data-testid="slots-hero">
+        <span className="inline-block rounded-full px-3.5 py-1 text-[11px] font-black uppercase" style={{ background: '#fff', color: '#0f151c', letterSpacing: '0.1em' }}>Next 7 days</span>
+        <div className="text-[14px] mt-3" style={{ color: '#dbe7ff' }}>Still to sell</div>
+        <div className="text-[44px] font-black leading-none mt-1" style={{ ...display, letterSpacing: '-0.02em' }} data-testid="slots-total">{whole(e.potential)}</div>
+        <div className="text-[13px] font-bold mt-2" style={{ color: '#cfe0ff' }}>
+          {e.emptyHours.toLocaleString('en-NZ')} empty court-{e.emptyHours === 1 ? 'hour' : 'hours'}{best.length > 0 ? ` · ${best.length === 1 ? 'the best one is' : `these ${best.length} are`} worth ${whole(bestWorth)}` : ''}
+        </div>
+        <div className="flex h-2.5 rounded-full overflow-hidden mt-4" style={{ background: 'rgba(255,255,255,.22)' }} aria-hidden>
+          <span className="block h-full" style={{ width: `${bookedPct}%`, background: '#22b06c' }} />
+        </div>
+        <div className="flex justify-between text-[12px] font-bold mt-1.5" style={{ color: '#dbe7ff' }} data-testid="slots-booked-pct">
+          <span>{bookedPct}% booked</span><span>{100 - bookedPct}% empty</span>
+        </div>
+        {canFill > 1 && (
+          <button type="button" onClick={() => setFillAll(true)} className="mt-4 rounded-[14px] px-4 py-2.5 text-[14px] font-black" style={LIME} data-testid="fill-all">
+            {canFill === best.length ? `Fill all ${canFill} →` : `Fill ${canFill} of them →`}
+          </button>
+        )}
+      </div>
+      <div className="rounded-[20px] overflow-hidden" style={card}>
+        <div className="text-[11.5px] font-extrabold uppercase px-4 pt-4 pb-1" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Best slots to fill</div>
+        {best.length === 0 && <p className="text-sm px-4 py-5" style={{ color: 'var(--text-muted)' }}>Nothing left to sell in the next 7 days. Every open hour is booked or blocked.</p>}
         {best.map((g, i) => (
-          <div key={`${g.date}-${g.from}`} className="flex items-center gap-3.5 py-3" style={{ borderTop: '1px solid var(--border)' }} data-testid="best-slot-row">
+          <div key={`${g.date}-${g.from}`} className="grid grid-cols-[52px_1fr_auto] items-center gap-3 px-4 py-3" style={{ borderTop: i ? '1px solid var(--border)' : undefined }} data-testid="best-slot-row">
             <DateTile date={g.date} />
-            <div className="min-w-0 flex-1">
-              <div className="text-[14px] font-bold whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>{fmtClockRange(g.from, g.to)}</div>
-              <div className="text-[11.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{formatDate(g.date)} · {g.fillPct}% full · {g.empty} of {g.courts} {g.courts === 1 ? 'court' : 'courts'} free · {g.kind === 'peak' ? 'peak' : 'quiet'}</div>
+            <div className="min-w-0">
+              <div className="text-[16px] font-extrabold whitespace-nowrap" style={{ ...display, color: 'var(--text-primary)' }}>{fmtShortRange(g.from, g.to)}</div>
+              <div className="text-[12.5px] mt-0.5 flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
+                {g.empty} {g.empty === 1 ? 'court' : 'courts'} free
+                {g.kind === 'peak' && <span className="rounded-full px-1.5 py-px text-[10px] font-black uppercase" style={{ letterSpacing: '0.08em', background: 'rgba(245,158,11,.15)', color: '#b26b00' }}>Peak</span>}
+              </div>
             </div>
-            <div className="flex flex-col items-end gap-1.5 shrink-0" style={{ width: ACTION_W }}>
-              <div className="text-right leading-tight"><div className="text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>up to</div><MoneyBubble kind="wait" size={14} testId="slot-potential">{formatPrice(g.potential, currency)}</MoneyBubble></div>
-              {onFill && (
-                <button type="button" onClick={() => onFill({ date: g.date, from: g.from, to: g.to })}
-                  className="w-full text-center text-xs font-extrabold px-2 py-2 rounded-full" style={LIME}>Fill it</button>
-              )}
+            <div className="flex flex-col items-end gap-1.5">
+              <div className="text-[15px] font-extrabold whitespace-nowrap" style={{ ...display, color: 'var(--text-primary)' }} data-testid="slot-potential"><span className="text-[11px] font-semibold mr-1" style={{ color: 'var(--text-subtle)' }}>up to</span>{whole(g.potential)}</div>
+              {onFill && (offerable(g)
+                ? <button type="button" onClick={() => onFill({ date: g.date, from: g.from, to: g.to })} className="rounded-full px-3.5 py-1.5 text-[12.5px] font-extrabold whitespace-nowrap" style={LIME} data-testid="fill-it">Fill it</button>
+                : <span className="text-[11.5px] font-bold whitespace-nowrap" style={{ color: 'var(--text-subtle)' }} data-testid="too-soon">Too soon to offer</span>)}
             </div>
           </div>
         ))}
-        <p className="text-[11.5px] mt-3" style={{ color: 'var(--text-subtle)' }}>
-          Ranked by what a full slot could earn. Counted within your opening hours{week ? '' : ' (07:00 to 22:00 until you set them)'}. Hours already started and blocked courts are not counted.
+        <p className="text-[11.5px] px-4 pb-4 pt-2" style={{ color: 'var(--text-subtle)' }}>
+          Ranked by what a full slot could earn, within your opening hours{week ? '' : ' (7 am to 10 pm until you set them)'}.
         </p>
       </div>
+      {fillAll && <FillAllSheet venueSlug={venueSlug} slots={fillable.slice(0, canFill)} onClose={() => setFillAll(false)} onSent={() => { setFillAll(false); router.refresh() }} />}
     </div>
+  )
+}
+
+// Fill all: one discount and one audience for several slots, sent as one message to players.
+function FillAllSheet({ venueSlug, slots, onClose, onSent }: { venueSlug: string; slots: { date: string; from: string; to: string }[]; onClose: () => void; onSent: () => void }) {
+  const [percent, setPercent] = useState<number>(20)
+  const [audience, setAudience] = useState<'past_players' | 'home_club'>('past_players')
+  const [busy, setBusy] = useState(false)
+  async function send() {
+    setBusy(true)
+    const res = await fetch('/api/admin/offers/bulk', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ venueSlug, percent, audience, windows: slots.map(s => ({ date: s.date, startTime: s.from, endTime: s.to })) }) }).catch(() => null)
+    const d = res ? await res.json().catch(() => ({})) : {}
+    setBusy(false)
+    if (!res?.ok) { toast.error(d.error ?? 'Could not send those offers. Please try again.'); return }
+    const n = d.made?.length ?? 0, skipped = d.skipped?.length ?? 0
+    toast.success(`${n} ${n === 1 ? 'offer' : 'offers'} sent, in one message to ${d.told} ${d.told === 1 ? 'player' : 'players'}.${skipped ? ` ${skipped} skipped: ${d.skipped[0].reason}` : ''}`)
+    onSent()
+  }
+  return (
+    <Sheet label="Fill empty courts" title={`Offer ${slots.length} times at once`} action={`Send ${slots.length} offers`} onAction={send} busy={busy} onClose={onClose} testId="fill-all-sheet">
+      <SheetLabel>The times</SheetLabel>
+      <div className="flex flex-wrap gap-2">
+        {slots.map(s => <span key={`${s.date}-${s.from}`} className="rounded-full px-3.5 py-2 text-[13px] font-extrabold" style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>{formatDate(s.date)} · {fmtShortRange(s.from, s.to)}</span>)}
+      </div>
+      <SheetLabel>Discount</SheetLabel>
+      <div className="flex gap-2">{OFFER_PERCENTS.map(p => <Choice key={p} on={percent === p} onClick={() => setPercent(p)} testId={`fill-all-${p}`}>{p}% off</Choice>)}</div>
+      <SheetLabel>Who hears about it</SheetLabel>
+      <div className="flex flex-wrap gap-2">
+        <Choice on={audience === 'past_players'} onClick={() => setAudience('past_players')}>Past players</Choice>
+        <Choice on={audience === 'home_club'} onClick={() => setAudience('home_club')}>Everyone with this as their home club</Choice>
+      </div>
+      <p className="text-[13px] mt-4" style={{ color: 'var(--text-muted)' }}>Players get <b>one</b> message listing every time, not one per time. Anyone already booked at one of these times isn&apos;t told about it.</p>
+    </Sheet>
   )
 }
 

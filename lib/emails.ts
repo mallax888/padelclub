@@ -13,6 +13,7 @@ export async function sendBookingConfirmationEmail({
   appUrl,
   specials = [],
   venueLabel = 'PadelMate',
+  cancelLine = 'Need to cancel? Log in at least 24 hours before your booking.',
 }: {
   to: string
   name: string
@@ -24,6 +25,8 @@ export async function sendBookingConfirmationEmail({
   appUrl: string
   specials?: Special[]
   venueLabel?: string
+  // The club's own rule, e.g. "Free cancellation until 48 hours before. After that, the payment is kept."
+  cancelLine?: string
 }) {
   const specialsHtml = specials.length === 0 ? '' : `
           <div style="margin-top:16px;padding:14px 16px;background:${EMAIL_BRAND.bg};border:1px solid ${EMAIL_BRAND.primary};border-radius:8px">
@@ -47,7 +50,7 @@ export async function sendBookingConfirmationEmail({
         { label: 'Duration', value: duration },
         { label: 'Total', value: total },
       ],
-      extraHtml: specialsHtml + `<p style="color:${EMAIL_BRAND.textMuted};font-size:13px;margin:16px 0 0">Need to cancel? Log in at least 24 hours before your booking.</p>`,
+      extraHtml: specialsHtml + `<p style="color:${EMAIL_BRAND.textMuted};font-size:13px;margin:16px 0 0">${cancelLine.replace(/[<>&]/g, '')}</p>`,
       ctaText: 'View my bookings',
       ctaUrl: `${appUrl}/mybookings`,
       footer: venueLabel,

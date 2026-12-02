@@ -75,10 +75,11 @@ export async function previewOffer(admin: Admin, w: OfferWindow, nowMs: number =
   return { courtsFree: free.length, listTotal, offerTotal, recipients: { past_players: past.length, home_club: home.length } }
 }
 
-export type CreateOfferResult = { ok: true; offer: OfferLite; told: number } | { ok: false; status: number; error: string }
+export type CreateOfferResult = { ok: true; offer: OfferLite; told: number; audienceIds: string[] } | { ok: false; status: number; error: string }
 const fail = (status: number, error: string): CreateOfferResult => ({ ok: false, status, error })
 
-export async function createOffer(admin: Admin, input: OfferWindow & { audience: string; createdBy: string }, nowMs: number = Date.now()): Promise<CreateOfferResult> {
+// quiet: save the offer and work out who it is for, but tell nobody yet (createOffers sends one message for several).
+export async function createOffer(admin: Admin, input: OfferWindow & { audience: string; createdBy: string }, nowMs: number = Date.now(), quiet = false): Promise<CreateOfferResult> {
   const db: any = admin
   if (!VENUES.some(v => v.slug === input.venueSlug)) return fail(400, 'Unknown club.')
   if (input.audience !== 'past_players' && input.audience !== 'home_club') return fail(400, 'Invalid request.')
@@ -118,6 +119,7 @@ export async function createOffer(admin: Admin, input: OfferWindow & { audience:
   const busyUsers = new Set(((taken ?? []) as any[]).filter(b => b.user_id && overlaps(toMin(b.start_time), b.duration_minutes ?? 60, s, dur)).map(b => b.user_id as string))
   const audience = ids.filter(id => !busyUsers.has(id)).slice(0, MAX_RECIPIENTS)
 
+  if (quiet) return { ok: true, offer, told: 0, audienceIds: audience }
   const closes = clockAt(offer.closes_at, tz)
   const message = `${input.percent}% off ${formatDate(input.date)}, ${fmtClockRange(input.startTime, input.endTime)} at ${getVenue(input.venueSlug).name}. Book before ${closes}.`
   for (let i = 0; i < audience.length; i += 100) {
@@ -127,7 +129,33 @@ export async function createOffer(admin: Admin, input: OfferWindow & { audience:
     await Promise.all(audience.slice(i, i + 20).map(id => sendPushToUser(admin as any, id, { title: `${input.percent}% off courts`, body: message, url: '/book?offer=1' }).catch(() => null)))
   }
   await db.from('court_offers').update({ told_count: audience.length }).eq('id', offer.id)
-  return { ok: true, offer: { ...offer, told_count: audience.length }, told: audience.length }
+  return { ok: true, offer: { ...offer, told_count: audience.length }, told: audience.length, audienceIds: audience }
+}
+
+// Several offers at once ("Fill all five"): each is saved as its own offer, but players get one message listing every
+// time, not one message per time. A time that can't be offered (already has an offer, the club's limit) is skipped and
+// said why.
+export async function createOffers(admin: Admin, input: { venueSlug: string; windows: { date: string; startTime: string; endTime: string }[]; percent: number; audience: string; createdBy: string }, nowMs: number = Date.now()): Promise<{ made: { id: string; date: string; startTime: string; endTime: string }[]; skipped: { date: string; startTime: string; reason: string }[]; told: number }> {
+  const db: any = admin
+  const made: { id: string; date: string; startTime: string; endTime: string }[] = []
+  const skipped: { date: string; startTime: string; reason: string }[] = []
+  const reach = new Map<string, string[]>()
+  for (const w of input.windows.slice(0, MAX_ACTIVE_PER_CLUB)) {
+    const r = await createOffer(admin, { venueSlug: input.venueSlug, ...w, percent: input.percent, audience: input.audience, createdBy: input.createdBy }, nowMs, true)
+    if (r.ok === true) { made.push({ id: r.offer.id, ...w }); reach.set(r.offer.id, r.audienceIds) } else skipped.push({ date: w.date, startTime: w.startTime, reason: (r as { error: string }).error })
+  }
+  if (made.length === 0) return { made, skipped, told: 0 }
+  const everyone = Array.from(new Set(Array.from(reach.values()).flat())).slice(0, MAX_RECIPIENTS)
+  const times = made.map(m => `${formatDate(m.date)} ${fmtClockRange(m.startTime, m.endTime)}`).join(', ')
+  const message = `${input.percent}% off courts at ${getVenue(input.venueSlug).name}: ${times}. Book before they start.`
+  for (let i = 0; i < everyone.length; i += 100) {
+    await db.from('notifications').insert(everyone.slice(i, i + 100).map(user_id => ({ user_id, type: 'court_offer', message })))
+  }
+  for (let i = 0; i < everyone.length; i += 20) {
+    await Promise.all(everyone.slice(i, i + 20).map(id => sendPushToUser(admin as any, id, { title: `${input.percent}% off courts`, body: message, url: '/book?offer=1' }).catch(() => null)))
+  }
+  for (const m of made) await db.from('court_offers').update({ told_count: reach.get(m.id)?.length ?? 0 }).eq('id', m.id)
+  return { made, skipped, told: everyone.length }
 }
 
 // End an offer early. Bookings already made under it keep their price (see offerValidForBooking).

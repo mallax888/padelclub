@@ -10,7 +10,8 @@ import SupportChatButton from '@/components/ui/SupportChatButton'
 import AskHost from '@/components/ui/AskHost'
 import ThemeColorSync from '@/components/ui/ThemeColorSync'
 
-const inter = Inter({ subsets: ['latin'] })
+// --font-body lets a style ask for Inter by name: the font loads under a made-up family name, so a plain 'Inter' falls back to Arial.
+const inter = Inter({ subsets: ['latin'], variable: '--font-body' })
 const manrope = Manrope({ subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-display' })
 
 export const metadata: Metadata = {
@@ -54,7 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <link rel="icon" href="/icons/icon-v4-192.png" type="image/png" />
       </head>
-      <body className={`${inter.className} ${manrope.variable}`}>
+      <body className={`${inter.className} ${inter.variable} ${manrope.variable}`}>
         <ThemeProvider defaultTheme="system" enableSystem>
           <ThemeColorSync />
           <AuthProvider session={session}>

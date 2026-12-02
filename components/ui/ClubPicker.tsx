@@ -2,6 +2,7 @@
 // Choosing a club when you look after more than one: a slim pill with the club's badge, its name, city and country.
 // Tapping it opens "Switch club": the country first (flags), then its cities, then its clubs as cards. A sheet from
 // the bottom on a phone, a pop-up in the middle on a computer. Used on every owner and front desk page with clubs.
+import { rememberAdminClub } from '@/lib/admin-club'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { clubTree, placeOf, type TreeClub } from '@/lib/club-tree'
@@ -133,7 +134,7 @@ export default function ClubPicker({ choices, current, hrefPrefix, onPick, class
                     {on && <span aria-hidden className="shrink-0 inline-flex items-center justify-center rounded-full text-[12px] font-black" style={{ width: 26, height: 26, ...PICKED }}>✓</span>}
                   </>
                 )
-                const pick = () => { setOpen(false); onPick?.(k.slug) }
+                const pick = () => { setOpen(false); rememberAdminClub(k.slug); onPick?.(k.slug) }
                 return onPick
                   ? <button key={k.slug} type="button" onClick={pick} className={cls} style={style} data-testid={`picker-club-${k.slug}`} aria-current={on ? 'true' : undefined}>{body}</button>
                   : <Link key={k.slug} href={`${hrefPrefix ?? '?venue='}${encodeURIComponent(k.slug)}`} onClick={pick} className={cls} style={style} data-testid={`picker-club-${k.slug}`} aria-current={on ? 'true' : undefined}>{body}</Link>

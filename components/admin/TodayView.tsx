@@ -18,7 +18,7 @@ import GettingStarted, { type GettingStartedProps } from '@/components/admin/Get
 
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
-const sectionLabel = { letterSpacing: '0.14em', color: 'var(--text-subtle)' } as const
+const sectionLabel = { letterSpacing: '0.14em', color: 'var(--label-blue)' } as const
 
 export type TodayViewProps = {
   venueSlug: string
@@ -116,7 +116,7 @@ export default function TodayView(p: TodayViewProps) {
   const aside = (
     <>
       <div>
-        <div className="text-[11px] font-extrabold uppercase mb-2 px-0.5" style={sectionLabel}>Needs attention</div>
+        <div className="text-[11.5px] font-extrabold uppercase mb-2 px-0.5" style={sectionLabel}>Needs attention</div>
       <div>
         {attention.length > 0 ? attention : (
           <div className="px-3.5 py-4 text-sm rounded-2xl" style={{ ...card, color: 'var(--text-muted)' }}>All clear. Nothing needs your attention right now.</div>
@@ -124,7 +124,7 @@ export default function TodayView(p: TodayViewProps) {
       </div>
       </div>
       <div>
-        <div className="text-[11px] font-extrabold uppercase mb-2 px-0.5" style={sectionLabel}>Next up</div>
+        <div className="text-[11.5px] font-extrabold uppercase mb-2 px-0.5" style={sectionLabel}>Next up</div>
       <div className="rounded-[20px] overflow-hidden" style={{ ...card, background: 'var(--today-grad), var(--bg-surface)', border: '1px solid var(--today-edge)' }} data-testid="next-up">
         {s.nextUp.length === 0 ? (
           <div className="px-3.5 py-4 text-sm" style={{ color: 'var(--text-muted)' }}>No more bookings today.</div>
@@ -165,7 +165,7 @@ export default function TodayView(p: TodayViewProps) {
         {p.greeting}{p.staffName ? `, ${p.staffName}` : ''}
         {p.roleLabel && (
           <span className="ml-2.5 align-middle text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-full"
-            style={{ letterSpacing: '0.06em', fontFamily: 'Inter, sans-serif', ...(p.showMoney
+            style={{ letterSpacing: '0.06em', fontFamily: 'var(--font-body), sans-serif', ...(p.showMoney
               ? { color: 'var(--brand-primary-text)', background: 'var(--brand-primary-muted)', border: '1px solid var(--brand-primary)' }
               : { color: 'var(--text-muted)', background: 'var(--bg-raised)', border: '1px solid var(--border)' }) }}>{p.roleLabel}</span>
         )}

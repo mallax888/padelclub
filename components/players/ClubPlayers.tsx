@@ -98,13 +98,13 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
 
   // On a computer the right-hand column starts level with the first card on the left, not with the small label above it.
   const firstLabelIsNeeds = needs.length > 0 && !viewContacts
-  const topSpacer = <div aria-hidden className={`hidden lg:block invisible select-none ${firstLabelIsNeeds ? 'text-[11px] font-extrabold uppercase mb-2.5' : 'text-[12.5px] font-extrabold mb-2.5'}`}>{firstLabelIsNeeds ? 'Needs you' : 'Import players'}</div>
+  const topSpacer = <div aria-hidden className={`hidden lg:block invisible select-none ${firstLabelIsNeeds ? 'text-[11.5px] font-extrabold uppercase mb-2.5' : 'text-[12.5px] font-extrabold mb-2.5'}`}>{firstLabelIsNeeds ? 'Needs you' : 'Import players'}</div>
   return (
     <div className="w-full lg:flex-1 min-w-0 flex flex-col lg:flex-row gap-6 lg:items-start" data-testid="club-players">
       <div className="flex-1 min-w-0">
       {needs.length > 0 && !viewContacts && (
         <>
-          <div className="text-[11px] font-extrabold uppercase mb-2.5 px-0.5" style={{ letterSpacing: '0.12em', color: 'var(--label-blue)' }}>Needs you</div>
+          <div className="text-[11.5px] font-extrabold uppercase mb-2.5 px-0.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Needs you</div>
           <div className="mb-6" data-testid="needs-you">{needs.map(needLine)}</div>
         </>
       )}

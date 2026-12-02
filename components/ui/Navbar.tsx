@@ -301,6 +301,14 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
   }
   const managerTabActive = (item: { href: string; tab: string | null }) =>
     item.tab === null ? pathname === item.href : pathname === '/admin' && tabParam === item.tab
+  // On a phone, a page that isn't one of the bottom tabs (anything opened from More) gets a Back button in the top bar,
+  // and More shows as the tab you are in.
+  const onTabPage = manager ? (isOwner ? OWNER_TAB_ITEMS : DESK_TAB_ITEMS).some(managerTabActive) : TAB_BAR_ITEMS.some(i => pathname.startsWith(i.href))
+  const goBack = () => {
+    setMenuOpen(false)
+    const fromHere = typeof document !== 'undefined' && document.referrer.startsWith(window.location.origin)
+    if (fromHere && window.history.length > 1) router.back(); else router.push(homeHref)
+  }
 
   return (
     <>
@@ -308,6 +316,14 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
       <nav className="sticky top-0 z-50 md:hidden"
         style={{ background: 'var(--bg-base)', borderBottom: '1px solid var(--border)' }}>
         <div className="px-4 h-14 flex items-center justify-between gap-4">
+          <span className="flex items-center gap-2.5 shrink-0">
+          {!onTabPage && (
+            <button type="button" onClick={goBack} aria-label="Back" data-testid="top-back"
+              className="inline-flex items-center justify-center rounded-full shrink-0 -ml-1"
+              style={{ width: 36, height: 36, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
+            </button>
+          )}
           <Link href={homeHref} className="flex items-center gap-2 font-bold text-sm shrink-0"
             onClick={() => setMenuOpen(false)}>
             <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#d4f53c', boxShadow: '0 0 8px #d4f53c99' }} />
@@ -315,6 +331,7 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
               PADEL<span style={{ color: 'var(--brand-primary-text)' }}>MATE</span>
             </span>
           </Link>
+          </span>
           <div className="flex items-center gap-2 shrink-0">
             {profile && (
               <span className="badge badge-member capitalize hidden sm:inline-flex">
@@ -356,19 +373,19 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
           : TAB_BAR_ITEMS.map(item => (
               <TabBarLink key={item.href} href={item.href} label={item.label} active={pathname.startsWith(item.href)} />
             ))}
-        <button onClick={() => setMenuOpen(!menuOpen)} className="flex items-center justify-center transition-all" style={{
+        <button onClick={() => setMenuOpen(!menuOpen)} aria-current={!onTabPage ? 'page' : undefined} data-testid="tab-more" className="flex items-center justify-center transition-all" style={{
           flexDirection: 'column',
           gap: 2,
           padding: '6px 12px',
           minWidth: 58,
           borderRadius: 14,
-          background: menuOpen ? 'var(--brand-primary)' : 'transparent',
+          background: menuOpen || !onTabPage ? 'var(--brand-primary)' : 'transparent',
         }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-            style={{ flexShrink: 0, color: menuOpen ? 'var(--brand-primary-on)' : 'var(--text-subtle)' }}>
+            style={{ flexShrink: 0, color: menuOpen || !onTabPage ? 'var(--brand-primary-on)' : 'var(--text-subtle)' }}>
             <circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>
           </svg>
-          <span className="whitespace-nowrap" style={{ fontSize: 10, fontWeight: 700, color: menuOpen ? 'var(--brand-primary-on)' : 'var(--text-subtle)' }}>More</span>
+          <span className="whitespace-nowrap" style={{ fontSize: 10, fontWeight: 700, color: menuOpen || !onTabPage ? 'var(--brand-primary-on)' : 'var(--text-subtle)' }}>More</span>
         </button>
       </nav>
 

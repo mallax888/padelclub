@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { pickAdminClub } from '@/lib/admin-club-server'
 import { createServerClient } from '@/lib/supabase-server'
 import { loadTeamCaller } from '@/lib/team-server'
 import { VENUES, getVenue } from '@/lib/venues'
@@ -52,10 +53,7 @@ export default async function SetupPage({ searchParams }: { searchParams?: { ven
   if (clubs.length === 0) redirect('/admin/today')
 
   const wanted = searchParams?.venue
-  const slug = clubs.some(c => c.slug === wanted) ? wanted!
-    : clubs.some(c => c.slug === caller.reach.venueSlug) ? caller.reach.venueSlug!
-    : clubs.some(c => c.slug === caller.homeVenueSlug) ? caller.homeVenueSlug!
-    : clubs[0].slug
+  const slug = await pickAdminClub(clubs.map(c => c.slug), { wanted, managed: caller.reach.venueSlug, home: caller.homeVenueSlug })
 
   const venue = getVenue(slug)
   const courts = (courtsBy.get(slug) ?? []).map(c => ({
