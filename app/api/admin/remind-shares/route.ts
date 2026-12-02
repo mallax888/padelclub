@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   const date = formatDate(split.bookings.date)
   const time = fmtClock(String(split.bookings.start_time))
   const amount = formatPrice(Number(split.amount_nzd) || 0, currencyForVenueSlug(venueSlug))
-  const url = `${getAppUrl(request)}/my-bookings`
+  const url = `${getAppUrl(request)}/mybookings`
 
   const { data: people } = await admin.from('profiles').select('id, full_name, nickname').in('id', [split.user_id, split.invited_by].filter(Boolean))
   const first = (id: string | null) => { const p = (people ?? []).find((x: any) => x.id === id); return p?.nickname ?? p?.full_name?.split(' ')[0] ?? 'A player' }
