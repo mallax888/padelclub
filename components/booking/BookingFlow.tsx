@@ -144,7 +144,7 @@ export default function BookingFlow({
     // Coming soon clubs (shown, not bookable) and the ones this player already asked to hear about.
     soonSlugs?: string[]
     myClubWaits?: string[]
-    waitPrefill?: { venueSlug: string; date: string; durationMinutes: number } | null
+    waitPrefill?: { venueSlug: string; date: string; durationMinutes: number; time?: string; courtName?: string | null } | null
     // Each club's cancellation rule: shown on the confirm screen before anyone pays.
     rules?: Record<string, CancellationRule>
     // Whether weekly regulars are switched on in the database, and each club's own
@@ -346,6 +346,7 @@ export default function BookingFlow({
   // the notification from the book page), but not on a plain refresh of the same data.
   const wlParam = searchParams.get('wl')
   const appliedPrefill = useRef<string | null>(null)
+  const usualPending = useRef<{ time: string; courtName: string | null } | null>(null)
   useEffect(() => {
     if (wlParam !== '1' || !waitPrefill) return
     const key = `${waitPrefill.venueSlug}|${waitPrefill.date}|${waitPrefill.durationMinutes}`
@@ -361,6 +362,8 @@ export default function BookingFlow({
     if (waitPrefill.durationMinutes > 0) setDuration(waitPrefill.durationMinutes / 60)
     setTime(null)
     setStep('time')
+    // "Book your usual" also names the time and court: picked once that day's courts have loaded (see below).
+    usualPending.current = waitPrefill.time ? { time: waitPrefill.time, courtName: waitPrefill.courtName ?? null } : null
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wlParam, waitPrefill?.venueSlug, waitPrefill?.date, waitPrefill?.durationMinutes])
 
@@ -583,6 +586,27 @@ export default function BookingFlow({
   const assignedCourt = time ? (pickedCourt ?? freeAtTime[0] ?? null) : null
   // The picked court is forgotten whenever the day, length or time changes.
   useEffect(() => { setPickedCourtId(null) }, [venue?.slug, date, duration, time, courtTypeFilter])
+
+  // "Book your usual": once the day's courts and bookings have loaded, pick the usual time, then the usual court, and
+  // go straight to Check and pay. If the usual court is taken, another free one; if nothing is free then, the time
+  // step stays open and says so. Declared after the reset above, so the court picked here isn't cleared by it.
+  useEffect(() => {
+    const p = usualPending.current
+    if (!p || !venue || !date || !duration) return
+    if (venueCourts.length === 0 || !venueCourts.every(c => busyByCourt[c.id])) return // still loading
+    const free = freeCourtsAt(p.time)
+    if (free.length === 0) {
+      usualPending.current = null
+      toast(`${fmtClock(p.time)} is taken that day. Pick another time.`, { duration: 5000 })
+      return
+    }
+    if (time !== p.time) { setTime(p.time); return }
+    usualPending.current = null
+    const same = p.courtName ? free.find(c => c.name === p.courtName) : null
+    if (same) setPickedCourtId(same.id)
+    else if (p.courtName && courtChoice) toast(`${p.courtName} is taken then, so you're on ${free[0].name}.`, { duration: 5000 })
+    setStep('confirm')
+  })
 
   // Weekly regular: "same time every <weekday>" for 4, 8 or 12 weeks. The first
   // week is this booking; the later weeks are booked around it by the server.
