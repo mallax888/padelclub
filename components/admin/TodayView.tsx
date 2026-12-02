@@ -15,6 +15,7 @@ import QuietPlayersRow from '@/components/admin/QuietPlayersRow'
 import type { FillGap, OverdueLine } from '@/lib/today-actions'
 import MoneyBubble from '@/components/ui/MoneyBubble'
 import GettingStarted, { type GettingStartedProps } from '@/components/admin/GettingStarted'
+import { WalkInButton } from '@/components/admin/WalkIn'
 
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
@@ -172,6 +173,7 @@ export default function TodayView(p: TodayViewProps) {
       </h1>
       <div className="order-first text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{p.dateLabel}</div>
 
+      {!noCourts && <div className="mt-4 w-full sm:w-auto sm:self-start"><WalkInButton venueSlug={p.venueSlug} className="sm:px-8" /></div>}
       {p.gettingStarted && <GettingStarted {...p.gettingStarted} />}
 
       {/* Phone: one column, the courts first, then needs attention and next up. Computer: the big blue card and the two side cards in a row, the courts underneath. */}

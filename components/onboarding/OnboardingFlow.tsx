@@ -8,9 +8,10 @@ import { SKILL_LEVELS, type SkillLevel } from '@/lib/skill-levels'
 import { VENUES } from '@/lib/venues'
 import { returnTarget } from '@/lib/return-to'
 import { readClubCookie } from '@/lib/club-link'
+import { countryForSlug, mobileExample, normalizeMobile } from '@/lib/phone'
 
-type Step = 'nickname' | 'skill' | 'venue'
-const STEPS: Step[] = ['nickname', 'skill', 'venue']
+type Step = 'nickname' | 'skill' | 'venue' | 'mobile'
+const STEPS: Step[] = ['nickname', 'skill', 'venue', 'mobile']
 
 export default function OnboardingFlow({
   userId,
@@ -28,6 +29,10 @@ export default function OnboardingFlow({
   const [skillLevel, setSkillLevel] = useState<SkillLevel | null>(null)
   const [homeVenueSlug, setHomeVenueSlug] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [mobile, setMobile] = useState('')
+  const [offers, setOffers] = useState(false)
+  const country = countryForSlug(homeVenueSlug)
+  const mobileOk = normalizeMobile(mobile, country) !== null
   // Came in through a club's booking link: that club is the suggested home club.
   useEffect(() => { const c = readClubCookie(); if (c && (!liveSlugs || liveSlugs.includes(c))) setHomeVenueSlug(cur => cur ?? c) }, [liveSlugs])
 
@@ -47,6 +52,14 @@ export default function OnboardingFlow({
 
   const finish = async (venueOverride: string | null = homeVenueSlug) => {
     setSaving(true)
+    // The mobile first: it is the one thing that can be turned away (not a mobile number).
+    const res = await fetch('/api/profile/mobile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mobile, offers, venueSlug: venueOverride }) }).catch(() => null)
+    if (!res?.ok) {
+      const d = res ? await res.json().catch(() => ({})) : {}
+      toast.error(d.error ?? 'Could not save your number. Please try again.')
+      setSaving(false)
+      return
+    }
     const level = skillLevel ? SKILL_LEVELS.find(l => l.value === skillLevel) : null
     const { error } = await supabase
       .from('profiles')
@@ -172,18 +185,43 @@ export default function OnboardingFlow({
             </>
           )}
 
+          {step === 'mobile' && (
+            <>
+              <h1 className="text-xl font-extrabold mb-1" style={{ color: 'var(--text-primary)' }}>Your mobile number</h1>
+              <p className="text-sm mb-5" style={{ color: 'var(--text-muted)' }}>We text you a reminder before each game, and if a booking changes. Only your club sees it, never other players.</p>
+              <input
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={mobile}
+                onChange={e => setMobile(e.target.value)}
+                placeholder={mobileExample(country)}
+                autoFocus
+                className="input w-full"
+                data-testid="onboarding-mobile"
+              />
+              {mobile.trim().length >= 6 && !mobileOk && (
+                <p className="text-xs mt-2 font-semibold" style={{ color: '#ef6b6b' }}>That doesn&apos;t look like a mobile number. Try it like {mobileExample(country)}.</p>
+              )}
+              <label className="flex items-start gap-3 mt-4 cursor-pointer text-sm" style={{ color: 'var(--text-primary)' }}>
+                <input type="checkbox" checked={offers} onChange={e => setOffers(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0" style={{ accentColor: '#22b06c' }} data-testid="onboarding-offers" />
+                <span><b>Text me specials and offers</b> from my club, like cheaper courts at quiet times. <span style={{ color: 'var(--text-muted)' }}>Reply STOP any time.</span></span>
+              </label>
+            </>
+          )}
+
           <div className="flex gap-2 mt-6">
             {stepIndex > 0 && (
               <button type="button" onClick={goBack} className="btn btn-sm" disabled={saving}>Back</button>
             )}
-            <button type="button" onClick={goNext} className="btn btn-primary flex-1 justify-center" disabled={saving}>
+            <button type="button" onClick={goNext} className="btn btn-primary flex-1 justify-center disabled:opacity-50" disabled={saving || (step === 'mobile' && !mobileOk)} data-testid="onboarding-next">
               {saving ? 'Saving…' : stepIndex === STEPS.length - 1 ? "Let's play" : 'Continue'}
             </button>
           </div>
           {step === 'venue' && (
             <button
               type="button"
-              onClick={() => finish(null)}
+              onClick={() => { setHomeVenueSlug(null); setStep('mobile') }}
               disabled={saving}
               className="w-full text-center text-xs font-semibold mt-3"
               style={{ color: 'var(--text-muted)' }}

@@ -1,4 +1,5 @@
 ﻿'use client'
+import GoogleButton from '@/components/auth/GoogleButton'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
@@ -62,6 +63,7 @@ export default function SignupPage() {
       </>}>
       {club && <JoiningTicket club={club} />}
       <AuthCard>
+        <GoogleButton />
         <form onSubmit={handleSignup}>
           <label className="auth-label" htmlFor="signup-name">Your name</label>
           <input id="signup-name" type="text" className="auth-input" placeholder="Alex Chen" value={fullName}

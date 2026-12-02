@@ -89,6 +89,10 @@ export default async function SetupPage({ searchParams }: { searchParams?: { ven
     bookingLink = { origin, summary }
   }
 
+  // Walk-ins paid at the counter: null (card hidden) before the 052 database change.
+  const walkRow: any = await (admin as any).from('venue_settings').select('walkin_counter').eq('venue_slug', slug).maybeSingle()
+  const walkInCounter = walkRow.error ? null : !!walkRow.data?.walkin_counter
+
   // This club's running costs: null before the 042 database change, which the settings card says.
   const costsMap = await loadCostsFor(admin, [slug])
 
@@ -105,6 +109,7 @@ export default async function SetupPage({ searchParams }: { searchParams?: { ven
       regulars={regRules}
       memberships={memberships}
       bookingLink={bookingLink}
+      walkInCounter={walkInCounter}
       briefing={await loadBriefingSettings(admin, slug)}
       cancellation={(await rulesAvailable(admin)) ? await loadRule(admin, slug) : null}
       runningCosts={costsMap ? (costsMap[slug] ?? NO_COSTS) : null}

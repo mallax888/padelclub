@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { walkInName } from '@/lib/walk-in'
 import { createServerClient } from '@/lib/supabase-server'
 import { bookerShareCents } from '@/lib/share-rules'
 import { hoursUntilBooking } from '@/lib/timezone'
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
   // venue/country -- same pattern as cancel-booking/reschedule-booking.
   const { data: booking } = await supabase
     .from('bookings')
-    .select('id, price_nzd, status, user_id, profiles!bookings_user_id_fkey(full_name, nickname)')
+    .select('id, price_nzd, status, user_id, notes, profiles!bookings_user_id_fkey(full_name, nickname)')
     .eq('id', bookingId)
     .maybeSingle()
   if (!booking) {
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
     .eq('booking_id', bookingId)
     .maybeSingle()
 
-  const organizerName = (booking as any).profiles?.nickname ?? (booking as any).profiles?.full_name ?? '—'
+  const organizerName = (booking as any).profiles?.nickname ?? (booking as any).profiles?.full_name ?? walkInName((booking as any).notes)?.name ?? '—'
 
   // No-show: only offered once the booking has started, and only when the 037 database change has been
   // run (until then this query errors and the roster simply has no no-show control).

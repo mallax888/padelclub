@@ -55,6 +55,9 @@ export default async function HomePage() {
 
   // Games that fit this player's level, evenly matched first, home club ahead of the rest.
   const homeSlug: string | null = (profile as any)?.home_venue_slug ?? null
+  // Players can't read their own phone column directly; the server can. No mobile yet: ask for one.
+  const { data: contact } = await (createAdminClient() as any).from('profiles').select('phone').eq('id', userId).maybeSingle()
+  const askMobile = !!contact && !contact.phone
   const rating = (profile as any)?.skill_rating
   const viewerRating = rating !== null && rating !== undefined && Number.isFinite(Number(rating)) ? Number(rating) : null
   const cutoff = new Date(nowMs - 24 * 3600 * 1000).toISOString().slice(0, 10)
@@ -85,5 +88,5 @@ export default async function HomePage() {
   const month = m.games > 0 || m.weeks > 0 || people > 0 ? { games: m.games, people, weeks: m.weeks } : null
   const first = ((profile as any)?.nickname ?? (profile as any)?.full_name ?? '').toString().split(' ')[0] || null
   const notices = (await loadNotices(createAdminClient() as any, homeSlug, nowMs)).map(n => ({ id: n.id, club: VENUES.find(v => v.slug === n.venue_slug)?.name ?? 'your club', title: n.title, body: n.body, age: ageLabel(n.created_at, nowMs) }))
-  return <HomeView notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
+  return <HomeView notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} askMobile={askMobile} />
 }
