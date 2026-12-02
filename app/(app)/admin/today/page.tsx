@@ -125,13 +125,17 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
   }))
 
   const bookingIds = bookings.map(b => b.id)
+  // Shares on the club's bookings, read with the service client: the players' own access rule only shows a share to the
+  // friend who owes it and the one who booked, so read as the owner it counted only the owner's own games. This page
+  // only opens for staff, and only for their own clubs (venueSlug above).
+  const club = createAdminClient() as any
   const [{ data: splitRows }, { data: unpaidRows }, { data: seatRows }] = await Promise.all([
     bookingIds.length
-      ? supabase.from('booking_splits').select('booking_id, user_id, status').in('booking_id', bookingIds)
+      ? club.from('booking_splits').select('booking_id, user_id, status').in('booking_id', bookingIds)
       : Promise.resolve({ data: [] as any[] }),
-    unpaidSharesQuery(supabase, { venueSlug }),
+    unpaidSharesQuery(club, { venueSlug }),
     // Invite links nobody has used yet (needs migration 023; without it this is just empty).
-    (supabase.from('booking_splits') as any)
+    (club.from('booking_splits') as any)
       .select('id, bookings!inner(date, start_time, status, courts!inner(name, venue_slug))')
       .is('user_id', null).eq('status', 'pending').not('invite_token', 'is', null)
       .eq('bookings.courts.venue_slug', venueSlug).gte('bookings.date', clock.date).limit(200),

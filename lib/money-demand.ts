@@ -74,19 +74,23 @@ export function summariseUnpaidShares(rows: UnpaidShareRow[], venueSlug: string,
 // the booker is asked to cover). Shares still inside their time, or on bookings made
 // too close to play to have a deadline, are "not due yet": reminders for those go out
 // on their own, so the owner only needs to act on the overdue ones.
-export type OverdueSummary = { overdue: UnpaidShareLine[]; overdueTotal: number; notDueCount: number; notDueTotal: number }
+// notDue: the shares still inside their time to pay, soonest due first, with when each is due (null: too close to play
+// for a deadline, so they simply pay before the game).
+export type OverdueSummary = { overdue: UnpaidShareLine[]; overdueTotal: number; notDueCount: number; notDueTotal: number; notDue: (UnpaidShareLine & { dueMs: number | null })[] }
 
 export function splitOverdueShares(rows: UnpaidShareRow[], venueSlug: string, nowMs: number): OverdueSummary {
   const tz = timezoneForVenueSlug(venueSlug)
   const overdue: UnpaidShareLine[] = []
+  const notDue: (UnpaidShareLine & { dueMs: number | null })[] = []
   let overdueTotal = 0, notDueCount = 0, notDueTotal = 0
   for (const line of summariseUnpaidShares(rows, venueSlug, nowMs).rows) {
     const startMs = venueInstant(line.date, line.startTime.length === 5 ? `${line.startTime}:00` : line.startTime, tz).getTime()
     const sched = shareSchedule(startMs, Date.parse(line.createdAt))
     const isOverdue = sched !== null && shareStage(sched, nowMs) !== 'before'
-    if (isOverdue) { overdue.push(line); overdueTotal += line.amount } else { notDueCount++; notDueTotal += line.amount }
+    if (isOverdue) { overdue.push(line); overdueTotal += line.amount } else { notDueCount++; notDueTotal += line.amount; notDue.push({ ...line, dueMs: sched?.deadline ?? null }) }
   }
-  return { overdue, overdueTotal: round2(overdueTotal), notDueCount, notDueTotal: round2(notDueTotal) }
+  notDue.sort((a, b) => (a.dueMs ?? Infinity) - (b.dueMs ?? Infinity))
+  return { overdue, overdueTotal: round2(overdueTotal), notDueCount, notDueTotal: round2(notDueTotal), notDue }
 }
 
 // ------------------------------------------------------------------ empty time
