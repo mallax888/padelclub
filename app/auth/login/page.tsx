@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { Fingerprint } from 'lucide-react'
-import { nextQuery, returnTarget } from '@/lib/return-to'
+import { CHECK_EMAIL_KEY, nextQuery, returnTarget } from '@/lib/return-to'
 import AuthShell, { AuthCard, EyeButton, authLink, useArrivingClub } from '@/components/auth/AuthShell'
 
 export default function LoginPage() {
@@ -27,6 +27,15 @@ export default function LoginPage() {
   const club = useArrivingClub()
   const [signupQuery, setSignupQuery] = useState('')
   useEffect(() => { setSignupQuery(nextQuery()) }, [])
+  // Just signed up: say where the confirmation email went, and fill in the address.
+  const [checkEmail, setCheckEmail] = useState<string | null>(null)
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('check') !== 'email') return
+    let sent = ''
+    try { sent = sessionStorage.getItem(CHECK_EMAIL_KEY) ?? '' } catch { /* private window */ }
+    setCheckEmail(sent)
+    if (sent) setEmail(sent)
+  }, [])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -35,6 +44,7 @@ export default function LoginPage() {
     if (error) {
       toast.error(error.message)
     } else {
+      try { sessionStorage.removeItem(CHECK_EMAIL_KEY) } catch { /* private window */ }
       toast.success('Welcome back!')
       router.push(returnTarget())
       router.refresh()
@@ -77,6 +87,14 @@ export default function LoginPage() {
         <p>New to PadelMate? <Link href={`/auth/signup${signupQuery}`} style={authLink}>Create a free account</Link></p>
         <p>On a club team? <Link href="/club/login" style={authLink}>Club log in</Link></p>
       </>}>
+      {checkEmail !== null && (
+        <div className="rounded-2xl p-4 mb-3 text-left" style={{ background: 'var(--bg-surface)', border: '1px solid rgba(34,176,108,.55)' }} data-testid="check-email">
+          <div className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>✉️ Check your email</div>
+          <p className="text-[13.5px] mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+            We sent a link to {checkEmail ? <b style={{ color: 'var(--text-primary)' }}>{checkEmail}</b> : 'your email'}. Tap it to confirm your account, then log in here. Not there? Check your junk folder.
+          </p>
+        </div>
+      )}
       <AuthCard>
         <form onSubmit={handleLogin}>
           <label className="auth-label" htmlFor="login-email">Email</label>

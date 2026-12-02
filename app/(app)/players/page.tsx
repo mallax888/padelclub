@@ -50,7 +50,8 @@ export default async function PlayersPage({ searchParams }: { searchParams?: { v
       const { data: cts } = await admin.from('courts').select('venue_slug').eq('is_active', true)
       const withCourts = new Set(((cts ?? []) as any[]).map(c => c.venue_slug as string))
       const choices = VENUES.filter(v => withCourts.has(v.slug) && covers(caller.reach, { kind: 'club', venueSlug: v.slug })).map(v => ({ slug: v.slug, name: v.name }))
-      const slug = choices.find(c => c.slug === searchParams?.venue)?.slug ?? choices[0]?.slug
+      // Same rule as Today: the club asked for, else the person's own club, else the first.
+      const slug = choices.find(c => c.slug === searchParams?.venue)?.slug ?? choices.find(c => c.slug === caller.homeVenueSlug)?.slug ?? choices[0]?.slug
       if (slug) {
         const v = getVenue(slug)
         const loaded = await loadClubPlayers(admin, slug)

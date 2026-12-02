@@ -1,5 +1,6 @@
 'use client'
 
+import { ask } from '@/components/ui/AskHost'
 import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -75,7 +76,7 @@ export default function MembershipPlans({ venueSlug, currency, plans, stats, exa
   }
 
   async function remove() {
-    if (!current || !confirm(`Remove the ${current.name} plan?`)) return
+    if (!current || !(await ask({ label: 'Plans', title: `Remove the ${current.name} plan?`, action: 'Remove the plan', keep: 'Keep it' }))) return
     if (await post('/api/admin/plans/remove', { venueSlug, key: current.key }, 'Plan removed')) load(plans[0]?.key ?? NEW)
   }
 
