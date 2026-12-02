@@ -156,6 +156,7 @@ function paymentLabel(method: string, stripeId: string | null) {
   if (method === 'card' && stripeId) return { label: 'Paid', color: 'var(--brand-primary-text)' }
   if (method === 'card' && !stripeId) return { label: 'Payment pending', color: 'var(--text-muted)' }
   if (method === 'credits') return { label: 'Paid with credits', color: 'var(--brand-primary-text)' }
+  if (method === 'gift') return { label: 'Paid with gift credit', color: 'var(--brand-primary-text)' }
   if (method === 'membership_allowance') return { label: 'Membership', color: 'var(--brand-primary-text)' }
   if (method === 'staff_block') return { label: 'Staff block', color: 'var(--text-muted)' }
   return { label: method, color: 'var(--text-muted)' }
@@ -707,7 +708,9 @@ function MyBookingsListInner({
       booking.start_time,
       (booking.courts as any)?.venue_slug,
     )
-    const isPaid = !!(booking as any).stripe_payment_id
+    const giftOnly = (booking as any).payment_method === 'gift'
+    const giftUsed = Number((booking as any).gift_cents) || 0
+    const isPaid = !!(booking as any).stripe_payment_id || giftOnly
     const currency = currencyForRegion(VENUES.find(v => v.slug === (booking.courts as any)?.venue_slug)?.region)
     // Quote 50% of what this member paid, not 50% of the court fee -- on a
     // split booking they were only ever charged their own share of it.
@@ -721,13 +724,18 @@ function MyBookingsListInner({
       : ''
     const rule = rules[(booking.courts as any)?.venue_slug] ?? DEFAULT_RULE
     const outcome = cancelOutcome(hoursUntil, rule)
+    const giftNote = giftUsed > 0 && !giftOnly ? (outcome === 'full' ? ' The gift credit you used comes back too.' : outcome === 'half' ? ' Half the gift credit you used comes back too.' : '') : ''
     const policy = (!isPaid
       ? 'No payment has been charged yet, so it is simply cancelled, with no charge or credit.'
+      : giftOnly
+      ? (outcome === 'full' ? 'It is more than ' + hoursWord(rule.freeHours) + ' away, so your gift credit comes back in full.'
+        : outcome === 'half' ? 'It is less than ' + hoursWord(rule.freeHours) + ', so half your gift credit (' + formatPrice(giftUsed / 200, currency) + ') comes back.'
+        : 'It is less than ' + hoursWord(rule.freeHours) + ' away, so the club keeps the gift credit used and nothing comes back.')
       : outcome === 'full'
       ? 'It is more than ' + hoursWord(rule.freeHours) + ' away, so you get a full refund to your card within 5 to 10 business days.'
       : outcome === 'half'
       ? 'It is less than ' + hoursWord(rule.freeHours) + ' away, so you get 50% back (' + formatPrice(yourShare * 0.5, currency) + ') as account credit.'
-      : 'It is less than ' + hoursWord(rule.freeHours) + ' away, so the club keeps the payment and nothing comes back.') + othersNote
+      : 'It is less than ' + hoursWord(rule.freeHours) + ' away, so the club keeps the payment and nothing comes back.') + giftNote + othersNote
     if (!(await ask({ label: 'Cancel booking', title: 'Cancel this booking?', body: policy, action: 'Cancel booking', keep: 'Keep it' }))) return
     setCancelling(id)
     const res = await fetch('/api/cancel-booking', {
@@ -739,7 +747,8 @@ function MyBookingsListInner({
     if (!res.ok) {
       toast.error(data.error ?? 'Could not cancel — please try again.')
     } else {
-      const receiptUrl = isPaid ? `${stripeDashboardBase}/${(booking as any).stripe_payment_id}` : null
+      const receiptUrl = (booking as any).stripe_payment_id ? `${stripeDashboardBase}/${(booking as any).stripe_payment_id}` : null
+      const giftBack = Number(data.giftBackCents) || 0
       const othersRefunded = data.splitsRefunded > 0
         ? ` Your other ${data.splitsRefunded === 1 ? 'player has' : 'players have'} been refunded in full.`
         : ''
@@ -747,6 +756,8 @@ function MyBookingsListInner({
         ? 'Booking cancelled, but your refund could not be processed automatically — please contact support so we can sort it out.'
         : !data.isPaid
         ? 'Booking cancelled.' + othersRefunded
+        : giftOnly
+        ? (giftBack > 0 ? 'Booking cancelled. ' + formatPrice(giftBack / 100, currency) + ' gift credit is back on your account.' : "Booking cancelled. Under the club's cancellation rule the gift credit was kept.") + othersRefunded
         : !isFree(data.hoursUntil, rule)
         ? (data.creditAmount > 0 ? 'Booking cancelled. ' + formatPrice(data.creditAmount, currency) + ' credit added to your account.' : "Booking cancelled. Under the club's cancellation rule the payment was kept.") + othersRefunded
         : 'Booking cancelled. Full refund will appear on your card in 5-10 business days.' + othersRefunded
@@ -978,7 +989,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
     const chip = unpaidCount > 0 ? { text: `${unpaidCount} to pay`, kind: 'owe' }
       : needsPay ? { text: splits.length > 0 ? 'Pay your share' : 'Pay by ' + fmtPayBy(b.pay_by as string, timezoneForVenueSlug((b.courts as any)?.venue_slug)), kind: 'owe' }
       : b.regular_id ? { text: 'Every week', kind: 'reg' }
-      : b.stripe_payment_id ? { text: 'Paid', kind: 'paid' } : null
+      : b.stripe_payment_id || b.payment_method === 'gift' ? { text: 'Paid', kind: 'paid' } : null
     const chipStyle = chip?.kind === 'owe' ? DUE_CHIP
       : chip?.kind === 'reg' ? { background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }
       : moneyVars('gain')

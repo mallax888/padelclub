@@ -7,6 +7,7 @@ import { accountForIntent } from '@/lib/club-payments'
 import { REFUND_APPLICATION_FEE } from '@/lib/connect-rules'
 import { isFree } from '@/lib/cancellation-rules'
 import { loadRule } from '@/lib/cancellation-server'
+import { returnGift } from '@/lib/gift-cards-server'
 
 export type CancellableBooking = {
   id: string
@@ -27,6 +28,7 @@ export type CancellationResult = {
   refundFailed: boolean
   splitsRefunded: number    // co-players refunded to their card
   splitsWithdrawn: number   // unpaid split requests withdrawn
+  giftBackCents: number     // gift credit put back on the player's gift card
 }
 
 // Refunds one payment intent, tolerating the one failure that isn't a
@@ -123,7 +125,7 @@ export async function applyCancellationRefund(
   booking: CancellableBooking,
   options: { byStaff?: boolean } = {},
 ): Promise<CancellationResult> {
-  const isPaid = !!booking.stripe_payment_id || booking.payment_method === 'credits'
+  const isPaid = !!booking.stripe_payment_id || booking.payment_method === 'credits' || booking.payment_method === 'gift'
   // Measured against the court's own clock. Reading the booking's wall time
   // as the server's (UTC on Vercel) put this twelve hours out for NZ, so
   // anyone cancelling between 12 and 24 hours before play cleared the 24-hour
@@ -146,7 +148,7 @@ export async function applyCancellationRefund(
   let splitsRefunded = 0
   let splitsWithdrawn = 0
   // What the booker got back, kept on the booking so My bookings can say "Refunded $X" afterwards.
-  let refund: { cents: number; kind: 'card' | 'credit' | 'session' } | null = null
+  let refund: { cents: number; kind: 'card' | 'credit' | 'session' | 'gift' } | null = null
 
   // Everyone who paid a share, refunded in full. Done before the booker's
   // own branch so a failure here still surfaces through refundFailed even
@@ -246,11 +248,16 @@ export async function applyCancellationRefund(
     })
   }
 
+  // Gift credit: anything only held goes straight back; what was spent comes back by the same rule as a card
+  // payment (all of it with enough notice or when the club cancels, half after that if the club gives half back).
+  const giftBackCents = await returnGift(admin, booking.id, fullRefund ? 'full' : lateCredit ? 'half' : 'none')
+  if (!refund && giftBackCents > 0) refund = { cents: giftBackCents, kind: 'gift' }
+
   // Best effort: the columns only exist once the refund-record database change has been run, and a failure here
   // must never undo or hide a refund that has already gone out.
   if (refund) {
     try { await (admin as any).from('bookings').update({ refund_cents: refund.cents, refund_kind: refund.kind }).eq('id', booking.id) } catch {}
   }
 
-  return { isPaid, hoursUntil, creditAmount, creditsRefunded, refundFailed, splitsRefunded, splitsWithdrawn }
+  return { isPaid, hoursUntil, creditAmount, creditsRefunded, refundFailed, splitsRefunded, splitsWithdrawn, giftBackCents }
 }

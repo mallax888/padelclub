@@ -16,6 +16,7 @@ import { applyCoverPayment } from '@/lib/shares'
 import { reportMoneyIssue } from '@/lib/report'
 import { recordConnectPayment } from '@/lib/club-payments'
 import { decodeParts, weeksPhrase } from '@/lib/regular-pay'
+import { giftDue, markGiftPaid, sendGiftCard, settleGift } from '@/lib/gift-cards-server'
 
 export async function POST(request: Request) {
   const body = await request.text()
@@ -221,6 +222,26 @@ export async function POST(request: Request) {
           reference: `Cover payment ${session.id}`, contactName: bookerName, idempotencyKey: session.id,
         })
       }
+    } else if (type === 'gift_card' && session.metadata.giftCardId) {
+      // A gift card bought for someone: paid now, sent now or on the day chosen (the scheduled job sends those).
+      // Only the first delivery finds it unpaid, so a retry sends nothing twice.
+      const card = await markGiftPaid(supabase, session.metadata.giftCardId, session.payment_intent ?? null)
+      if (card) {
+        const venue = getVenue(card.venue_slug)
+        const due = giftDue(card, Date.now())
+        if (due) await sendGiftCard(supabase, card, appUrl)
+        const amount = formatPrice(card.amount_cents / 100, paidCurrency).replace(/\.00$/, '')
+        if (card.buyer_id) {
+          try {
+            await supabase.from('notifications').insert({
+              user_id: card.buyer_id, type: 'gift_card',
+              message: due
+                ? `Your ${amount} gift card for ${card.to_name} at ${venue.name} is on its way to ${card.to_email}.`
+                : `Your ${amount} gift card for ${card.to_name} at ${venue.name} will be emailed to ${card.to_email} on ${formatDate(card.send_on!)}.`,
+            })
+          } catch (err) { console.error('Failed to notify the buyer of a gift card:', err) }
+        }
+      }
     } else if (bookingId) {
       // Bookings are inserted already 'confirmed' at checkout time (before
       // payment), so status can't be used as the retry guard here the way it
@@ -280,6 +301,12 @@ export async function POST(request: Request) {
           }
         }
       } else if (booking.user_id) {
+        // Gift credit held for the rest of this booking is now spent.
+        const giftUsed = await settleGift(supabase, bookingId)
+        // The card paid only the rest after gift credit. If that credit was given back in the meantime (an old
+        // payment page paid after a second try without it), the club is short: someone needs to look.
+        const giftPromised = Number(session.metadata.giftCents) || 0
+        if (giftPromised > 0 && giftUsed < giftPromised) reportMoneyIssue('A booking was paid expecting gift credit that is no longer held', { bookingId, giftPromised, giftUsed })
         const { data: recipient } = await supabase
           .from('profiles')
           .select('email, full_name, nickname')

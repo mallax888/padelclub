@@ -78,6 +78,43 @@ function Rows({ title, items, money, testId, className = '' }: { title: string; 
   )
 }
 
+// Gift cards sold at this club: what was sold and used in the period, and what is still owed as court time (money the
+// club already has, that players will book with). Owners only: the figures come from an owners-only route.
+function GiftTiles({ venueSlug, from, to, money }: { venueSlug: string; from: string; to: string; money: (n: number) => string }) {
+  const [g, setG] = useState<{ soldCents: number; soldCount: number; usedCents: number; usedBookings: number; owedCents: number } | null>(null)
+  useEffect(() => {
+    let off = false
+    fetch(`/api/admin/gift-cards?venueSlug=${encodeURIComponent(venueSlug)}&from=${from}&to=${to}`).then(r => (r.ok ? r.json() : null))
+      .then(d => { if (!off) setG(d?.available ? d : null) }).catch(() => { if (!off) setG(null) })
+    return () => { off = true }
+  }, [venueSlug, from, to])
+  if (!g) return null
+  const box = { background: 'var(--bg-surface)', border: '1px solid var(--border)' }
+  const big = 'text-[24px] md:text-[28px] font-extrabold leading-tight'
+  return (
+    <div data-testid="report-gift-cards">
+      <Heading>Gift cards</Heading>
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+        <div className="rounded-[20px] p-5" style={box} data-testid="gift-sold">
+          <div className="text-[12.5px] font-bold mb-1" style={{ color: 'var(--text-primary)' }}>Sold</div>
+          <div className={big} style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>{money(g.soldCents / 100)}</div>
+          <div className="text-[12px] mt-1" style={{ color: 'var(--text-muted)' }}>{g.soldCount} {g.soldCount === 1 ? 'card' : 'cards'}</div>
+        </div>
+        <div className="rounded-[20px] p-5" style={box} data-testid="gift-used">
+          <div className="text-[12.5px] font-bold mb-1" style={{ color: 'var(--text-primary)' }}>Used so far</div>
+          <div className={big} style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>{money(g.usedCents / 100)}</div>
+          <div className="text-[12px] mt-1" style={{ color: 'var(--text-muted)' }}>on {g.usedBookings} {g.usedBookings === 1 ? 'booking' : 'bookings'}</div>
+        </div>
+        <div className="rounded-[20px] p-5 col-span-2 md:col-span-1" data-testid="gift-owed" style={{ background: 'var(--amber-muted)', border: '1px solid rgba(245,158,11,.45)' }}>
+          <div className="text-[12.5px] font-bold mb-1" style={{ color: 'var(--busy-amber)' }}>Still owed as court time</div>
+          <div className={big} style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>{money(g.owedCents / 100)}</div>
+          <div className="text-[12px] mt-1" style={{ color: 'var(--text-muted)' }}>Paid to you already; players will book with it</div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 const LetterTile = ({ ch }: { ch: string }) => (
   <span aria-hidden className="inline-flex items-center justify-center shrink-0 text-white text-[15px] font-extrabold" style={{ width: 40, height: 40, borderRadius: 12, background: 'linear-gradient(160deg,#4a535d,#2f363e)' }}>{ch}</span>
 )
@@ -220,6 +257,8 @@ export default function FinancialReports({
           </div>
         ))}
       </div>
+
+      <GiftTiles venueSlug={venueSlug} from={range.from} to={range.to} money={whole} />
 
       <div className="rounded-[20px] p-5" style={tile}>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
