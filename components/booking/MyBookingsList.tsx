@@ -197,12 +197,12 @@ const MiniCourt = ({ name, muted }: { name: string | null | undefined; muted?: b
 
 const longDate = (dateStr: string) => { const p = dateParts(dateStr); return `${p.weekday} ${p.day} ${p.month}` }
 
-const DirectionsButton = ({ address }: { address: string }) => (
+const DirectionsButton = ({ address, full = false }: { address: string; full?: boolean }) => (
   <a
     href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}
     target="_blank"
     rel="noopener noreferrer"
-    className="inline-flex items-center justify-center gap-1.5 text-xs font-medium px-4 py-2 rounded-xl transition-all whitespace-nowrap"
+    className={`inline-flex items-center justify-center gap-1.5 text-xs font-medium py-2 rounded-xl transition-all whitespace-nowrap ${full ? 'w-full px-3 min-h-[40px]' : 'px-4'}`}
     style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}
     onClick={e => e.stopPropagation()}
   >
@@ -214,10 +214,12 @@ const DirectionsButton = ({ address }: { address: string }) => (
   </a>
 )
 
-const AddToCalendarButton = ({ booking, courtLabel, venueAddress }: {
+const AddToCalendarButton = ({ booking, courtLabel, venueAddress, full = false }: {
   booking: { id: string; date: string; start_time: string; end_time: string }
   courtLabel: string
   venueAddress: string
+  // Fills its cell (the two-button row on a booking card).
+  full?: boolean
 }) => (
   <a
     href={buildBookingIcsDataUri({
@@ -230,7 +232,7 @@ const AddToCalendarButton = ({ booking, courtLabel, venueAddress }: {
       endTime: booking.end_time,
     })}
     download={`padelmate-${booking.date}.ics`}
-    className="inline-flex items-center justify-center gap-1.5 text-xs font-medium px-4 py-2 rounded-xl transition-all whitespace-nowrap"
+    className={`inline-flex items-center justify-center gap-1.5 text-xs font-medium py-2 rounded-xl transition-all whitespace-nowrap ${full ? 'w-full px-3 min-h-[40px]' : 'px-4'}`}
     style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}
     onClick={e => e.stopPropagation()}
   >
@@ -1067,12 +1069,6 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
           <div className={tile} style={tileStyle}>
             <div className="font-extrabold uppercase" style={label}>Where</div>
             <div className="text-[14.5px] font-bold" style={{ color: 'var(--text-primary)' }}>{venue?.name ?? 'The club'}</div>
-            {venue && (
-              <div className="flex flex-wrap gap-1.5 mt-auto">
-                <DirectionsButton address={venue.address} />
-                <AddToCalendarButton booking={b} courtLabel={`${b.courts?.name} — ${b.courts?.type}`} venueAddress={venue.address} />
-              </div>
-            )}
           </div>
 
           <div className={tile} style={tileStyle}>
@@ -1093,6 +1089,14 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
               </>
             )}
           </div>
+
+          {/* Directions and Add to calendar on their own row, the full width of the card, so the words always fit. */}
+          {venue && (
+            <div className="col-span-2 grid grid-cols-2 gap-2" data-testid="booking-actions">
+              <DirectionsButton address={venue.address} full />
+              <AddToCalendarButton booking={b} courtLabel={`${b.courts?.name} — ${b.courts?.type}`} venueAddress={venue.address} full />
+            </div>
+          )}
 
           {!past && b.status === 'confirmed' && !b.stripe_payment_id && b.pay_by && (
             <div className="col-span-2"><PayButton amount={formatPrice(yourShare ?? b.price_nzd, bookingCurrency)} onClick={payNow} busy={paying} testId="booking-pay" /></div>
