@@ -1,8 +1,8 @@
-// Unit checks for mobile numbers (lib/phone.ts) and walk-in booking rules (lib/walk-in.ts).
+// Unit checks for mobile numbers (lib/phone.ts), and names on bookings made at the counter earlier (lib/walk-in.ts).
 // Run: npx -y tsx@4.19.2 testing/unit/phone.test.ts
 import assert from 'node:assert/strict'
 import { countryForSlug, localMobile, maskedMobile, normalizeMobile } from '@/lib/phone'
-import { freeStarts, walkInNote, walkInName } from '@/lib/walk-in'
+import { walkInName, withWalkInNames } from '@/lib/walk-in'
 
 let pass = 0
 const check = (name: string, fn: () => void) => { fn(); pass++; console.log('PASS ' + name) }
@@ -36,22 +36,11 @@ check('shown the local way, and masked for the desk', () => {
   assert.equal(maskedMobile('+64211234567'), '021 ••• 567')
   assert.equal(localMobile(null), '')
 })
-check('walk-in: the name and mobile of someone without an account ride on the booking', () => {
-  const note = walkInNote({ name: 'Sam Morgan', mobile: '+64211234567' })
-  assert.equal(note, 'Walk-in: Sam Morgan · +64211234567')
-  assert.deepEqual(walkInName(note), { name: 'Sam Morgan', mobile: '+64211234567' })
-  assert.equal(walkInNote(null), 'Walk-in')
+check('a booking made at the counter earlier still shows the name it was made for', () => {
+  assert.deepEqual(walkInName('Walk-in: Sam Morgan · +64211234567'), { name: 'Sam Morgan', mobile: '+64211234567' })
   assert.equal(walkInName('Walk-in'), null)
   assert.equal(walkInName('insights-seed'), null)
-})
-check('walk-in: free start times for a length, inside opening hours, after now', () => {
-  const busy = [{ court_id: 'c1', start: 9 * 60, end: 10 * 60 + 30 }]
-  const courts = ['c1', 'c2']
-  const starts = freeStarts({ courts, busy, open: '07:00', close: '12:00', minutes: 90, from: 8 * 60 + 10 })
-  assert.deepEqual(starts.map(s => s.time), ['08:30', '09:00', '09:30', '10:00', '10:30'])
-  assert.deepEqual(starts.find(s => s.time === '09:00')!.courts, ['c2'])
-  assert.deepEqual(starts.find(s => s.time === '10:30')!.courts, ['c1', 'c2'])
-  assert.equal(freeStarts({ courts, busy: [], open: '07:00', close: '08:00', minutes: 90, from: 0 }).length, 0)
+  assert.equal(withWalkInNames([{ profiles: null, notes: 'Walk-in: Sam Morgan · +64211234567' }])[0].profiles.full_name, 'Sam Morgan')
 })
 
 console.log(`\n${pass} passed, 0 failed`)
