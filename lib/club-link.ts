@@ -13,6 +13,8 @@ export const isKnownClub = (slug: string | null | undefined): slug is string => 
 export const clubPath = (slug: string) => `/c/${slug}`
 export const clubLinkUrl = (origin: string, slug: string) => `${origin.replace(/\/$/, '')}${clubPath(slug)}`
 export const posterPath = (slug: string, look: 'dark' | 'lime' = 'dark') => `/c/${slug}/poster?look=${look}`
+// The one-page guide for the front desk: who does what, and the club's QR code for walk-ins.
+export const deskSheetPath = (slug: string) => `/c/${slug}/desk-sheet`
 export const bookPathFor = (slug: string) => `/book?club=${encodeURIComponent(slug)}`
 export const signupPathFor = (slug: string) => `/auth/signup?next=${encodeURIComponent(bookPathFor(slug))}`
 export const loginPathFor = (slug: string) => `/auth/login?next=${encodeURIComponent(bookPathFor(slug))}`

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import toast from 'react-hot-toast'
 import { formatPrice, type CurrencyCode } from '@/lib/currency'
-import { clubLinkUrl, posterPath, shortLink, type LinkSummary } from '@/lib/club-link'
+import { clubLinkUrl, deskSheetPath, posterPath, shortLink, type LinkSummary } from '@/lib/club-link'
 
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
 
@@ -59,6 +59,7 @@ export default function BookingLinkCard({ venueSlug, venueName, origin, summary,
       <div className="flex flex-wrap gap-2 mt-3">
         <a href={posterPath(venueSlug, 'dark')} target="_blank" rel="noreferrer" data-testid="poster-dark" className="btn btn-secondary btn-sm">Door poster (dark)</a>
         <a href={posterPath(venueSlug, 'lime')} target="_blank" rel="noreferrer" data-testid="poster-lime" className="btn btn-secondary btn-sm">Door poster (lime)</a>
+        <a href={deskSheetPath(venueSlug)} target="_blank" rel="noreferrer" data-testid="desk-sheet-link-card" className="btn btn-secondary btn-sm">Desk guide</a>
       </div>
       {summary && (
         <div className="grid grid-cols-3 gap-2 mt-4" data-testid="booking-link-stats">

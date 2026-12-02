@@ -14,6 +14,7 @@ import type { Briefing } from '@/lib/briefing'
 import QuietPlayersRow from '@/components/admin/QuietPlayersRow'
 import type { FillGap, OverdueLine } from '@/lib/today-actions'
 import MoneyBubble from '@/components/ui/MoneyBubble'
+import GettingStarted, { type GettingStartedProps } from '@/components/admin/GettingStarted'
 
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
@@ -52,6 +53,8 @@ export type TodayViewProps = {
   } | null
   // Owners only: players who have gone quiet, for a "Message them" row at the top of Needs attention.
   quiet?: { count: number; names: string[]; booked: number } | null
+  // The "Getting started" card, while the club is still being set up (null once done or hidden).
+  gettingStarted?: GettingStartedProps | null
 }
 
 function AttentionRow({ href, tone, mark, title, text, bubble }: { href: string; tone: 'red' | 'yellow' | 'blue'; mark: string; title: string; text: string; bubble?: React.ReactNode }) {
@@ -168,6 +171,8 @@ export default function TodayView(p: TodayViewProps) {
         )}
       </h1>
       <div className="order-first text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{p.dateLabel}</div>
+
+      {p.gettingStarted && <GettingStarted {...p.gettingStarted} />}
 
       {/* Phone: one column, the courts first, then needs attention and next up. Computer: the big blue card and the two side cards in a row, the courts underneath. */}
       {noCourts ? (
