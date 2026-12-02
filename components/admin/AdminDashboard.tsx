@@ -1,5 +1,6 @@
 ﻿'use client'
 
+import PageTitle from '@/components/ui/PageTitle'
 import { WalkInButton } from '@/components/admin/WalkIn'
 import { ask } from '@/components/ui/AskHost'
 import { fmtClock, fmtClockRange, fmtHour } from '@/lib/clock'
@@ -36,7 +37,6 @@ import MoneyBubble, { moneyVars } from '@/components/ui/MoneyBubble'
 import { bookingKind, countChange, moneyChange, weekMoney, MONEY_HEX, type MoneyKind } from '@/lib/money-colours'
 import { splitOverdueShares } from '@/lib/money-demand'
 import type { ReportRow } from '@/lib/report-rules'
-import AdminSidebar from '@/components/admin/AdminSidebar'
 import BoardRightRail from '@/components/admin/BoardRightRail'
 import BoardFooterStrip from '@/components/admin/BoardFooterStrip'
 import BookingRosterModal from '@/components/admin/BookingRosterModal'
@@ -147,6 +147,16 @@ type AdminBooking = {
 }
 
 export type AdminTab = 'board' | 'analytics' | 'reports' | 'bookings' | 'members' | 'courts' | 'xero'
+
+const TAB_TITLES: Record<string, [string, string]> = {
+  board: ['Board', 'Every court, every hour'],
+  bookings: ['Bookings', 'Upcoming, past and cancelled'],
+  analytics: ['Analytics', 'How your courts are being used'],
+  reports: ['Reports', 'Your takings, ready to download'],
+  courts: ['Courts', 'What players can book, and what it costs'],
+  members: ['Members', 'Everyone on a plan at your clubs'],
+  xero: ['Xero', 'Every card payment goes into your books automatically'],
+}
 
 export default function AdminDashboard({
   bookings,
@@ -671,8 +681,9 @@ export default function AdminDashboard({
 
   return (
     <div className="flex gap-6">
-      <AdminSidebar tab={tab} setTab={setTab} canSeeMoney={canSeeMoney} venueName={heroVenue?.name ?? 'Your club'} venueRegion={heroVenue?.region ?? ''} staffName={staffName} />
       <div className="flex-1 min-w-0">
+      {/* Every tab opens the same way: its title, then the club, then the page. The tabs are in the left menu. */}
+      <PageTitle sub={TAB_TITLES[tab]?.[1]}>{TAB_TITLES[tab]?.[0] ?? 'Dashboard'}</PageTitle>
       {/* No tab row on a phone: the bottom bar (and its More menu) opens every tab, so a second row only repeated it. md+ uses the sidebar. */}
       {/* Venue selector - shared across Board / Bookings / Courts */}
       {((tab === 'board' || tab === 'bookings' || tab === 'analytics' || tab === 'reports') && venuesWithCourts.length > 0) || (tab === 'courts' && courtTabVenues.length > 0) ? (
@@ -745,15 +756,13 @@ export default function AdminDashboard({
       )}
 
       {tab === 'reports' && (<>
-        <CardHeading as="h2" size="section" className="mb-4">Reports</CardHeading>
         <FinancialReports rows={reportRows} creditTransactions={creditTransactions} todayStr={today} venueSlug={activeVenue} runningCosts={runningCosts} />
       </>)}
 
       {/* Bookings tab */}
       {tab === 'bookings' && (<>
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <CardHeading as="h2" size="section" className="">Bookings</CardHeading>
-          <button className="btn btn-primary btn-sm md:hidden shrink-0" onClick={() => setShowBlock(true)}>🔒 Block a court</button>
+        <div className="flex items-start justify-end gap-3 mb-4 md:hidden">
+          <button className="btn btn-primary btn-sm shrink-0" onClick={() => setShowBlock(true)}>🔒 Block a court</button>
         </div>
         {activeVenue && venueCourts.length > 0 && <div className="mb-4 md:inline-block"><WalkInButton venueSlug={activeVenue} className="md:px-8" testId="walk-in-open-bookings" /></div>}
         {/* The four big tiles are for the PC; a phone goes straight to the bookings. */}
@@ -862,7 +871,6 @@ export default function AdminDashboard({
       {/* Members tab */}
       {tab === 'members' && (
         <div>
-          <CardHeading as="h2" size="section" className="mb-4">Members</CardHeading>
           {memberTierFilter !== 'all' && (
             <div className="flex flex-wrap items-center gap-3 mb-4" data-testid="plan-filter-tag">
               {initialPlan && (managedVenueSlug ?? initialVenue) && (
@@ -956,11 +964,7 @@ export default function AdminDashboard({
         const cur = currencyForVenueSlug(activeVenue)
         const tile = { background: 'var(--bg-raised)', border: '1px solid var(--border)' } as const
         return (<>
-        <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
-          <div>
-            <CardHeading as="h2" size="section" className="">Courts</CardHeading>
-            {venueCourts.length > 0 && <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>What players can book, and what it costs</p>}
-          </div>
+        <div className="flex flex-wrap items-end justify-end gap-3 mb-4">
           {venueCourts.length > 0 && (
             <button className="btn-main btn-main-lime shrink-0" style={{ width: 'auto', padding: '0 22px', borderRadius: 16 }} onClick={openAddCourt} data-testid="add-court">+ Add a court</button>
           )}
@@ -1022,8 +1026,6 @@ export default function AdminDashboard({
       </>) })()}
 
       {tab === 'xero' && (<>
-        <CardHeading as="h2" size="section" className="">Xero</CardHeading>
-        <p className="text-sm mt-1 mb-4" style={{ color: 'var(--text-muted)' }}>Every card payment goes into your books automatically</p>
         <XeroSettingsPanel />
       </>)}
 
@@ -1260,9 +1262,6 @@ function BoardView({
     <div className="space-y-4">
       {/* Said "Today's Bookings" over a month of October 2026. It now names
           whatever the view is actually showing. */}
-      <CardHeading as="h2" size="section" className="">
-        Board
-      </CardHeading>
       {stats && <div className="pb-2">{stats}</div>}
       <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{viewMode === 'day' ? "Today's bookings" : viewMode === 'week' ? 'This week\u2019s bookings' : 'This month\u2019s bookings'}</p>
       {/* One date control for Day, Week and Month, in the same place in all three: both arrows

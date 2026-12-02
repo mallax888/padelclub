@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import CardHeading from '@/components/ui/CardHeading'
+import PageTitle from '@/components/ui/PageTitle'
 import ClubPicker from '@/components/ui/ClubPicker'
 import Sheet from '@/components/ui/Sheet'
 import MessageSheet from '@/components/players/MessageSheet'
@@ -42,10 +42,10 @@ export default function Suggestions({ clubs, venueSlug, clubName, ready, enough,
   }
 
   return (
-    <div className="w-full max-w-[1100px] mx-auto" data-testid="suggestions">
+    <div className="w-full max-w-[1100px]" data-testid="suggestions">
+      <PageTitle sub={`From your last 8 weeks of bookings · ${clubName}`}>Suggestions</PageTitle>
       {clubs.length > 1 && <ClubPicker choices={clubs} current={venueSlug} hrefPrefix="/admin/suggestions?venue=" />}
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
-        <CardHeading as="h2" size="section" className="mb-0" sub={`From your last 8 weeks of bookings · ${clubName}`}>Suggestions</CardHeading>
+      <div className="flex flex-wrap items-start justify-end gap-3 mb-5 empty:hidden">
         {tests.length > 0 && (
           <span className="rounded-full px-4 py-2.5 text-[13.5px] font-extrabold" style={{ ...CARD, boxShadow: 'none', color: 'var(--text-primary)' }} data-testid="tests-gain">
             Tests so far: <b style={{ color: testsGain >= 0 ? GREEN : '#ef6b6b' }}>{testsGain >= 0 ? '+' : ''}{money(testsGain)}</b>

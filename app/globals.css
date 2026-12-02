@@ -472,6 +472,12 @@ h1, h2, h3, h4, h5, h6 {
 /* The page and the bottom tab bar never bounce or slide: no rubber-band at the end of a page, no pull-to-refresh drag.
    On html only: setting it on body as well, with body clipping sideways overflow, stopped Android Chrome scrolling at all. */
 html { overscroll-behavior-y: none; }
+/* Room for the scrollbar is kept on every page, long or short, so a page never jumps sideways when you move between
+   one that scrolls and one that doesn't (on Windows the scrollbar takes up space). */
+html { scrollbar-gutter: stable; }
+/* The left menu scrolls on a short screen, without a scrollbar of its own squeezing it (or the logo) narrower. */
+.sidebar-scroll { scrollbar-width: none; }
+.sidebar-scroll::-webkit-scrollbar { display: none; }
 
 
 /* The web Board (Day, Week, Month) from the medium breakpoint up. Phones keep the old look: nothing here applies below 768px. */

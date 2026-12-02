@@ -65,6 +65,18 @@ const ICONS: Record<string, JSX.Element> = {
   '/admin?tab=analytics': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-7"/></svg>
   ),
+  '/admin?tab=reports': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5M9 13h6M9 17h6"/></svg>
+  ),
+  '/admin?tab=courts': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="3.2"/></svg>
+  ),
+  '/admin?tab=xero': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20M2 12h20"/></svg>
+  ),
+  '/platform': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+  ),
   '/tournaments': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3a2 2 0 0 1-2 4M7 5H4a2 2 0 0 0 2 4"/><circle cx="12" cy="9" r="2.2"/></svg>
   ),
@@ -134,11 +146,11 @@ const MANAGER_CLUB_ITEMS = NAV_ITEMS.filter(i => ['/players', '/tournaments', '/
 const PRIMARY_NAV_ITEMS = NAV_ITEMS.filter(i => ['/home', '/book', '/find-a-game', '/mybookings'].includes(i.href))
 const CLUB_NAV_ITEMS = NAV_ITEMS.filter(i => !['/home', '/book', '/find-a-game', '/mybookings'].includes(i.href))
 
-function SidebarLink({ href, label, active }: { href: string; label: string; active: boolean }) {
+function SidebarLink({ href, label, active, onClick }: { href: string; label: string; active: boolean; onClick?: (e: React.MouseEvent) => void }) {
   return (
     // The page you are on is a white pill (dark words); every page has its icon in a soft rounded tile.
-    <Link href={href} aria-current={active ? 'page' : undefined}
-      className="flex items-center gap-2.5 px-1.5 py-1.5 rounded-[14px] text-[13.5px] transition-colors relative"
+    <Link href={href} aria-current={active ? 'page' : undefined} onClick={onClick}
+      className="flex items-center gap-2.5 px-1.5 py-1 rounded-[14px] text-[13.5px] transition-colors relative"
       style={{
         background: active ? 'var(--today-block-bg)' : 'transparent',
         color: active ? 'var(--today-block-fg)' : 'var(--text-primary)',
@@ -215,7 +227,7 @@ function TabBarLink({ href, label, active, icon, onClick }: { href: string; labe
 
 function SidebarGroupLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="px-2.5 pt-5 pb-1.5 text-[10.5px] font-extrabold uppercase" style={{ color: 'var(--text-muted)', letterSpacing: '0.14em' }}>
+    <div className="px-2.5 pt-4 pb-1 text-[10.5px] font-extrabold uppercase" style={{ color: 'var(--text-muted)', letterSpacing: '0.14em' }}>
       {children}
     </div>
   )
@@ -363,7 +375,7 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
       {/* Desktop sidebar */}
       <aside className="hidden md:flex flex-col fixed left-0 top-0 h-screen z-40 w-[220px]"
         style={{ background: 'var(--bg-surface)', borderRight: '1px solid var(--border)' }}>
-        <div className="px-3 py-4 flex flex-col h-full overflow-y-auto">
+        <div className="sidebar-scroll px-3 py-4 flex flex-col h-full overflow-y-auto">
           {/* Logo, then light/dark and the bell up top, like most apps */}
           <div className="flex items-center gap-1 mb-5">
             <Link href={homeHref} className="flex items-center gap-2 font-bold text-sm px-1.5 min-w-0 mr-auto">
@@ -378,9 +390,12 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
 
           {manager ? (
             <>
-              <div className="flex flex-col gap-0.5">
-                <SidebarLink href="/admin/today" label="Today" active={pathname === '/admin/today'} />
-                <SidebarLink href="/admin" label="Dashboard" active={pathname === '/admin'} />
+              {/* One menu for every club page: the daily ones first. (The dashboard used to have a second menu of its own
+                  inside the page, which pushed its pages sideways; its tabs live here now.) */}
+              <div className="flex flex-col gap-0.5" data-testid="manager-daily">
+                {(isOwner ? OWNER_TAB_ITEMS : DESK_TAB_ITEMS.filter(i => i.href !== '/players')).map(item => (
+                  <SidebarLink key={item.href} href={item.href} label={item.label} active={managerTabActive(item)} onClick={e => quickTab(e, item.href)} />
+                ))}
               </div>
               <SidebarGroupLabel>Players and play</SidebarGroupLabel>
               <div className="flex flex-col gap-0.5">
@@ -392,8 +407,8 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
                 <>
                   <SidebarGroupLabel>Manage your club</SidebarGroupLabel>
                   <div className="flex flex-col gap-0.5" data-testid="manage-group">
-                    {OWNER_MANAGE_ITEMS.map(item => (
-                      <SidebarLink key={item.href} href={item.href} label={item.label} active={pathname === item.href} />
+                    {[...OWNER_MANAGE_ITEMS.slice(0, 2), ...OWNER_MORE_ITEMS.slice(0, 2), ...OWNER_MANAGE_ITEMS.slice(2), OWNER_MORE_ITEMS[2]].map(item => (
+                      <SidebarLink key={item.href} href={item.href} label={item.label} active={managerTabActive(item)} onClick={e => quickTab(e, item.href)} />
                     ))}
                   </div>
                 </>
