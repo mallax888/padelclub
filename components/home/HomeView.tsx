@@ -29,19 +29,20 @@ type Offer = { venue_slug: string; date: string; start_time: string; end_time: s
 
 // Phones show the ticket, two tiles and cards. From tablet width up Home becomes the scoreboard: a flip clock counting down to the
 // next game beside a court that shows who is in, then fixtures to join, what is coming up, and the numbers.
-// The next game's three actions, each in its own colour with an icon, so they read at a glance on the blue ticket.
+// The next game's actions: the same look as My bookings, a plain chip with the colour on its icon (a blue compass for
+// Directions, a yellow calendar for Add to calendar), lightened a touch to read on the blue ticket.
 const ACT = {
-  directions: { bg: '#22b06c38', edge: '#3ddc8ab3', icon: '#6ef0a8' },
-  edit: { bg: '#f59e0b33', edge: '#fbbf24b3', icon: '#fcd34d' },
-  calendar: { bg: '#8b5cf63d', edge: '#a78bfab3', icon: '#c9b8ff' },
+  directions: { icon: '#8cc0ff' },
+  edit: { icon: '#ffffff' },
+  calendar: { icon: '#FFD400' },
 } as const
-const actStyle = (k: keyof typeof ACT, minHeight: number) => ({ background: ACT[k].bg, border: `1px solid ${ACT[k].edge}`, color: '#ffffff', minHeight })
+const actStyle = (_k: keyof typeof ACT, minHeight: number) => ({ background: '#ffffff1f', border: '1px solid #ffffff38', color: '#ffffff', minHeight })
 function ActIcon({ k, color }: { k: keyof typeof ACT; color?: string }) {
   const c = color ?? ACT[k].icon
-  const p = { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: c, strokeWidth: 2.4, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
-  if (k === 'directions') return <svg {...p}><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>
+  const p = { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: c, strokeWidth: 2.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
+  if (k === 'directions') return <svg {...p}><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
   if (k === 'edit') return <svg {...p}><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg>
-  return <svg {...p}><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+  return <svg {...p}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
 }
 
 export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true }: {
@@ -130,19 +131,25 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                   <span style={{ position: 'absolute', left: -13, top: -13, width: 26, height: 26, borderRadius: 13, background: 'var(--bg-base)' }} />
                   <span style={{ position: 'absolute', right: -13, top: -13, width: 26, height: 26, borderRadius: 13, background: 'var(--bg-base)' }} />
                 </div>
-                <div className="flex flex-wrap items-center gap-2 px-5 pt-4 pb-5" data-testid="next-game-actions">
-                  {seatsOpen > 0
-                    ? <InviteMateButton info={inviteInfo} label="Invite a friend"><Avatars names={seatNames} plus size={28} /></InviteMateButton>
-                    : <Avatars names={seatNames} size={28} />}
-                  <span className="text-[11px] font-black rounded-full px-2.5 py-1 whitespace-nowrap" data-testid="countdown" style={{ background: BALL, color: INK }}>{countdownLabel(next, nowMs)}</span>
-                  {nextVenue && <a href={mapsUrl(nextVenue.address)} target="_blank" rel="noopener noreferrer" data-testid="directions"
-                    className="rounded-full px-3 text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap" style={actStyle('directions', 32)}><ActIcon k="directions" />Directions</a>}
-                  <Link href="/mybookings" aria-label="Edit booking" className="rounded-full px-3 text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap" style={actStyle('edit', 32)}><ActIcon k="edit" />Edit</Link>
+                <div className="px-5 pt-4 pb-5 flex flex-col gap-3" data-testid="next-game-actions">
+                  {/* Top: who's in, the countdown, and a small Edit. Below: Directions and Add to calendar, side by side. */}
+                  <div className="flex items-center gap-2">
+                    {seatsOpen > 0
+                      ? <InviteMateButton info={inviteInfo} label="Invite a friend"><Avatars names={seatNames} plus size={28} /></InviteMateButton>
+                      : <Avatars names={seatNames} size={28} />}
+                    <span className="text-[11px] font-black rounded-full px-2.5 py-1 whitespace-nowrap" data-testid="countdown" style={{ background: BALL, color: INK }}>{countdownLabel(next, nowMs)}</span>
+                    <Link href="/mybookings" aria-label="Edit booking" className="ml-auto rounded-full px-3 text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap" style={actStyle('edit', 32)}><ActIcon k="edit" />Edit</Link>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {nextVenue && <a href={mapsUrl(nextVenue.address)} target="_blank" rel="noopener noreferrer" data-testid="directions"
+                      className="rounded-full px-3 text-[12px] font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap" style={actStyle('directions', 38)}><ActIcon k="directions" />Directions</a>}
+                    <a href={calendarHref} download={`padel-${next.date}.ics`} data-testid="add-to-calendar" aria-label="Add to calendar"
+                      className={`rounded-full px-3 text-[12px] font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap${nextVenue ? '' : ' col-span-2'}`} style={actStyle('calendar', 38)}><ActIcon k="calendar" />Add to calendar</a>
+                  </div>
                 </div>
               </section>
-              <div className="flex items-center justify-between gap-3 px-1.5 pt-2.5">
-                <span className="text-[13px] min-w-0 truncate" style={{ color: 'var(--text-muted)' }}>{nextVenue?.name ?? ''}<span className="sr-only">{next.courts?.name ? ` · ${next.courts.name}` : ''}</span></span>
-                <a href={calendarHref} download={`padel-${next.date}.ics`} data-testid="add-to-calendar" aria-label="Add to calendar" className="text-[12.5px] font-extrabold shrink-0 rounded-full px-3 inline-flex items-center gap-1.5" style={{ ...actStyle('calendar', 30), color: 'var(--text-primary)' }}><ActIcon k="calendar" color="#8b5cf6" />Add to calendar</a>
+              <div className="px-1.5 pt-2.5">
+                <span className="text-[13px] block truncate" style={{ color: 'var(--text-muted)' }}>{nextVenue?.name ?? ''}<span className="sr-only">{next.courts?.name ? ` · ${next.courts.name}` : ''}</span></span>
               </div>
               {chips.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 px-1.5 pt-2" data-testid="share-chips">
