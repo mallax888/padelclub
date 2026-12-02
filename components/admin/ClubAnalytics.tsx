@@ -54,6 +54,7 @@ export default function ClubAnalytics({
   const { firstHour, lastHour } = weekBounds(week)
   const openHours = Array.from({ length: Math.max(0, Math.min(lastHour, 24) - firstHour) }, (_, i) => firstHour + i)
   const stats = computePeriodStats(rows, members, courtCount, Math.max(1, openHours.length), todayStr, days)
+  const utilText = stats.utilisation.value === 0 && stats.bookings.value > 0 ? 'under 1%' : `${stats.utilisation.value}%`
   const heatmap = heatmapFor(rows, courtCount, todayStr, days)
   const byCell = new Map(heatmap.map(c => [`${c.dayOfWeek}-${c.hour}`, c.occupancyPct]))
   const shownHours = openHours.length > 0 ? openHours : Array.from(new Set(heatmap.map(c => c.hour))).sort((a, b) => a - b)
@@ -73,7 +74,8 @@ export default function ClubAnalytics({
   const maxTrend = Math.max(1, ...stats.trend.map(t => t.bookings))
 
   const kpis: { label: string; value: string | number; cmp?: { c: Compared; points?: boolean }; fixed?: string }[] = [
-    { label: 'Court utilisation', value: `${stats.utilisation.value}%`, cmp: { c: stats.utilisation, points: true } },
+    // Something booked never reads as 0%: under 1% says the courts are nearly empty without contradicting the bookings beside it.
+    { label: 'Court utilisation', value: utilText, cmp: { c: stats.utilisation, points: true } },
     { label: 'Bookings', value: stats.bookings.value, cmp: { c: stats.bookings } },
     { label: 'Unique players', value: stats.players.value, cmp: { c: stats.players } },
     { label: 'New members', value: stats.newMembers.value, cmp: { c: stats.newMembers } },
@@ -121,7 +123,7 @@ export default function ClubAnalytics({
           <div className="flex flex-wrap gap-2 mb-4" data-testid="hours-chips">
             {busiest && <MoneyBubble kind="wait" size={12} testId="chip-busiest">Busiest <b>{DAY_LABELS[busiest.dayOfWeek]} {hourLabel(busiest.hour)}</b> · {busiest.occupancyPct}% full</MoneyBubble>}
             {quietSlots[0] && <MoneyBubble kind="none" size={12} testId="chip-quietest">Quietest <b>{DAY_LABELS[quietSlots[0].dayOfWeek]} {hourLabel(quietSlots[0].hour)}</b> · {quietSlots[0].pct}% full</MoneyBubble>}
-            <span className="hidden md:inline-block"><MoneyBubble kind="wait" size={12}>Courts full <b>{stats.utilisation.value}%</b></MoneyBubble></span>
+            <span className="hidden md:inline-block"><MoneyBubble kind="wait" size={12}>Courts full <b>{utilText}</b></MoneyBubble></span>
           </div>
         )}
         <div className="grid gap-4 md:gap-x-8 md:grid-cols-[1.15fr_1fr]">
@@ -144,7 +146,7 @@ export default function ClubAnalytics({
           )}
 
           <div className="order-2 md:order-2 md:col-start-2 md:row-start-1" data-testid="by-day">
-            <div className="text-[11px] font-extrabold uppercase tracking-widest mb-2" style={{ color: 'var(--text-subtle)' }}>By day</div>
+            <div className="text-[11px] font-extrabold uppercase mb-2" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>By day</div>
             <div className="flex gap-1.5">
               {dayAvg.map(d => {
                 const isToday = d.dow === todayDow
@@ -163,7 +165,7 @@ export default function ClubAnalytics({
           </div>
 
           <div className="order-3 md:order-1 md:col-start-1 md:row-start-1 md:row-span-2" data-testid="by-hour">
-            <div className="text-[11px] font-extrabold uppercase tracking-widest mb-2" style={{ color: 'var(--text-subtle)' }}>By hour, all days</div>
+            <div className="text-[11px] font-extrabold uppercase mb-2" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>By hour, all days</div>
             {hourAvg.map(h => {
               const isQuiet = quietHours.has(h.hour)
               const show = !collapsible || showAllHours || isQuiet || busyHours.has(h.hour)

@@ -461,7 +461,7 @@ export default function FindGameList({
       {days.map(day => (
         <section key={day.date} className="mb-6">
           <div className="text-[11.5px] font-extrabold uppercase mb-2.5 px-0.5" data-testid="open-play-day"
-            style={{ letterSpacing: '0.14em', color: 'var(--text-primary)' }}>
+            style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>
             {dayLabel(day.date)}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

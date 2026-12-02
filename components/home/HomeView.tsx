@@ -231,7 +231,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                   const where = [g.court, g.venue_slug !== homeSlug ? venueName(g.venue_slug) : null].filter(Boolean).join(' · ')
                   return (
                     <Link key={g.id} href="/find-a-game" className="flex items-center gap-4 px-4 py-3.5" style={{ borderTop: i ? '1px solid var(--border)' : 'none' }}>
-                      <span className="shrink-0 w-[150px] text-[13.5px] font-black whitespace-nowrap" style={{ color: 'var(--brand-primary-text)', fontFamily: "'Courier New', ui-monospace, monospace" }}>
+                      <span className="shrink-0 w-[150px] text-[13.5px] font-black whitespace-nowrap" style={{ color: 'var(--brand-primary-text)', fontFamily: 'var(--font-display), Manrope, sans-serif', fontVariantNumeric: 'tabular-nums' }}>
                         {word.toUpperCase()}{/^(Tonight|Today|Tomorrow)$/.test(word) ? ' ' : ' · '}{fmtClock(g.start_time)}
                       </span>
                       <span className="min-w-0 flex-1 truncate text-[14.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}>
@@ -323,7 +323,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                   { n: month.weeks, t: 'Week streak' },
                 ].map(x => (
                   <div key={x.t} className="flex-1 text-center rounded-[14px] px-1.5 pt-3 pb-2.5" style={{ background: '#0f1318', border: '1px solid #ffffff12' }}>
-                    <b className="block font-black leading-none text-[38px]" style={{ color: BALL, textShadow: '0 0 16px #d4f53c88', fontFamily: "'Courier New', ui-monospace, monospace" }}>{x.n}</b>
+                    <b className="block font-black leading-none text-[38px]" style={{ color: BALL, textShadow: '0 0 16px #d4f53c88', fontFamily: 'var(--font-display), Manrope, sans-serif', fontVariantNumeric: 'tabular-nums' }}>{x.n}</b>
                     <span className="block mt-2 text-[9.5px] font-extrabold uppercase leading-tight" style={{ letterSpacing: '0.12em', color: '#9fb0c0' }}>{x.t}</span>
                   </div>
                 ))}

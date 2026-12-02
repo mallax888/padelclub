@@ -25,6 +25,7 @@ const a = await open(b, 'alice'); const p = a.page
 await visit(p, '/mybookings')
 await p.locator('[data-testid=regular-series] [data-testid=regular-toggle]').first().click()
 await p.locator('[data-testid=booking-row]', { hasText: 'to pay' }).first().click().catch(() => {})
+await p.waitForFunction(() => [...document.querySelectorAll('button')].filter(b => /^PAY/.test(b.innerText.trim()) && b.offsetParent).length >= 3, null, { timeout: 8000 }).catch(() => {})
 const btns = await look(p)
 ok('My bookings: there are pay buttons to check', btns.length >= 4, JSON.stringify(btns))
 ok('My bookings: every pay button is the same blue PAY button', btns.every(fine), JSON.stringify(btns.filter(x => !fine(x))))

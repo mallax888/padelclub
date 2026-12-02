@@ -262,7 +262,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
       {/* the courts: each one once, with (owners) its money for the day */}
       <section className="order-2 lg:col-span-2 lg:row-start-2" aria-label="Courts today">
         <div className="flex items-center justify-between gap-3 mb-2.5 px-0.5">
-          <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>Courts today</div>
+          <div className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Courts today</div>
           <span className="lg:hidden text-[12px]" style={{ color: 'var(--text-subtle)' }}>Tap a court for its briefing</span>
           {/* PC: see the courts at another time today, and (owners) switch the cards between the ring and hour columns */}
           <span className="hidden lg:flex items-center gap-1.5 flex-wrap justify-end" data-testid="time-scrub">
@@ -326,7 +326,8 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
                           <span className="block text-[32px] font-black leading-none" style={{ letterSpacing: '-0.02em', color: 'var(--text-primary)' }} data-testid="court-booked">{money(rv.booked, currency)}</span>
                           <span className="block text-[12.5px] mt-1.5" style={{ color: 'var(--text-muted)' }}>booked of {money(rv.possible, currency)} · {rv.bookedHours} of {rv.sellableHours} h</span>
                           <span className="flex flex-wrap gap-1.5 mt-2">
-                            {rv.share !== null && rv.booked > 0 && <MoneyBubble kind="gain" size={11}>{rv.share}% of today</MoneyBubble>}
+                            {/* This court's part of what the whole club has booked today; only worth saying when more than one court has bookings. */}
+                            {rv.share !== null && rv.booked > 0 && rv.share < 100 && <MoneyBubble kind="gain" size={11} testId="court-share">{rv.share}% of today&apos;s takings</MoneyBubble>}
                             {r.openNow > 0 ? (
                               <span data-testid="court-coin" className="text-[11px] font-extrabold rounded-full px-2.5 py-[2px] whitespace-nowrap" style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>{r.openValue > 0 ? `${money(r.openValue, currency)} still to sell` : `${r.openNow} ${r.openNow === 1 ? 'hour' : 'hours'} open`}</span>
                             ) : soldOut ? <MoneyBubble kind="gain" size={11} testId="court-soldout">Sold out</MoneyBubble> : null}

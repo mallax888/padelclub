@@ -3,9 +3,13 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { copyText } from '@/lib/copy-text'
+import ClubPicker from '@/components/ui/ClubPicker'
+import { SheetLabel } from '@/components/ui/Sheet'
 
 export type PendingInvite = { id: string; email: string; role: 'admin' | 'staff'; scopeLabel: string; expiresAt: string }
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' } as const
+const PICKED = { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)', border: '1px solid transparent' } as const
+const PLAIN = { background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border)' } as const
 
 // Invite a new team member by email. The invite link is the only way to get a club account.
 export default function InviteTeam({ clubs, canGrantAll, defaultClub, invites, ready }: {
@@ -14,14 +18,15 @@ export default function InviteTeam({ clubs, canGrantAll, defaultClub, invites, r
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<'staff' | 'admin'>('staff')
-  const [club, setClub] = useState(defaultClub)
+  const [club, setClub] = useState(defaultClub || clubs[0]?.slug || '')
+  const [allClubs, setAllClubs] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState<{ email: string; emailed: boolean; link: string } | null>(null)
 
   async function send(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setError(null); setSent(null)
-    const scope = club === '__all' ? { kind: 'all' } : { kind: 'club', venueSlug: club }
+    const scope = allClubs ? { kind: 'all' } : { kind: 'club', venueSlug: club }
     try {
       const res = await fetch('/api/admin/team/invite', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, role, scope }) })
       const d = await res.json().catch(() => ({}))
@@ -52,32 +57,38 @@ export default function InviteTeam({ clubs, canGrantAll, defaultClub, invites, r
 
   return (
     <section className="rounded-2xl p-5 mb-5 lg:mb-0" style={card} data-testid="invite-team">
-      <h2 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>Invite a team member</h2>
-      <p className="text-xs mt-1 mb-4" style={{ color: 'var(--text-muted)' }}>No account yet? They get an email, set a password and go straight to the club dashboard. No player sign-up.</p>
+      <h2 className="text-[17px] font-black" style={{ color: 'var(--text-primary)', border: 0, padding: 0 }}>Invite a team member</h2>
+      <p className="text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>No account yet? They get an email, set a password and go straight to the club dashboard. No player sign-up.</p>
       {!ready ? (
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Inviting by email isn&apos;t switched on yet: the database change 033 has not been run.</p>
       ) : (
-        <form onSubmit={send} className="grid gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end lg:grid-cols-1 lg:items-stretch">
-          <div><label className="label" htmlFor="invite-email">Their email</label><input id="invite-email" type="email" className="input" value={email} onChange={e => setEmail(e.target.value)} required placeholder="name@yourclub.com" /></div>
-          <div>
-            <label className="label">Invite as</label>
-            <div className="flex gap-1 rounded-lg p-1" style={{ background: 'var(--bg-raised)' }} role="group" aria-label="Invite as">
-              {([['staff', 'Front desk'], ['admin', 'Owner']] as const).map(([v, l]) => (
-                <button key={v} type="button" aria-pressed={role === v} data-testid={`invite-role-${v}`} onClick={() => setRole(v)} className="px-3 py-2 rounded-md text-xs font-medium"
-                  style={role === v ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { background: 'transparent', color: 'var(--text-muted)' }}>{l}</button>
+        <form onSubmit={send} className="flex flex-col">
+          <SheetLabel>Their email</SheetLabel>
+          <input id="invite-email" type="email" className="input" value={email} onChange={e => setEmail(e.target.value)} required placeholder="name@yourclub.com" />
+          <SheetLabel>Invite as</SheetLabel>
+          {/* Two equal choices, each saying what it allows, instead of a squashed switch. */}
+          <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Invite as">
+            {([['staff', 'Front desk', 'Bookings and players. Never money.'], ['admin', 'Owner', 'Everything, money and settings too.']] as const).map(([v, l, sub]) => (
+              <button key={v} type="button" aria-pressed={role === v} data-testid={`invite-role-${v}`} onClick={() => setRole(v)}
+                className="rounded-[16px] px-3.5 py-3 text-left" style={role === v ? PICKED : PLAIN}>
+                <span className="block text-[14.5px] font-black">{l}</span>
+                <span className="block text-[12px] mt-0.5 leading-snug" style={{ opacity: role === v ? 0.85 : 0.7 }}>{sub}</span>
+              </button>
+            ))}
+          </div>
+          <SheetLabel>Their club</SheetLabel>
+          {canGrantAll && (
+            <div className="flex gap-2 mb-2.5">
+              {([[false, 'One club'], [true, 'All clubs']] as const).map(([v, l]) => (
+                <button key={l} type="button" aria-pressed={allClubs === v} onClick={() => setAllClubs(v)} data-testid={`invite-scope-${v ? 'all' : 'one'}`}
+                  className="rounded-full px-4 min-h-[40px] text-[13.5px] font-extrabold" style={allClubs === v ? PICKED : PLAIN}>{l}</button>
               ))}
             </div>
-          </div>
-          <div><label className="label" htmlFor="invite-club">Their club</label>
-            <select id="invite-club" className="input" value={club} onChange={e => setClub(e.target.value)}>
-              {club === '' && <option value="" disabled>Choose a club…</option>}
-              {canGrantAll && <option value="__all">All clubs</option>}
-              {clubs.map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-            </select></div>
-          <button type="submit" disabled={busy || club === ''} className="btn-main" data-testid="invite-send">{busy ? 'Sending…' : 'Send invite'}</button>
+          )}
+          {!allClubs && clubs.length > 0 && <ClubPicker choices={clubs} current={club} onPick={setClub} className="mb-0" testId="invite-club" />}
+          <button type="submit" disabled={busy || (!allClubs && !club)} className="btn-main btn-main-lime mt-5 disabled:opacity-50" style={{ borderRadius: 16 }} data-testid="invite-send">{busy ? 'Sending…' : 'Send invite'}</button>
         </form>
       )}
-      <p className="text-[11.5px] mt-3" style={{ color: 'var(--text-subtle)' }}>Front desk runs the day: bookings, courts, check-ins. Money and reports stay with owners.</p>
       {error && <p role="alert" className="text-sm mt-3" style={{ color: 'var(--brand-crimson)' }} data-testid="invite-error">{error}</p>}
       {sent && (
         <div className="mt-3 text-sm rounded-xl p-3" style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)' }} data-testid="invite-sent">

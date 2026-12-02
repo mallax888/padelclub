@@ -1,4 +1,5 @@
 import { fmtClock } from '@/lib/clock'
+import { pickAdminClub } from '@/lib/admin-club-server'
 import { walkInName } from '@/lib/walk-in'
 import { redirect } from 'next/navigation'
 import { createServerClient } from '@/lib/supabase-server'
@@ -93,10 +94,7 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
 
   const wanted = searchParams?.venue
   const home = (profile as any).home_venue_slug as string | null
-  const venueSlug = venues.some(v => v.slug === wanted) ? wanted!
-    : venues.some(v => v.slug === managedVenueSlug) ? managedVenueSlug!
-    : venues.some(v => v.slug === home) ? home!
-    : venues[0].slug
+  const venueSlug = await pickAdminClub(venues.map(v => v.slug), { wanted, managed: managedVenueSlug, home })
 
   const nowMs = Date.now()
   const clock = venueClock(venueSlug, nowMs)

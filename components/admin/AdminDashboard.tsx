@@ -738,7 +738,7 @@ export default function AdminDashboard({
 
       {tab === 'analytics' && canSeeMoney && activeVenue && (
         <ClubAnalytics
-          rows={reportRows.map(r => ({ date: r.date, start_time: r.start_time, status: r.status, member_id: r.member_id }))}
+          rows={reportRows.map(r => ({ date: r.date, start_time: r.start_time, status: r.status, member_id: r.member_id, minutes: r.duration_minutes }))}
           members={members as any}
           courtCount={venueCourts.length}
           venueSlug={activeVenue}
@@ -772,7 +772,7 @@ export default function AdminDashboard({
           const m = (n: number) => formatPrice(n, cur).replace(/\.00$/, '')
           // On a phone only what has something in it shows; the PC always shows all three.
           const cell = (label: string, id: string, kind: 'gain' | 'loss' | 'none', text: string, alwaysOnPhone = false) => (
-            <div key={id} className={alwaysOnPhone || kind !== 'none' ? undefined : 'hidden md:block'}><div className="text-[11px] font-extrabold uppercase mb-1.5" style={{ letterSpacing: '0.1em', color: 'var(--text-primary)' }}>{label}</div>
+            <div key={id} className={alwaysOnPhone || kind !== 'none' ? undefined : 'hidden md:block'}><div className="text-[11px] font-extrabold uppercase mb-1.5" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>{label}</div>
               <MoneyBubble kind={kind} size={15} testId={id}>{text}</MoneyBubble></div>
           )
           return (

@@ -59,7 +59,7 @@ export default function AnnouncementCard({ venueSlug, venueName, groups, onGroup
   return (
     <>
       <div className="rounded-[20px] p-5" style={groups ? { ...card, background: 'radial-gradient(120% 120% at 100% 0%, rgba(212,245,60,0.08), transparent 60%), var(--bg-surface)', boxShadow: 'var(--shadow-float)' } : card} data-testid="announcement-card">
-        <div className="text-[11px] font-extrabold uppercase mb-2" style={{ letterSpacing: '0.14em', color: groups ? 'var(--label-blue)' : 'var(--text-subtle)' }}>Message your players</div>
+        <div className="text-[11.5px] font-extrabold uppercase mb-2" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Message your players</div>
         {groups && groups.length > 0 && (
           <>
             <div className="text-[13px] font-bold" style={{ color: 'var(--text-primary)' }}>Who to?</div>

@@ -961,7 +961,10 @@ export default function BookingFlow({
   type Group = 'where' | 'date' | 'duration' | 'time' | 'court' | 'players' | 'regular' | 'pay'
   const groupOf = (st: Step): Group => (st === 'country' || st === 'region' || st === 'venue' ? 'where' : st === 'confirm' ? (confirmStage === 'players' ? 'players' : confirmStage === 'regular' ? 'regular' : 'pay') : st)
   const venuePickerSkipped = venue === homeVenue && homeVenue !== null && visibleSteps[0] === 'date'
-  const groups: Group[] = [...(venuePickerSkipped ? [] : ['where' as Group]), 'date', 'duration', 'time', ...(courtChoice ? ['court' as Group] : []), 'players', ...(regularAllowed ? ['regular' as Group] : []), 'pay']
+  // Until a club is picked we can't know whether it has a court choice or weekly regulars, so both are counted: the
+  // "Question 3 of 8" total can then only go down once the club is known, never jump up part way through.
+  const clubKnown = !!venue
+  const groups: Group[] = [...(venuePickerSkipped ? [] : ['where' as Group]), 'date', 'duration', 'time', ...(courtChoice || !clubKnown ? ['court' as Group] : []), 'players', ...(regularAllowed || (!clubKnown && regularsOn) ? ['regular' as Group] : []), 'pay']
   const groupNow = groupOf(step)
   const groupLabel: Record<Group, string> = { where: 'Where are you playing?', date: 'When?', duration: 'How long?', time: 'What time?', court: 'Which court?', players: 'Anyone playing with you?', regular: 'Same time every week?', pay: 'Check and pay' }
   const done = (g: Group) => groups.indexOf(g) < groups.indexOf(groupNow)

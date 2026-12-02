@@ -27,7 +27,7 @@ const long = (s: string) => format(parseISO(s), 'd MMM yyyy')
 const MADE = '#1f9a5f', BELOW = '#5b6470', GOING = '#2f6fd6'
 const tile = { background: 'var(--board-card)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' } as const
 const row = { background: 'var(--board-cell)' } as const
-const label = { letterSpacing: '0.12em', color: 'var(--text-primary)' } as const
+const label = { letterSpacing: '0.12em', color: 'var(--text-subtle)', border: 0, padding: 0 } as const
 
 function save(name: string, csv: string) {
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
@@ -48,7 +48,7 @@ function Delta({ c, kind, previousText }: { c: Change; kind: 'money' | 'count' |
   return <MoneyBubble kind={colour} size={11} wrap testId="report-delta">{shown}</MoneyBubble>
 }
 
-const Heading = ({ children }: { children: React.ReactNode }) => <h3 className="text-[11.5px] font-extrabold uppercase mb-3" style={label}>{children}</h3>
+const Heading = ({ children }: { children: React.ReactNode }) => <h3 className="text-[11px] font-extrabold uppercase mb-3" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)', border: 0, padding: 0 }}>{children}</h3>
 
 // One row per court or payment method: a tile, the money, the bookings, and a green bar for its share.
 function Rows({ title, items, money, testId, className = '' }: { title: string; testId: string; className?: string; items: { key: string; tile: React.ReactNode; name?: string; amount: number; bookings: number }[]; money: (n: number) => string }) {
@@ -351,7 +351,7 @@ export default function FinancialReports({
       )}
 
       <div className="rounded-[20px] p-4 items-center gap-3 flex-wrap hidden md:flex" data-testid="report-credits" style={tile}>
-        <h3 className="text-[11.5px] font-extrabold uppercase mr-2" style={label}>Session credits</h3>
+        <h3 className="text-[11px] font-extrabold uppercase mr-2" style={label}>Session credits</h3>
         <span className="sr-only">in this period:</span>
         <MoneyBubble kind="none" size={12}>{credits.issued} issued</MoneyBubble>
         <MoneyBubble kind="none" size={12}>{credits.used} used</MoneyBubble>
