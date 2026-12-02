@@ -68,7 +68,7 @@ function Switch({ on, onClick, label, disabled }: { on: boolean; onClick: () => 
   )
 }
 
-export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, runningCosts = null, briefing = null }: {
+export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, runningCosts = null, briefing = null, giftCards = null }: {
   clubs: SetupClub[]
   venue: { slug: string; name: string; address: string; region: string }
   listed: Listed[]
@@ -85,6 +85,8 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
   stripeReturn?: 'return' | 'refresh' | null
   // This club's morning briefing settings. Null when the 035 database change hasn't been run.
   briefing?: BriefingSettingsValue | null
+  // Whether this club sells gift cards. Null before database change 054 (the card is hidden).
+  giftCards?: boolean | null
   // This club's cancellation rule. Null when the 037 database change hasn't been run.
   cancellation?: CancellationRule | null
   // This club's running costs (for the breakeven line on Reports). Null when the 042 database change hasn't been run.
@@ -219,6 +221,22 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
         </div>
   ) : null
 
+  const giftCard = giftCards !== null ? (
+    <div className="rounded-[20px] p-5" style={card} data-testid="gift-cards-setting">
+      <div className="flex items-center gap-3">
+        <span className="min-w-0">
+          <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Gift cards</span>
+          <span className="block text-[26px] font-black leading-tight mt-1" style={{ letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>{giftCards ? 'On' : 'Off'}</span>
+          <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{giftCards ? 'Players can buy gift cards for your club. At Christmas they see a card on Home.' : 'Nobody can buy a gift card for your club. Cards already sold still work.'}</span>
+        </span>
+        <span className="ml-auto">
+          <Switch on={giftCards} label="Gift cards" disabled={busy}
+            onClick={() => { void run('/api/admin/venue-settings', { venueSlug: venue.slug, giftCards: !giftCards }, !giftCards ? 'Gift cards are on' : 'Gift cards are off') }} />
+        </span>
+      </div>
+    </div>
+  ) : null
+
   return (
     <div className="w-full flex flex-col">
       <Header />
@@ -351,6 +369,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
             <div className="flex flex-col gap-4 min-w-0">
               {bookingLink && <BookingLinkCard venueSlug={venue.slug} venueName={venue.name} origin={bookingLink.origin} summary={bookingLink.summary} currency={currency} />}
               {regularsCard}
+              {giftCard}
               <BriefingSettings venueSlug={venue.slug} settings={briefing} />
               <CancellationSettings venueSlug={venue.slug} rule={cancellation} />
               <RunningCostsSettings venueSlug={venue.slug} costs={runningCosts} currency={currency} />
@@ -395,6 +414,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
 
         {eff !== 'live' && <div className="text-[11.5px] font-extrabold uppercase mt-2 px-0.5" style={sectionLabel}>More settings</div>}
       {!bento && regularsCard}
+      {!bento && giftCard}
           {!bento && <>
             {bookingLink && <BookingLinkCard venueSlug={venue.slug} venueName={venue.name} origin={bookingLink.origin} summary={bookingLink.summary} currency={currency} />}
             <BriefingSettings venueSlug={venue.slug} settings={briefing} />

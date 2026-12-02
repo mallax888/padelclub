@@ -1,5 +1,5 @@
 'use client'
-// Give padel: buy a gift card for one club. The club (it opens on your own), how much, who it's for and a message,
+// Gift padel: buy a gift card for one club. The club (it opens on your own), how much, who it's for and a message,
 // and when it's emailed. Paid on the blue PAY button, like everything else.
 import { useState } from 'react'
 import toast from 'react-hot-toast'

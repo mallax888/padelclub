@@ -20,6 +20,12 @@ export type GiftCardRow = {
 // A database that hasn't had change 053 yet: gift cards simply aren't there, and nothing else should break.
 export const giftTablesMissing = (error: any) => !!error && (error.code === '42P01' || error.code === 'PGRST205' || /gift_card/.test(String(error.message ?? '')) && /does not exist|schema cache/.test(String(error.message ?? '')))
 
+// Clubs whose owner has switched gift cards off (Club settings). Empty before database change 054.
+export async function giftClubsOff(admin: any): Promise<Set<string>> {
+  const { data, error } = await admin.from('venue_settings').select('venue_slug').eq('gift_cards_on', false)
+  return new Set(error ? [] : ((data ?? []) as any[]).map(r => r.venue_slug))
+}
+
 export const makeGiftCode = () => newGiftCode(n => randomBytes(n))
 
 const usedOf = (uses: any[], cardId: string) =>

@@ -8,7 +8,7 @@ import { getAppUrl } from '@/lib/env'
 import { isClubLive } from '@/lib/live-clubs'
 import { venueClock } from '@/lib/today'
 import { christmasFor, validGiftAmount } from '@/lib/gift-cards'
-import { giftBalances, giftTablesMissing, makeGiftCode } from '@/lib/gift-cards-server'
+import { giftBalances, giftClubsOff, giftTablesMissing, makeGiftCode } from '@/lib/gift-cards-server'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -32,6 +32,7 @@ export async function POST(request: Request) {
 
   const venueSlug = String(body.venueSlug ?? '')
   if (!VENUES.some(v => v.slug === venueSlug) || !(await isClubLive(venueSlug))) return NextResponse.json({ error: 'Pick a club' }, { status: 400 })
+  if ((await giftClubsOff(createAdminClient())).has(venueSlug)) return NextResponse.json({ error: 'That club isn’t selling gift cards right now' }, { status: 400 })
   const amount = validGiftAmount(body.amount)
   if (amount === null) return NextResponse.json({ error: 'Pick an amount between $5 and $1,000' }, { status: 400 })
   const toName = String(body.toName ?? '').trim().slice(0, 60)

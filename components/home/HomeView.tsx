@@ -28,7 +28,7 @@ type Offer = { venue_slug: string; date: string; start_time: string; end_time: s
 
 // Phones show the ticket, two tiles and cards. From tablet width up Home becomes the scoreboard: a flip clock counting down to the
 // next game beside a court that shows who is in, then fixtures to join, what is coming up, and the numbers.
-export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [] }: {
+export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true }: {
   name: string | null; fullName?: string | null; homeSlug: string | null; tz: string; nowMs: number
   next: (HomeBooking & { id: string }) | null
   shares: { paid: string[]; waiting: string[] }
@@ -39,6 +39,8 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
   later: (HomeBooking & { id: string })[]
   // Messages from the player's club (an owner's announcement), still within their week on Home.
   notices?: { id: string; club: string; title: string; body: string; age: string }[]
+  // Whether the player's club sells gift cards (the owner can switch them off); the Christmas card shows only then.
+  giftsOn?: boolean
 }) {
   const hour = Number(new Intl.DateTimeFormat('en-NZ', { timeZone: tz, hour: 'numeric', hour12: false }).format(new Date(nowMs)).replace(/\D/g, '')) % 24
   const todayDate = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(nowMs))
@@ -88,18 +90,6 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
         </div>
       ))}
 
-      {/* From 1 December to Christmas Day: give padel. After that, gift cards live under More › Gift cards. */}
-      {christmasFor(todayDate) && (
-        <Link href="/gift" data-testid="give-padel" className="rounded-[20px] p-4 flex items-center justify-between gap-4 text-white"
-          style={{ background: 'radial-gradient(110% 120% at 100% 0%, rgba(212,245,60,.22), transparent 55%), linear-gradient(150deg, #1f9a5f, #0f5f3b)' }}>
-          <span className="min-w-0">
-            <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cdeedd' }}>This Christmas</span>
-            <span className="block text-[19px] font-black leading-tight mt-1">Give padel 🎁</span>
-            <span className="block text-[13px] mt-1" style={{ color: '#dff5e9' }}>A gift card{homeName ? ` for ${homeName}` : ''}, emailed on Christmas morning.</span>
-          </span>
-          <span className="shrink-0 rounded-full px-3.5 text-[12.5px] font-black inline-flex items-center whitespace-nowrap" style={{ minHeight: 36, background: BALL, color: INK }}>Buy a gift card</span>
-        </Link>
-      )}
 
       {next ? (
         <>
@@ -369,6 +359,18 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
           )}
         </div>
       </div>
+      {/* From 1 December to Christmas Day: give padel. After that, gift cards live under More › Gift cards. */}
+      {giftsOn && christmasFor(todayDate) && (
+        <Link href="/gift" data-testid="give-padel" className="rounded-[20px] p-4 flex items-center justify-between gap-4 text-white"
+          style={{ background: 'radial-gradient(110% 120% at 100% 0%, rgba(212,245,60,.22), transparent 55%), linear-gradient(150deg, #1f9a5f, #0f5f3b)' }}>
+          <span className="min-w-0">
+            <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cdeedd' }}>This Christmas</span>
+            <span className="block text-[19px] font-black leading-tight mt-1">Gift padel 🎁</span>
+            <span className="block text-[13px] mt-1" style={{ color: '#dff5e9' }}>A gift card{homeName ? ` for ${homeName}` : ''}, emailed on Christmas morning.</span>
+          </span>
+          <span className="shrink-0 rounded-full px-3.5 text-[12.5px] font-black inline-flex items-center whitespace-nowrap" style={{ minHeight: 36, background: BALL, color: INK }}>Buy a gift card</span>
+        </Link>
+      )}
     </div>
   )
 }
