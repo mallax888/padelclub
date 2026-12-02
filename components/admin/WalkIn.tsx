@@ -75,6 +75,8 @@ export default function WalkInSheet({ venueSlug, onClose }: { venueSlug: string;
   const picked = plan?.players.find(p => p.id === playerId) ?? null
   const whoOk = isNew ? name.trim().length >= 2 && mobile.replace(/\D/g, '').length >= 8 : !!playerId
   const ready = !!plan && !!time && whoOk && !busy
+  // A greyed-out button says what is still missing, so nobody is left wondering why it won't book.
+  const missing = !plan ? 'Loading…' : !time ? 'Pick a start time' : !whoOk ? (isNew ? 'Add their name and mobile' : 'Pick who is playing') : null
 
   async function book() {
     if (!plan || !time) return
@@ -94,7 +96,7 @@ export default function WalkInSheet({ venueSlug, onClose }: { venueSlug: string;
   if (done) return <WalkInDone done={done} onClose={() => { onClose(); router.refresh() }} />
 
   return (
-    <Sheet label="Walk-in booking" title="Book a court for someone here" action={busy ? 'Booking…' : 'Book it'} onAction={book} disabled={!ready} busy={busy} onClose={onClose} testId="walk-in-sheet">
+    <Sheet label="Walk-in booking" title="Book a court for someone here" action={busy ? 'Booking…' : missing ?? 'Book it'} onAction={book} disabled={!ready} busy={busy} onClose={onClose} testId="walk-in-sheet">
       <SheetLabel>Day</SheetLabel>
       <div className="flex gap-2">
         <Choice on={day === 'today'} onClick={() => setDay('today')} testId="walk-in-today">Today</Choice>

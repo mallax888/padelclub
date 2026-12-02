@@ -8,7 +8,6 @@ import { Avatars, CourtTile } from '@/components/booking/BookingTicket'
 import GameCountdown from '@/components/home/GameCountdown'
 import NextGameCourt from '@/components/home/NextGameCourt'
 import { DUE_CHIP } from '@/components/ui/PayButton'
-import AddMobileCard from '@/components/home/AddMobileCard'
 
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
 const label = { letterSpacing: '0.14em', color: 'var(--text-subtle)' } as const
@@ -28,8 +27,7 @@ type Offer = { venue_slug: string; date: string; start_time: string; end_time: s
 
 // Phones show the ticket, two tiles and cards. From tablet width up Home becomes the scoreboard: a flip clock counting down to the
 // next game beside a court that shows who is in, then fixtures to join, what is coming up, and the numbers.
-export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], askMobile = false }: {
-  askMobile?: boolean // joined before mobiles were asked for: the Add your mobile card
+export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [] }: {
   name: string | null; fullName?: string | null; homeSlug: string | null; tz: string; nowMs: number
   next: (HomeBooking & { id: string }) | null
   shares: { paid: string[]; waiting: string[] }
@@ -80,8 +78,6 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
           </Link>
         </div>
       </div>
-
-      {askMobile && <AddMobileCard homeSlug={homeSlug} />}
 
       {notices.map(n => (
         <div key={n.id} data-testid="club-notice" className="rounded-[20px] p-4" style={{ border: '1px solid var(--brand-primary)', background: 'linear-gradient(160deg, var(--brand-primary-muted), var(--bg-surface))' }}>

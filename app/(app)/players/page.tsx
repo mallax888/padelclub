@@ -70,7 +70,7 @@ export default async function PlayersPage({ searchParams }: { searchParams?: { v
 
   return (
     <div>
-      <div className="mb-6" style={{ userSelect: 'none' }}>
+      <div className="mb-5" style={{ userSelect: 'none' }}>
         <h1 className="text-2xl font-semibold" style={{ color: 'var(--text-primary)' }}>Players</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{club ? `${club.list.length} ${club.list.length === 1 ? 'player' : 'players'} at ${club.name}` : managing ? 'Your club\u2019s players, with their stats and ranking' : 'Everyone on PadelMate, with their stats and ranking'}</p>
       </div>

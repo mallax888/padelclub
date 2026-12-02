@@ -1040,7 +1040,7 @@ export default function BookingFlow({
   const whereBack = step !== visibleSteps[0]
 
   return (
-    <div className="book-bright w-full lg:max-w-[680px] lg:mx-auto" data-testid="book-column">
+    <div className="book-bright w-full lg:max-w-[680px]" data-testid="book-column">
       {header}
 
       {/* Progress bar: one segment for every question this booking will ask. */}

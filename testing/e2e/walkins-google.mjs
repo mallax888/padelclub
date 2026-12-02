@@ -1,6 +1,6 @@
 // Walk-ins, mobile numbers and Google sign-in.
 // - Google: the button is on log in and sign-up, and sends the player to Google with the way back (and where they were going).
-// - Mobiles: a new player gives one in the welcome steps (specials only if ticked); an existing player is asked on Home.
+// - Mobiles: a new player gives one in the welcome steps (specials only if ticked).
 // - Walk-ins: the front desk books a court for someone at the counter, for a club player or someone new; they pay by
 //   scanning a code on the desk's screen and the desk sees it go green; the desk never sees a price, unless the owner
 //   allows payment at the counter; nobody outside the club team can use it.
@@ -51,15 +51,12 @@ try {
   ok('Saved as +64, and no yes to specials', phone(NEW.id) === '+64215557788|false', phone(NEW.id))
   ok('Welcome finished', sql(`select onboarding_completed from profiles where id = '${NEW.id}'`) === 't')
 
+  // Players who joined before the welcome steps asked for a mobile are not asked again on Home (the card was taken out).
   const op = await login(b, OLD.email)
   await visit(op, '/home')
-  ok('Home: a player with no mobile is asked for one', await op.locator('[data-testid=add-mobile]').count() === 1)
-  await op.fill('[data-testid=add-mobile-input]', '022 444 5566'); await op.check('[data-testid=add-mobile-offers]'); await op.click('[data-testid=add-mobile-save]')
-  await waitFor(() => phone(OLD.id).startsWith('+64'))
-  ok('Saved, with a yes to specials (and when)', phone(OLD.id) === '+64224445566|true' && sql(`select sms_offers_at is not null from profiles where id = '${OLD.id}'`) === 't', phone(OLD.id))
-  await visit(op, '/home')
-  ok('…and the card goes', await op.locator('[data-testid=add-mobile]').count() === 0)
-  ok('Players with a mobile are never asked', await (async () => { const a = await open(b, 'alice'); await visit(a.page, '/home'); return (await a.page.locator('[data-testid=add-mobile]').count()) === 0 })())
+  ok('Home: no Add your mobile card', await op.locator('[data-testid=add-mobile]').count() === 0)
+  const s0 = await op.evaluate(async () => (await fetch('/api/profile/mobile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mobile: '022 444 5566', offers: true }) })).status)
+  ok('Saving a mobile through the server still works, with a yes to specials (and when)', s0 === 200 && phone(OLD.id) === '+64224445566|true' && sql(`select sms_offers_at is not null from profiles where id = '${OLD.id}'`) === 't', phone(OLD.id))
 
   // ── Walk-ins: a club player, paid by scanning the desk's screen ──
   const d = await open(b, 'desk', { viewport: { width: 390, height: 844 } }); const dp = d.page

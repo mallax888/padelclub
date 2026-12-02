@@ -4,6 +4,7 @@
 // by email on the 1st of each month.
 import Link from 'next/link'
 import ClubPicker from '@/components/ui/ClubPicker'
+import PageTitle from '@/components/ui/PageTitle'
 import type { MonthlyReport as Report } from '@/lib/insights'
 
 const LABEL = { letterSpacing: '0.14em', color: 'var(--label-blue)' } as const
@@ -42,7 +43,8 @@ export default function MonthlyReport({ clubs, venueSlug, clubName, sign, months
   const q = encodeURIComponent(venueSlug)
 
   return (
-    <div className="w-full max-w-[820px] mx-auto" data-testid="monthly-report">
+    <div className="w-full max-w-[820px]" data-testid="monthly-report">
+      <PageTitle sub={`What ${clubName} took, and what is still on the table`}>Monthly report</PageTitle>
       {clubs.length > 1 && <ClubPicker choices={clubs} current={venueSlug} hrefPrefix={`/admin/report?month=${r.month}&venue=`} />}
       <div className="flex flex-wrap gap-2 mb-4" data-testid="report-months">
         {months.map(m => (

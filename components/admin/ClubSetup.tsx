@@ -145,13 +145,12 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
 
   const Header = ({ back }: { back?: boolean }) => (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 mt-4">
-        {back
-          ? <button type="button" onClick={() => setStep('home')} className="inline-flex items-center text-[13px] font-bold" style={{ minHeight: 40, color: 'var(--brand-primary-text)' }}>‹ Setup</button>
-          : <span aria-hidden />}
+      {/* The club picker under the title, on the left, the same place as on every other club page. */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mt-5">
         {clubs.length > 1
-          ? <ClubPicker choices={clubs.map(c => ({ slug: c.slug, name: `${c.name} · ${STATUS_TEXT[c.status]}` }))} current={venue.slug} hrefPrefix="/admin/setup?venue=" className="w-full lg:w-auto lg:ml-auto order-first lg:order-none" />
+          ? <ClubPicker choices={clubs.map(c => ({ slug: c.slug, name: `${c.name} · ${STATUS_TEXT[c.status]}` }))} current={venue.slug} hrefPrefix="/admin/setup?venue=" className="w-full lg:w-auto" />
           : <span className="inline-flex items-center rounded-full px-3.5 text-[12.5px] font-bold" style={{ minHeight: 40, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>{venue.name}</span>}
+        {back && <button type="button" onClick={() => setStep('home')} className="inline-flex items-center text-[13px] font-bold" style={{ minHeight: 40, color: 'var(--brand-primary-text)' }}>‹ Setup</button>}
       </div>
       <Progress done={doneCount - 1} />
     </>
